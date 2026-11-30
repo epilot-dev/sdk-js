@@ -4,6 +4,11 @@
     "title": "",
     "version": ""
   },
+  "servers": [
+    {
+      "url": "https://journey-session.sls.epilot.io"
+    }
+  ],
   "paths": {
     "/v1/health": {
       "get": {
@@ -185,7 +190,7 @@
         "responses": {}
       }
     },
-    "/v1/journey_sessions/{session_id}/snapshot": {
+    "/v1/journey_sessions/{session_id}/progress": {
       "parameters": [
         {
           "$ref": "#/components/parameters/SessionId"
@@ -195,7 +200,7 @@
         }
       ],
       "put": {
-        "operationId": "keepJourneySessionSnapshot",
+        "operationId": "saveJourneySessionProgress",
         "requestBody": {
           "required": true,
           "content": {
@@ -205,7 +210,7 @@
         "responses": {}
       },
       "get": {
-        "operationId": "getJourneySessionSnapshot",
+        "operationId": "getJourneySessionProgress",
         "responses": {}
       }
     },
@@ -271,7 +276,7 @@
         "responses": {}
       }
     },
-    "/v1/journey_sessions/public/{session_id}/snapshot": {
+    "/v1/journey_sessions/public/{session_id}/progress": {
       "parameters": [
         {
           "$ref": "#/components/parameters/SessionId"
@@ -281,7 +286,7 @@
         }
       ],
       "put": {
-        "operationId": "keepPublicJourneySessionSnapshot",
+        "operationId": "savePublicJourneySessionProgress",
         "requestBody": {
           "required": true,
           "content": {
@@ -291,7 +296,7 @@
         "responses": {}
       },
       "get": {
-        "operationId": "getPublicJourneySessionSnapshot",
+        "operationId": "getPublicJourneySessionProgress",
         "responses": {}
       }
     },
@@ -497,7 +502,7 @@
           "application/json": {}
         }
       },
-      "SnapshotNotResumable": {
+      "ProgressNotResumable": {
         "content": {
           "application/json": {}
         }
@@ -538,10 +543,5 @@
         }
       }
     }
-  },
-  "servers": [
-    {
-      "url": "https://journey-session.sls.epilot.io"
-    }
-  ]
+  }
 }

@@ -39,8 +39,8 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`listJourneySessionOptions`](#listjourneysessionoptions)
 - [`getJourneySessionDocument`](#getjourneysessiondocument)
 - [`identifyJourneySession`](#identifyjourneysession)
-- [`keepJourneySessionSnapshot`](#keepjourneysessionsnapshot)
-- [`getJourneySessionSnapshot`](#getjourneysessionsnapshot)
+- [`saveJourneySessionProgress`](#savejourneysessionprogress)
+- [`getJourneySessionProgress`](#getjourneysessionprogress)
 
 **Public Journey Sessions**
 - [`startPublicJourneySession`](#startpublicjourneysession)
@@ -48,8 +48,8 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`getPublicJourneySession`](#getpublicjourneysession)
 - [`discardPublicJourneySession`](#discardpublicjourneysession)
 - [`sendPublicJourneySessionCommand`](#sendpublicjourneysessioncommand)
-- [`keepPublicJourneySessionSnapshot`](#keeppublicjourneysessionsnapshot)
-- [`getPublicJourneySessionSnapshot`](#getpublicjourneysessionsnapshot)
+- [`savePublicJourneySessionProgress`](#savepublicjourneysessionprogress)
+- [`getPublicJourneySessionProgress`](#getpublicjourneysessionprogress)
 - [`handOffPublicJourneySession`](#handoffpublicjourneysession)
 - [`listPublicJourneySessionRecords`](#listpublicjourneysessionrecords)
 - [`listPublicJourneySessionOptions`](#listpublicjourneysessionoptions)
@@ -67,10 +67,19 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`HandoffToOpen`](#handofftoopen)
 - [`OpenedHandoff`](#openedhandoff)
 - [`Submission`](#submission)
+- [`ChoiceOptionsPage`](#choiceoptionspage)
+- [`JourneySessionDocument`](#journeysessiondocument)
+- [`CardRecordsPage`](#cardrecordspage)
+- [`JourneySessionState`](#journeysessionstate)
+- [`ProgressToSave`](#progresstosave)
+- [`KeptJourneySession`](#keptjourneysession)
+- [`JourneySessionProgress`](#journeysessionprogress)
+- [`JourneySessionList`](#journeysessionlist)
+- [`StartedJourneySession`](#startedjourneysession)
+- [`JourneyNotSupported`](#journeynotsupported)
 - [`Issue`](#issue)
+- [`View`](#view)
 - [`Block`](#block)
-- [`SummarySection`](#summarysection)
-- [`SummaryRow`](#summaryrow)
 - [`Instance`](#instance)
 - [`Offer`](#offer)
 - [`Charge`](#charge)
@@ -79,19 +88,10 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`EntityAttribute`](#entityattribute)
 - [`CardRecord`](#cardrecord)
 - [`ChoiceOption`](#choiceoption)
-- [`ChoiceOptionsPage`](#choiceoptionspage)
-- [`JourneySessionDocument`](#journeysessiondocument)
-- [`CardRecordsPage`](#cardrecordspage)
 - [`Meter`](#meter)
 - [`MeterCounter`](#metercounter)
-- [`View`](#view)
-- [`JourneySessionState`](#journeysessionstate)
-- [`SnapshotToKeep`](#snapshottokeep)
-- [`KeptJourneySession`](#keptjourneysession)
-- [`JourneySessionSnapshot`](#journeysessionsnapshot)
-- [`JourneySessionList`](#journeysessionlist)
-- [`StartedJourneySession`](#startedjourneysession)
-- [`JourneyNotSupported`](#journeynotsupported)
+- [`SummarySection`](#summarysection)
+- [`SummaryRow`](#summaryrow)
 
 ### `getHealth`
 
@@ -226,7 +226,7 @@ const { data } = await client.openJourneySessionHandoff(
       "expires_at": "1970-01-01T00:00:00.000Z"
     }
   },
-  "snapshot": {},
+  "progress": {},
   "lease": "string"
 }
 ```
@@ -289,7 +289,7 @@ const { data } = await client.sendJourneySessionCommand(
 
 ### `handOffJourneySession`
 
-Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needs_screen`), such as a signature. Returns a 
+Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a l
 
 `POST /v1/journey_sessions/{session_id}/handoff`
 
@@ -339,7 +339,7 @@ const { data } = await client.listJourneySessionRecords({
       "schema": "string",
       "title": "string",
       "values": {},
-      "table_rows": [
+      "tableRows": [
         {}
       ]
     }
@@ -348,11 +348,11 @@ const { data } = await client.listJourneySessionRecords({
   "issues": [
     {
       "code": "string",
-      "block_id": "string",
-      "step_id": "string",
+      "blockId": "string",
+      "stepId": "string",
       "message": "string",
       "instance": 0,
-      "context_parameters": ["string"]
+      "parameters": ["string"]
     }
   ]
 }
@@ -393,11 +393,11 @@ const { data } = await client.listJourneySessionOptions({
   "issues": [
     {
       "code": "string",
-      "block_id": "string",
-      "step_id": "string",
+      "blockId": "string",
+      "stepId": "string",
       "message": "string",
       "instance": 0,
-      "context_parameters": ["string"]
+      "parameters": ["string"]
     }
   ]
 }
@@ -429,11 +429,11 @@ const { data } = await client.getJourneySessionDocument({
   "issues": [
     {
       "code": "string",
-      "block_id": "string",
-      "step_id": "string",
+      "blockId": "string",
+      "stepId": "string",
       "message": "string",
       "instance": 0,
-      "context_parameters": ["string"]
+      "parameters": ["string"]
     }
   ]
 }
@@ -458,21 +458,21 @@ const { data } = await client.identifyJourneySession({
 
 ---
 
-### `keepJourneySessionSnapshot`
+### `saveJourneySessionProgress`
 
-Keeps a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the session as its engine saves i
+Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the progress as i
 
-`PUT /v1/journey_sessions/{session_id}/snapshot`
+`PUT /v1/journey_sessions/{session_id}/progress`
 
 ```ts
-const { data } = await client.keepJourneySessionSnapshot(
+const { data } = await client.saveJourneySessionProgress(
   {
     session_id: 'example',
     x-journey-session-secret: 'example',
   },
   {
     journey_id: 'string',
-    snapshot: {},
+    progress: {},
     base_version: 1
   },
 )
@@ -511,14 +511,14 @@ const { data } = await client.keepJourneySessionSnapshot(
 
 ---
 
-### `getJourneySessionSnapshot`
+### `getJourneySessionProgress`
 
-Returns a Journey Session of the customer who is logged in as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.
+Returns the progress of a Journey Session of the customer who is logged in, as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.
 
-`GET /v1/journey_sessions/{session_id}/snapshot`
+`GET /v1/journey_sessions/{session_id}/progress`
 
 ```ts
-const { data } = await client.getJourneySessionSnapshot({
+const { data } = await client.getJourneySessionProgress({
   session_id: 'example',
   x-journey-session-secret: 'example',
 })
@@ -550,7 +550,7 @@ const { data } = await client.getJourneySessionSnapshot({
       "expires_at": "1970-01-01T00:00:00.000Z"
     }
   },
-  "snapshot": {}
+  "progress": {}
 }
 ```
 
@@ -618,7 +618,7 @@ const { data } = await client.openPublicJourneySessionHandoff(
       "expires_at": "1970-01-01T00:00:00.000Z"
     }
   },
-  "snapshot": {},
+  "progress": {},
   "lease": "string"
 }
 ```
@@ -678,21 +678,21 @@ const { data } = await client.sendPublicJourneySessionCommand(
 
 ---
 
-### `keepPublicJourneySessionSnapshot`
+### `savePublicJourneySessionProgress`
 
-Keeps a Journey Session that a surface runs itself with the Journey Engine, for a visitor who is not logged in. The surface chooses the session's ID and its secret, and sends the same secret with ever
+Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, for a visitor who is not logged in. The surface chooses the session's ID and its secret, and sends the same 
 
-`PUT /v1/journey_sessions/public/{session_id}/snapshot`
+`PUT /v1/journey_sessions/public/{session_id}/progress`
 
 ```ts
-const { data } = await client.keepPublicJourneySessionSnapshot(
+const { data } = await client.savePublicJourneySessionProgress(
   {
     session_id: 'example',
     x-journey-session-secret: 'example',
   },
   {
     journey_id: 'string',
-    snapshot: {},
+    progress: {},
     base_version: 1
   },
 )
@@ -731,14 +731,14 @@ const { data } = await client.keepPublicJourneySessionSnapshot(
 
 ---
 
-### `getPublicJourneySessionSnapshot`
+### `getPublicJourneySessionProgress`
 
-Returns a Journey Session as the Journey Engine saves it, to whoever holds its secret.
+Returns the progress of a Journey Session as the Journey Engine saves it, to whoever holds its secret.
 
-`GET /v1/journey_sessions/public/{session_id}/snapshot`
+`GET /v1/journey_sessions/public/{session_id}/progress`
 
 ```ts
-const { data } = await client.getPublicJourneySessionSnapshot({
+const { data } = await client.getPublicJourneySessionProgress({
   session_id: 'example',
   x-journey-session-secret: 'example',
 })
@@ -770,7 +770,7 @@ const { data } = await client.getPublicJourneySessionSnapshot({
       "expires_at": "1970-01-01T00:00:00.000Z"
     }
   },
-  "snapshot": {}
+  "progress": {}
 }
 ```
 
@@ -780,7 +780,7 @@ const { data } = await client.getPublicJourneySessionSnapshot({
 
 ### `handOffPublicJourneySession`
 
-Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needs_screen`), such as a signature. Returns a link to open w
+Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open wi
 
 `POST /v1/journey_sessions/public/{session_id}/handoff`
 
@@ -832,7 +832,7 @@ const { data } = await client.listPublicJourneySessionRecords({
       "schema": "string",
       "title": "string",
       "values": {},
-      "table_rows": [
+      "tableRows": [
         {}
       ]
     }
@@ -841,11 +841,11 @@ const { data } = await client.listPublicJourneySessionRecords({
   "issues": [
     {
       "code": "string",
-      "block_id": "string",
-      "step_id": "string",
+      "blockId": "string",
+      "stepId": "string",
       "message": "string",
       "instance": 0,
-      "context_parameters": ["string"]
+      "parameters": ["string"]
     }
   ]
 }
@@ -887,11 +887,11 @@ const { data } = await client.listPublicJourneySessionOptions({
   "issues": [
     {
       "code": "string",
-      "block_id": "string",
-      "step_id": "string",
+      "blockId": "string",
+      "stepId": "string",
       "message": "string",
       "instance": 0,
-      "context_parameters": ["string"]
+      "parameters": ["string"]
     }
   ]
 }
@@ -924,11 +924,11 @@ const { data } = await client.getPublicJourneySessionDocument({
   "issues": [
     {
       "code": "string",
-      "block_id": "string",
-      "step_id": "string",
+      "blockId": "string",
+      "stepId": "string",
       "message": "string",
       "instance": 0,
-      "context_parameters": ["string"]
+      "parameters": ["string"]
     }
   ]
 }
@@ -1059,7 +1059,7 @@ type OpenedHandoff = {
       expires_at: { ... }
     }
   }
-  snapshot: Record<string, unknown>
+  progress: Record<string, unknown>
   lease: string
 }
 ```
@@ -1070,344 +1070,6 @@ type OpenedHandoff = {
 type Submission = {
   step_id: string
   at: string // date-time
-}
-```
-
-### `Issue`
-
-```ts
-type Issue = {
-  code: string
-  block_id?: string
-  step_id?: string
-  message?: string
-  instance?: number
-  context_parameters?: string[]
-}
-```
-
-### `Block`
-
-```ts
-type Block = {
-  id: string
-  name: string
-  type: string
-  required: boolean
-  settings?: Record<string, unknown>
-  value?: unknown
-  warnings?: string[]
-  offers?: Array<{
-    product_id: string
-    price_id: string
-    name: string
-    description?: string
-    currency: string
-    price_display: "price" | "starting_price" | "on_request" | "estimated"
-    charges: Array<{
-      charged: { ... }
-      total: { ... }
-      before_tax: { ... }
-      tax: { ... }
-    }>
-    catalog_reference?: Record<string, unknown>
-  }>
-  current_offer?: {
-    product_id: string
-    price_id: string
-    name: string
-    description?: string
-    currency: string
-    price_display: "price" | "starting_price" | "on_request" | "estimated"
-    charges: Array<{
-      charged: { ... }
-      total: { ... }
-      before_tax: { ... }
-      tax: { ... }
-    }>
-    catalog_reference?: Record<string, unknown>
-  }
-  promo_codes?: string[]
-  asks_for_street?: {
-    zip_code: string
-    city: string
-  }
-  consents?: Array<{
-    topics: string[]
-    text: string
-    required: boolean
-    is_agreed: boolean
-  }>
-  records?: Array<{
-    id: string
-    schema: string
-    title?: string
-    values: Record<string, unknown>
-    table_rows?: Record<string, unknown>[]
-  }>
-  has_more_records?: boolean
-  selected_records?: Array<{
-    id: string
-    schema: string
-    title?: string
-    values: Record<string, unknown>
-    table_rows?: Record<string, unknown>[]
-  }>
-  can_search_records?: boolean
-  records_unavailable?: boolean
-  meters?: Array<{
-    id: string
-    meter_number: string
-    counters: Array<{
-      id: { ... }
-      obis_number?: { ... }
-      direction: { ... }
-      tariff_type?: { ... }
-      unit?: { ... }
-      last_reading?: { ... }
-      highest_reading?: { ... }
-    }>
-  }>
-  entities?: Record<string, unknown>[]
-  options?: Array<{
-    value: string
-    label: string
-  }>
-  has_more_options?: boolean
-  can_search_options?: boolean
-  selected_options?: Array<{
-    value: string
-    label: string
-  }>
-  instances?: Array<{
-    blocks: { ... }[]
-  }>
-  devices?: Array<{
-    name: string
-    has_fixed_demand: boolean
-    is_other?: boolean
-  }>
-  needs_screen?: boolean
-  signed_in?: boolean
-  // ...
-}
-```
-
-### `SummarySection`
-
-```ts
-type SummarySection = {
-  step_id: string
-  step_name: string
-  rows: Array<{
-    block_id: string
-    title: string
-    value?: unknown
-    instances?: { ... }[][]
-  }>
-}
-```
-
-### `SummaryRow`
-
-A summarised answer, or a repeatable group with the rows of each of its instances.
-
-```ts
-type SummaryRow = {
-  block_id: string
-  title: string
-  value?: unknown
-  instances?: { ... }[][]
-}
-```
-
-### `Instance`
-
-```ts
-type Instance = {
-  blocks: Array<{
-    id: string
-    name: string
-    type: string
-    required: boolean
-    settings?: Record<string, unknown>
-    value?: unknown
-    warnings?: string[]
-    offers?: Array<{
-      product_id: { ... }
-      price_id: { ... }
-      name: { ... }
-      description?: { ... }
-      currency: { ... }
-      price_display: { ... }
-      charges: { ... }
-      catalog_reference?: { ... }
-    }>
-    current_offer?: {
-      product_id: { ... }
-      price_id: { ... }
-      name: { ... }
-      description?: { ... }
-      currency: { ... }
-      price_display: { ... }
-      charges: { ... }
-      catalog_reference?: { ... }
-    }
-    promo_codes?: string[]
-    asks_for_street?: {
-      zip_code: { ... }
-      city: { ... }
-    }
-    consents?: Array<{
-      topics: { ... }
-      text: { ... }
-      required: { ... }
-      is_agreed: { ... }
-    }>
-    records?: Array<{
-      id: { ... }
-      schema: { ... }
-      title?: { ... }
-      values: { ... }
-      table_rows?: { ... }
-    }>
-    has_more_records?: boolean
-    selected_records?: Array<{
-      id: { ... }
-      schema: { ... }
-      title?: { ... }
-      values: { ... }
-      table_rows?: { ... }
-    }>
-    can_search_records?: boolean
-    records_unavailable?: boolean
-    meters?: Array<{
-      id: { ... }
-      meter_number: { ... }
-      counters: { ... }
-    }>
-    entities?: Record<string, unknown>[]
-    options?: Array<{
-      value: { ... }
-      label: { ... }
-    }>
-    has_more_options?: boolean
-    can_search_options?: boolean
-    selected_options?: Array<{
-      value: { ... }
-      label: { ... }
-    }>
-    instances?: { ... }[]
-    devices?: Array<{
-      name: { ... }
-      has_fixed_demand: { ... }
-      is_other?: { ... }
-    }>
-    needs_screen?: boolean
-    signed_in?: boolean
-    document?: {
-      link_text?: { ... }
-    }
-    attribute?: {
-      name: { ... }
-      label: { ... }
-      type: { ... }
-      editable: { ... }
-    }
-    summary?: Array<{
-      step_id: { ... }
-      step_name: { ... }
-      rows: { ... }
-    }>
-  }>
-}
-```
-
-### `Offer`
-
-A product a block offers, with the price it is offered at.
-
-```ts
-type Offer = {
-  product_id: string
-  price_id: string
-  name: string
-  description?: string
-  currency: string
-  price_display: "price" | "starting_price" | "on_request" | "estimated"
-  charges: Array<{
-    charged: "once" | "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly"
-    total: number
-    before_tax: number
-    tax: number
-  }>
-  catalog_reference?: Record<string, unknown>
-}
-```
-
-### `Charge`
-
-```ts
-type Charge = {
-  charged: "once" | "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly"
-  total: number
-  before_tax: number
-  tax: number
-}
-```
-
-### `Consent`
-
-```ts
-type Consent = {
-  topics: string[]
-  text: string
-  required: boolean
-  is_agreed: boolean
-}
-```
-
-### `CalculatorDevice`
-
-```ts
-type CalculatorDevice = {
-  name: string
-  has_fixed_demand: boolean
-  is_other?: boolean
-}
-```
-
-### `EntityAttribute`
-
-The attribute an entity attribute block shows, of the entity it is set up for: the contract an entity finder chose, the entity the session is opened for, or the customer's contact. The block's value holds the attribute's value on the entity (`oldValue`), its new value (`newValue`), the entity's ID (
-
-```ts
-type EntityAttribute = {
-  name: string
-  label: string
-  type: string
-  editable: boolean
-}
-```
-
-### `CardRecord`
-
-```ts
-type CardRecord = {
-  id: string
-  schema: string
-  title?: string
-  values: Record<string, unknown>
-  table_rows?: Record<string, unknown>[]
-}
-```
-
-### `ChoiceOption`
-
-```ts
-type ChoiceOption = {
-  value: string
-  label: string
 }
 ```
 
@@ -1422,11 +1084,11 @@ type ChoiceOptionsPage = {
   has_more_options: boolean
   issues: Array<{
     code: string
-    block_id?: string
-    step_id?: string
+    blockId?: string
+    stepId?: string
     message?: string
     instance?: number
-    context_parameters?: string[]
+    parameters?: string[]
   }>
 }
 ```
@@ -1438,11 +1100,11 @@ type JourneySessionDocument = {
   preview_url?: string
   issues: Array<{
     code: string
-    block_id?: string
-    step_id?: string
+    blockId?: string
+    stepId?: string
     message?: string
     instance?: number
-    context_parameters?: string[]
+    parameters?: string[]
   }>
 }
 ```
@@ -1456,162 +1118,17 @@ type CardRecordsPage = {
     schema: string
     title?: string
     values: Record<string, unknown>
-    table_rows?: Record<string, unknown>[]
+    tableRows?: Record<string, unknown>[]
   }>
   has_more_records: boolean
   issues: Array<{
     code: string
-    block_id?: string
-    step_id?: string
+    blockId?: string
+    stepId?: string
     message?: string
     instance?: number
-    context_parameters?: string[]
+    parameters?: string[]
   }>
-}
-```
-
-### `Meter`
-
-```ts
-type Meter = {
-  id: string
-  meter_number: string
-  counters: Array<{
-    id: string
-    obis_number?: string
-    direction: "feed-in" | "feed-out"
-    tariff_type?: string
-    unit?: string
-    last_reading?: {
-      value: { ... }
-      read_at?: { ... }
-    }
-    highest_reading?: number
-  }>
-}
-```
-
-### `MeterCounter`
-
-```ts
-type MeterCounter = {
-  id: string
-  obis_number?: string
-  direction: "feed-in" | "feed-out"
-  tariff_type?: string
-  unit?: string
-  last_reading?: {
-    value: number
-    read_at?: string // date-time
-  }
-  highest_reading?: number
-}
-```
-
-### `View`
-
-```ts
-type View = {
-  step?: {
-    id: string
-    name: string
-    title?: string
-    subtitle?: string
-  }
-  blocks: Array<{
-    id: string
-    name: string
-    type: string
-    required: boolean
-    settings?: Record<string, unknown>
-    value?: unknown
-    warnings?: string[]
-    offers?: Array<{
-      product_id: { ... }
-      price_id: { ... }
-      name: { ... }
-      description?: { ... }
-      currency: { ... }
-      price_display: { ... }
-      charges: { ... }
-      catalog_reference?: { ... }
-    }>
-    current_offer?: {
-      product_id: { ... }
-      price_id: { ... }
-      name: { ... }
-      description?: { ... }
-      currency: { ... }
-      price_display: { ... }
-      charges: { ... }
-      catalog_reference?: { ... }
-    }
-    promo_codes?: string[]
-    asks_for_street?: {
-      zip_code: { ... }
-      city: { ... }
-    }
-    consents?: Array<{
-      topics: { ... }
-      text: { ... }
-      required: { ... }
-      is_agreed: { ... }
-    }>
-    records?: Array<{
-      id: { ... }
-      schema: { ... }
-      title?: { ... }
-      values: { ... }
-      table_rows?: { ... }
-    }>
-    has_more_records?: boolean
-    selected_records?: Array<{
-      id: { ... }
-      schema: { ... }
-      title?: { ... }
-      values: { ... }
-      table_rows?: { ... }
-    }>
-    can_search_records?: boolean
-    records_unavailable?: boolean
-    meters?: Array<{
-      id: { ... }
-      meter_number: { ... }
-      counters: { ... }
-    }>
-    entities?: Record<string, unknown>[]
-    options?: Array<{
-      value: { ... }
-      label: { ... }
-    }>
-    has_more_options?: boolean
-    can_search_options?: boolean
-    selected_options?: Array<{
-      value: { ... }
-      label: { ... }
-    }>
-    instances?: Array<{
-      blocks: { ... }
-    }>
-    devices?: Array<{
-      name: { ... }
-      has_fixed_demand: { ... }
-      is_other?: { ... }
-    }>
-    needs_screen?: boolean
-    signed_in?: boolean
-    document?: {
-      link_text?: { ... }
-    }
-    attribute?: {
-      name: { ... }
-      label: { ... }
-      type: { ... }
-      editable: { ... }
-    }
-    summary?: Array<{
-      step_id: { ... }
-  // ...
 }
 ```
 
@@ -1639,64 +1156,69 @@ type JourneySessionState = {
     }
   }
   view: {
+    journeyId?: string
     step?: {
       id: { ... }
       name: { ... }
+      displayName: { ... }
       title?: { ... }
       subtitle?: { ... }
     }
     blocks: Array<{
       id: { ... }
       name: { ... }
+      displayName: { ... }
       type: { ... }
       required: { ... }
       settings?: { ... }
+      answer?: { ... }
       value?: { ... }
       warnings?: { ... }
       offers?: { ... }
-      current_offer?: { ... }
-      promo_codes?: { ... }
-      asks_for_street?: { ... }
+      currentOffer?: { ... }
+      promoCodes?: { ... }
+      asksForStreet?: { ... }
       consents?: { ... }
       records?: { ... }
-      has_more_records?: { ... }
-      selected_records?: { ... }
-      can_search_records?: { ... }
-      records_unavailable?: { ... }
+      hasMoreRecords?: { ... }
+      selectedRecords?: { ... }
+      canSearchRecords?: { ... }
+      recordsUnavailable?: { ... }
       meters?: { ... }
       entities?: { ... }
       options?: { ... }
-      has_more_options?: { ... }
-      can_search_options?: { ... }
-      selected_options?: { ... }
-      instances?: { ... }
+      hasMoreOptions?: { ... }
+      canSearchOptions?: { ... }
+      selectedOptions?: { ... }
       devices?: { ... }
-      needs_screen?: { ... }
-      signed_in?: { ... }
+      needsScreen?: { ... }
+      signedIn?: { ... }
       document?: { ... }
       attribute?: { ... }
       summary?: { ... }
+      instances?: { ... }
     }>
-    is_submit_step: boolean
-    can_go_back: boolean
+    isSubmitStep: boolean
+    isFinished: boolean
+    canGoBack: boolean
   }
   issues: Array<{
     code: string
-    block_id?: string
-    step_id?: string
+    blockId?: string
+    stepId?: string
     message?: string
     instance?: number
-    context_parameters?: string[]
+    parameters?: string[]
   }>
 }
 ```
 
-### `SnapshotToKeep`
+### `ProgressToSave`
 
 ```ts
-type SnapshotToKeep = {
+type ProgressToSave = {
   journey_id: string
-  snapshot: Record<string, unknown>
+  progress: Record<string, unknown>
   base_version?: number
 }
 ```
@@ -1727,10 +1249,10 @@ type KeptJourneySession = {
 }
 ```
 
-### `JourneySessionSnapshot`
+### `JourneySessionProgress`
 
 ```ts
-type JourneySessionSnapshot = {
+type JourneySessionProgress = {
   session: {
     id: string // uuid
     journey_id: string
@@ -1750,7 +1272,7 @@ type JourneySessionSnapshot = {
       expires_at: { ... }
     }
   }
-  snapshot: Record<string, unknown>
+  progress: Record<string, unknown>
 }
 ```
 
@@ -1804,54 +1326,59 @@ type StartedJourneySession = {
     }
   }
   view: {
+    journeyId?: string
     step?: {
       id: { ... }
       name: { ... }
+      displayName: { ... }
       title?: { ... }
       subtitle?: { ... }
     }
     blocks: Array<{
       id: { ... }
       name: { ... }
+      displayName: { ... }
       type: { ... }
       required: { ... }
       settings?: { ... }
+      answer?: { ... }
       value?: { ... }
       warnings?: { ... }
       offers?: { ... }
-      current_offer?: { ... }
-      promo_codes?: { ... }
-      asks_for_street?: { ... }
+      currentOffer?: { ... }
+      promoCodes?: { ... }
+      asksForStreet?: { ... }
       consents?: { ... }
       records?: { ... }
-      has_more_records?: { ... }
-      selected_records?: { ... }
-      can_search_records?: { ... }
-      records_unavailable?: { ... }
+      hasMoreRecords?: { ... }
+      selectedRecords?: { ... }
+      canSearchRecords?: { ... }
+      recordsUnavailable?: { ... }
       meters?: { ... }
       entities?: { ... }
       options?: { ... }
-      has_more_options?: { ... }
-      can_search_options?: { ... }
-      selected_options?: { ... }
-      instances?: { ... }
+      hasMoreOptions?: { ... }
+      canSearchOptions?: { ... }
+      selectedOptions?: { ... }
       devices?: { ... }
-      needs_screen?: { ... }
-      signed_in?: { ... }
+      needsScreen?: { ... }
+      signedIn?: { ... }
       document?: { ... }
       attribute?: { ... }
       summary?: { ... }
+      instances?: { ... }
     }>
-    is_submit_step: boolean
-    can_go_back: boolean
+    isSubmitStep: boolean
+    isFinished: boolean
+    canGoBack: boolean
   }
   issues: Array<{
     code: string
-    block_id?: string
-    step_id?: string
+    blockId?: string
+    stepId?: string
     message?: string
     instance?: number
-    context_parameters?: string[]
+    parameters?: string[]
   }>
   secret: string
 }
@@ -1864,12 +1391,497 @@ type JourneyNotSupported = {
   error: string
   issues: Array<{
     code: string
-    block_id?: string
-    step_id?: string
+    blockId?: string
+    stepId?: string
     message?: string
     instance?: number
-    context_parameters?: string[]
+    parameters?: string[]
   }>
   reason?: string
+}
+```
+
+### `Issue`
+
+```ts
+type Issue = {
+  code: string
+  blockId?: string
+  stepId?: string
+  message?: string
+  instance?: number
+  parameters?: string[]
+}
+```
+
+### `View`
+
+```ts
+type View = {
+  journeyId?: string
+  step?: {
+    id: string
+    name: string
+    displayName: string
+    title?: string
+    subtitle?: string
+  }
+  blocks: Array<{
+    id: string
+    name: string
+    displayName: string
+    type: string
+    required: boolean
+    settings?: Record<string, unknown>
+    answer?: Record<string, unknown>
+    value?: unknown
+    warnings?: string[]
+    offers?: Array<{
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }>
+    currentOffer?: {
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }
+    promoCodes?: string[]
+    asksForStreet?: {
+      zipCode: { ... }
+      city: { ... }
+    }
+    consents?: Array<{
+      topics: { ... }
+      text: { ... }
+      required: { ... }
+      isAgreed: { ... }
+    }>
+    records?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    hasMoreRecords?: boolean
+    selectedRecords?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    canSearchRecords?: boolean
+    recordsUnavailable?: boolean
+    meters?: Array<{
+      id: { ... }
+      meterNumber: { ... }
+      counters: { ... }
+    }>
+    entities?: Record<string, unknown>[]
+    options?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    hasMoreOptions?: boolean
+    canSearchOptions?: boolean
+    selectedOptions?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    devices?: Array<{
+      name: { ... }
+      hasFixedDemand: { ... }
+      isOther?: { ... }
+    }>
+    needsScreen?: boolean
+    signedIn?: boolean
+    document?: {
+      linkText?: { ... }
+    }
+    attribute?: {
+      name: { ... }
+      label: { ... }
+      type: { ... }
+      editable: { ... }
+    }
+    summary?: Array<{
+  // ...
+}
+```
+
+### `Block`
+
+```ts
+type Block = {
+  id: string
+  name: string
+  displayName: string
+  type: string
+  required: boolean
+  settings?: Record<string, unknown>
+  answer?: Record<string, unknown>
+  value?: unknown
+  warnings?: string[]
+  offers?: Array<{
+    productId: string
+    priceId: string
+    name: string
+    description?: string
+    currency: string
+    priceDisplay: "price" | "starting_price" | "on_request" | "estimated"
+    charges: Array<{
+      charged: { ... }
+      total: { ... }
+      beforeTax: { ... }
+      tax: { ... }
+    }>
+    catalogReference?: Record<string, unknown>
+  }>
+  currentOffer?: {
+    productId: string
+    priceId: string
+    name: string
+    description?: string
+    currency: string
+    priceDisplay: "price" | "starting_price" | "on_request" | "estimated"
+    charges: Array<{
+      charged: { ... }
+      total: { ... }
+      beforeTax: { ... }
+      tax: { ... }
+    }>
+    catalogReference?: Record<string, unknown>
+  }
+  promoCodes?: string[]
+  asksForStreet?: {
+    zipCode: string
+    city: string
+  }
+  consents?: Array<{
+    topics: string[]
+    text: string
+    required: boolean
+    isAgreed: boolean
+  }>
+  records?: Array<{
+    id: string
+    schema: string
+    title?: string
+    values: Record<string, unknown>
+    tableRows?: Record<string, unknown>[]
+  }>
+  hasMoreRecords?: boolean
+  selectedRecords?: Array<{
+    id: string
+    schema: string
+    title?: string
+    values: Record<string, unknown>
+    tableRows?: Record<string, unknown>[]
+  }>
+  canSearchRecords?: boolean
+  recordsUnavailable?: boolean
+  meters?: Array<{
+    id: string
+    meterNumber: string
+    counters: Array<{
+      id: { ... }
+      obisNumber?: { ... }
+      direction: { ... }
+      tariffType?: { ... }
+      unit?: { ... }
+      lastReading?: { ... }
+      highestReading?: { ... }
+    }>
+  }>
+  entities?: Record<string, unknown>[]
+  options?: Array<{
+    value: string
+    label: string
+  }>
+  hasMoreOptions?: boolean
+  canSearchOptions?: boolean
+  selectedOptions?: Array<{
+    value: string
+    label: string
+  }>
+  devices?: Array<{
+    name: string
+    hasFixedDemand: boolean
+    isOther?: boolean
+  }>
+  needsScreen?: boolean
+  signedIn?: boolean
+  document?: {
+  // ...
+}
+```
+
+### `Instance`
+
+```ts
+type Instance = {
+  blocks: Array<{
+    id: string
+    name: string
+    displayName: string
+    type: string
+    required: boolean
+    settings?: Record<string, unknown>
+    answer?: Record<string, unknown>
+    value?: unknown
+    warnings?: string[]
+    offers?: Array<{
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }>
+    currentOffer?: {
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }
+    promoCodes?: string[]
+    asksForStreet?: {
+      zipCode: { ... }
+      city: { ... }
+    }
+    consents?: Array<{
+      topics: { ... }
+      text: { ... }
+      required: { ... }
+      isAgreed: { ... }
+    }>
+    records?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    hasMoreRecords?: boolean
+    selectedRecords?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    canSearchRecords?: boolean
+    recordsUnavailable?: boolean
+    meters?: Array<{
+      id: { ... }
+      meterNumber: { ... }
+      counters: { ... }
+    }>
+    entities?: Record<string, unknown>[]
+    options?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    hasMoreOptions?: boolean
+    canSearchOptions?: boolean
+    selectedOptions?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    devices?: Array<{
+      name: { ... }
+      hasFixedDemand: { ... }
+      isOther?: { ... }
+    }>
+    needsScreen?: boolean
+    signedIn?: boolean
+    document?: {
+      linkText?: { ... }
+    }
+    attribute?: {
+      name: { ... }
+      label: { ... }
+      type: { ... }
+      editable: { ... }
+    }
+    summary?: Array<{
+      stepId: { ... }
+      stepName: { ... }
+      rows: { ... }
+    }>
+    instances?: { ... }[]
+  }>
+}
+```
+
+### `Offer`
+
+A product a block offers, with the price it is offered at.
+
+```ts
+type Offer = {
+  productId: string
+  priceId: string
+  name: string
+  description?: string
+  currency: string
+  priceDisplay: "price" | "starting_price" | "on_request" | "estimated"
+  charges: Array<{
+    charged: "once" | "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly"
+    total: number
+    beforeTax: number
+    tax: number
+  }>
+  catalogReference?: Record<string, unknown>
+}
+```
+
+### `Charge`
+
+```ts
+type Charge = {
+  charged: "once" | "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly"
+  total: number
+  beforeTax: number
+  tax: number
+}
+```
+
+### `Consent`
+
+```ts
+type Consent = {
+  topics: string[]
+  text: string
+  required: boolean
+  isAgreed: boolean
+}
+```
+
+### `CalculatorDevice`
+
+```ts
+type CalculatorDevice = {
+  name: string
+  hasFixedDemand: boolean
+  isOther?: boolean
+}
+```
+
+### `EntityAttribute`
+
+The attribute an entity attribute block shows, of the entity it is set up for: the contract an entity finder chose, the entity the session is opened for, or the customer's contact. The block's value holds the attribute's value on the entity (`oldValue`), its new value (`newValue`), the entity's ID (
+
+```ts
+type EntityAttribute = {
+  name: string
+  label: string
+  type: string
+  editable: boolean
+}
+```
+
+### `CardRecord`
+
+```ts
+type CardRecord = {
+  id: string
+  schema: string
+  title?: string
+  values: Record<string, unknown>
+  tableRows?: Record<string, unknown>[]
+}
+```
+
+### `ChoiceOption`
+
+```ts
+type ChoiceOption = {
+  value: string
+  label: string
+}
+```
+
+### `Meter`
+
+```ts
+type Meter = {
+  id: string
+  meterNumber: string
+  counters: Array<{
+    id: string
+    obisNumber?: string
+    direction: "feed-in" | "feed-out"
+    tariffType?: string
+    unit?: string
+    lastReading?: {
+      value: { ... }
+      readAt?: { ... }
+    }
+    highestReading?: number
+  }>
+}
+```
+
+### `MeterCounter`
+
+```ts
+type MeterCounter = {
+  id: string
+  obisNumber?: string
+  direction: "feed-in" | "feed-out"
+  tariffType?: string
+  unit?: string
+  lastReading?: {
+    value: number
+    readAt?: string // date-time
+  }
+  highestReading?: number
+}
+```
+
+### `SummarySection`
+
+```ts
+type SummarySection = {
+  stepId: string
+  stepName: string
+  rows: Array<{
+    blockId: string
+    title: string
+    value?: unknown
+    instances?: { ... }[][]
+  }>
+}
+```
+
+### `SummaryRow`
+
+A summarised answer, or a repeatable group with the rows of each of its instances.
+
+```ts
+type SummaryRow = {
+  blockId: string
+  title: string
+  value?: unknown
+  instances?: { ... }[][]
 }
 ```

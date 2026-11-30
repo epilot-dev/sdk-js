@@ -50,12 +50,12 @@ export declare namespace Components {
         export type NotFound = Schemas.Error;
         export type NotFoundOrContextEntityNotFound = Schemas.Error;
         export type OptionsUnavailable = Schemas.Error;
+        export type ProgressNotResumable = Schemas.Error;
         export type RecordsUnavailable = Schemas.Error;
         export type SessionChanged = Schemas.Error;
         export type SessionChangedOrHandedOff = Schemas.Error;
         export type SessionChangedOrJourneyInactive = Schemas.Error;
         export type SessionTooLarge = Schemas.Error;
-        export type SnapshotNotResumable = Schemas.Error;
         export interface Unauthorized {
             message?: string;
         }
@@ -66,12 +66,22 @@ export declare namespace Components {
         export interface Block {
             id: string;
             name: string;
+            /**
+             * The block's name as a visitor sees it: the display name the journey sets, else its name.
+             */
+            displayName: string;
             type: string;
             required: boolean;
             /**
              * The block's settings as the journey configures them, in the journey's own keys.
              */
             settings?: {
+                [name: string]: any;
+            };
+            /**
+             * What the block takes as an answer, as JSON Schema: the value its form in the Journey App keeps, by the names it keeps it under, narrowed to the fields and options this journey sets, with the fields the form requires. A contact form takes `{ "firstName": "Val", "telephone": "0301234567" }`, for example. It names what a caller sends and leaves out what the Journey Engine fills in itself. An answer that does not fit, such as a key the block does not keep or an option a field does not offer, is refused as invalid with a message saying what the block takes. Not set for a block that takes no answer.
+             */
+            answer?: {
                 [name: string]: any;
             };
             value?: any;
@@ -83,22 +93,22 @@ export declare namespace Components {
             /**
              * The product the customer has now, which a product recommendations block recommends its offers against, described as an offer. It is only shown: answer with one of the offers.
              */
-            current_offer?: {
+            currentOffer?: {
                 /**
                  * The product to answer the block with.
                  */
-                product_id: string;
+                productId: string;
                 /**
                  * The price to answer the block with.
                  */
-                price_id: string;
+                priceId: string;
                 name: string;
                 description?: string;
                 currency: string;
                 /**
                  * How the journey shows the price.
                  */
-                price_display: "price" | "starting_price" | "on_request" | "estimated";
+                priceDisplay: "price" | "starting_price" | "on_request" | "estimated";
                 /**
                  * What one piece costs, a charge per billing period.
                  */
@@ -106,19 +116,19 @@ export declare namespace Components {
                 /**
                  * For a price that depends on conditions, the reference of its resolution, as the Pricing API gives it. Where several variants of a price apply, each is its own offer; the answer names the one it means.
                  */
-                catalog_reference?: {
+                catalogReference?: {
                     [name: string]: any;
                 };
             };
             /**
              * The promo codes the block's promo code field shows: those redeemed for a coupon of its products, also where they were entered in another block. Set where the block shows the field. Enter codes by answering the block with `{ "promoCodes": ["CODE"] }`; a code the field showed that the answer no longer lists is let go of.
              */
-            promo_codes?: string[];
+            promoCodes?: string[];
             /**
              * Set where the address a product block prices its products for has several grid operators, so the block asks for the street, as its form does. Answer the block with `{ "products", "street": { "streetName", "houseNumber" } }`.
              */
-            asks_for_street?: {
-                zip_code: string;
+            asksForStreet?: {
+                zipCode: string;
                 city: string;
             };
             /**
@@ -132,19 +142,19 @@ export declare namespace Components {
             /**
              * Whether the Cards block has more records than its first page.
              */
-            has_more_records?: boolean;
+            hasMoreRecords?: boolean;
             /**
              * The records the Cards block's answer chooses, also those its first page does not list.
              */
-            selected_records?: CardRecord[];
+            selectedRecords?: CardRecord[];
             /**
              * Whether the Cards block's records can be searched when they are read.
              */
-            can_search_records?: boolean;
+            canSearchRecords?: boolean;
             /**
              * Set when the records of a Cards block could not be fetched, to tell that from a block with no records. Reading the Journey Session again fetches them again.
              */
-            records_unavailable?: boolean;
+            recordsUnavailable?: boolean;
             /**
              * The meters a meter reading block takes readings for, where it takes them from the customer's records.
              */
@@ -162,19 +172,15 @@ export declare namespace Components {
             /**
              * Whether a choice block that searches its options has more than their first page.
              */
-            has_more_options?: boolean;
+            hasMoreOptions?: boolean;
             /**
              * Whether the block's options are searched when they are read: a choice block that searches its options in a connector, or a previous provider block, whose options are the providers a search for their name suggests.
              */
-            can_search_options?: boolean;
+            canSearchOptions?: boolean;
             /**
              * The options a choice block that searches its options holds, with their labels, also those its first page does not list.
              */
-            selected_options?: ChoiceOption[];
-            /**
-             * The instances of a repeatable group, in order, each with the blocks the customer sees in it. The group is answered with the list of its instances, not each block on its own.
-             */
-            instances?: Instance[];
+            selectedOptions?: ChoiceOption[];
             /**
              * The devices an input calculator offers, in order, the other device last where it offers one. Answer the calculator with its rows, `{ "devices": [{ "name", "quantity", "unitaryConsumption", "otherName" }] }`, quantity and demand as text as a visitor types them; the Journey Engine works out each row's consumption and the total.
              */
@@ -182,22 +188,26 @@ export declare namespace Components {
             /**
              * Set on a block only a screen can answer, such as a signature or the PV rooftop planner. An answer to it is refused with needs_screen: hand the Journey Session over to the Journey App instead (handOffJourneySession).
              */
-            needs_screen?: boolean;
+            needsScreen?: boolean;
             /**
              * Set on a login block whose customer is signed in, where the Journey App shows a welcome instead of the login form. The block asks nothing; the step it is on is still the journey's own, with its texts and other blocks, and moves on with a continue command.
              */
-            signed_in?: boolean;
+            signedIn?: boolean;
             /**
              * Set where a PDF generator offers a document, which is read from the block's document. It has the text of the block's link where the block sets one.
              */
             document?: {
-                link_text?: string;
+                linkText?: string;
             };
             attribute?: /* The attribute an entity attribute block shows, of the entity it is set up for: the contract an entity finder chose, the entity the session is opened for, or the customer's contact. The block's value holds the attribute's value on the entity (`oldValue`), its new value (`newValue`), the entity's ID (`entityId`) and schema (`slug`). Answer with the new value as `{ "newValue": ... }`, in the shape the block holds it: a choice attribute takes one of the block's `options`, a number the number as the customer types it, as text (`"92,50"`), a date ISO 8601 text (`"2027-01-15"`, or a moment where the journey asks for a time), and an address the entity's address entry (`[{ "country": "DE", "postal_code": "50667", "city": "Köln", "street": "Musterstraße", "street_number": "12" }]`). A new value the journey's form could not give is refused as invalid; one the form does not let the customer continue with, such as a number out of range, holds them on the step. The entity itself is not changed: the journey's automation updates it after submission, as it does for the web. */ EntityAttribute;
             /**
              * Set on a summary block: what it summarises, one section per step the customer went through or that data filled in, unless the summary hides it, each with a row per answered block, in the order the journey shows them. An answer the journey shows as nothing is left out, as it is on the web: a login without an outcome, cards without a chosen card, an empty text. A section whose rows are all left out stays.
              */
             summary?: SummarySection[];
+            /**
+             * The instances of a repeatable group, in order, each with the blocks the customer sees in it. The group is answered with the list of its instances, not each block on its own.
+             */
+            instances?: Instance[];
         }
         export interface CalculatorDevice {
             /**
@@ -207,11 +217,11 @@ export declare namespace Components {
             /**
              * Whether the device's factor fixes the demand per piece, so the demand a row gives is replaced.
              */
-            has_fixed_demand: boolean;
+            hasFixedDemand: boolean;
             /**
              * Set on the other device, whose rows also need the device's name as `otherName`.
              */
-            is_other?: boolean;
+            isOther?: boolean;
         }
         export interface CardRecord {
             id: string;
@@ -229,7 +239,7 @@ export declare namespace Components {
             /**
              * The rows of the table the card shows under its fields, where the block is set up to show related records, such as the meters of a contract. Each row holds the values of the table's columns, by attribute.
              */
-            table_rows?: {
+            tableRows?: {
                 [name: string]: any;
             }[];
         }
@@ -247,7 +257,7 @@ export declare namespace Components {
         export interface Charge {
             charged: "once" | "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly";
             total: number;
-            before_tax: number;
+            beforeTax: number;
             tax: number;
         }
         export interface ChoiceOption {
@@ -271,7 +281,7 @@ export declare namespace Components {
         export interface Command {
             type: "answer" | "continue" | "back" | "submit";
             /**
-             * The answers by block ID. Required for an answer command. An upload block takes the list of its files as the File API stored them: `original_name`, `file_name`, `file_size`, `file_type` and `s3ref`. A Cards block takes the records chosen as `selected`, each with its `entity_id` and `_schema`. A repeatable group takes the list of its instances, in order, each an object of answers by block ID; the list replaces the instances, so an instance is taken away by leaving it out. A calculated number in an instance is left out of the answer and worked out again. An entity finder takes the entity chosen as `{ "id": ... }`, or a list of them. A choice block that searches its options takes the value of any option found on a page or by a search, also in the instances of a repeatable group; the connector is asked about each value before it is taken.
+             * The answers by block ID, required for an answer command. Each answer takes the shape its block's `answer` in the view describes; a block without one takes no answer. The Journey Engine checks every answer against the journey's rules as well. A block on another step can be answered too: the engine completes and checks that answer once the visitor is on its step.
              */
             answers?: {
                 [name: string]: any;
@@ -293,7 +303,7 @@ export declare namespace Components {
             /**
              * Whether the checkbox is ticked.
              */
-            is_agreed: boolean;
+            isAgreed: boolean;
         }
         export interface ContextError {
             error: "not_a_context_parameter" | "context_parameter_missing";
@@ -354,11 +364,11 @@ export declare namespace Components {
         }
         export interface Issue {
             code: string;
-            block_id?: string;
+            blockId?: string;
             /**
              * The step of the block the issue is about.
              */
-            step_id?: string;
+            stepId?: string;
             message?: string;
             /**
              * For a block in a repeatable group, the instance the issue is about, by its position from 0.
@@ -367,7 +377,7 @@ export declare namespace Components {
             /**
              * The context parameters the journey requires and was opened without.
              */
-            context_parameters?: string[];
+            parameters?: string[];
         }
         export interface JourneyNotSupported {
             error: string;
@@ -415,12 +425,12 @@ export declare namespace Components {
         export interface JourneySessionList {
             results: JourneySession[];
         }
-        export interface JourneySessionSnapshot {
+        export interface JourneySessionProgress {
             session: JourneySession;
             /**
-             * The Journey Session as the Journey Engine saves it.
+             * The Journey Session's progress as the Journey Engine saves it: its answers, its path and what it submitted.
              */
-            snapshot: {
+            progress: {
                 [name: string]: any;
             };
         }
@@ -434,26 +444,26 @@ export declare namespace Components {
         }
         export interface Meter {
             id: string;
-            meter_number: string;
+            meterNumber: string;
             counters: MeterCounter[];
         }
         export interface MeterCounter {
             id: string;
-            obis_number?: string;
+            obisNumber?: string;
             direction: "feed-in" | "feed-out";
-            tariff_type?: string;
+            tariffType?: string;
             unit?: string;
             /**
              * What was last read. A new reading may not be lower.
              */
-            last_reading?: {
+            lastReading?: {
                 value: number;
-                read_at?: string; // date-time
+                readAt?: string; // date-time
             };
             /**
              * The highest reading that is accepted.
              */
-            highest_reading?: number;
+            highestReading?: number;
         }
         /**
          * A product a block offers, with the price it is offered at.
@@ -462,18 +472,18 @@ export declare namespace Components {
             /**
              * The product to answer the block with.
              */
-            product_id: string;
+            productId: string;
             /**
              * The price to answer the block with.
              */
-            price_id: string;
+            priceId: string;
             name: string;
             description?: string;
             currency: string;
             /**
              * How the journey shows the price.
              */
-            price_display: "price" | "starting_price" | "on_request" | "estimated";
+            priceDisplay: "price" | "starting_price" | "on_request" | "estimated";
             /**
              * What one piece costs, a charge per billing period.
              */
@@ -481,16 +491,16 @@ export declare namespace Components {
             /**
              * For a price that depends on conditions, the reference of its resolution, as the Pricing API gives it. Where several variants of a price apply, each is its own offer; the answer names the one it means.
              */
-            catalog_reference?: {
+            catalogReference?: {
                 [name: string]: any;
             };
         }
         export interface OpenedHandoff {
             session: JourneySession;
             /**
-             * The Journey Session as the Journey Engine saves it.
+             * The Journey Session's progress as the Journey Engine saves it: its answers, its path and what it submitted.
              */
-            snapshot: {
+            progress: {
                 [name: string]: any;
             };
             /**
@@ -498,19 +508,19 @@ export declare namespace Components {
              */
             lease: string;
         }
-        export interface SnapshotToKeep {
+        export interface ProgressToSave {
             /**
              * The journey the session runs on.
              */
             journey_id: string;
             /**
-             * The Journey Session as the Journey Engine saves it.
+             * The Journey Session's progress as the Journey Engine saves it: its answers, its path and what it submitted.
              */
-            snapshot: {
+            progress: {
                 [name: string]: any;
             };
             /**
-             * The version of the Journey Session the snapshot is based on. Where it changed since, the snapshot is refused with session_changed. Left out, the snapshot replaces the session whatever its version.
+             * The version of the Journey Session the progress is based on. Where it changed since, the progress is refused with session_changed. Left out, the progress replaces the session whatever its version.
              */
             base_version?: number;
         }
@@ -541,7 +551,7 @@ export declare namespace Components {
          * A summarised answer, or a repeatable group with the rows of each of its instances.
          */
         export interface SummaryRow {
-            block_id: string;
+            blockId: string;
             /**
              * The title the summary shows the row under: the title it sets for the block, rendered where the journey renders templates, else the block's name. In a repeatable group's instances, the title as configured, as the journey shows it.
              */
@@ -556,14 +566,19 @@ export declare namespace Components {
             instances?: /* A summarised answer, or a repeatable group with the rows of each of its instances. */ SummaryRow[][];
         }
         export interface SummarySection {
-            step_id: string;
-            step_name: string;
+            stepId: string;
+            stepName: string;
             rows: /* A summarised answer, or a repeatable group with the rows of each of its instances. */ SummaryRow[];
         }
         export interface View {
+            journeyId?: string;
             step?: {
                 id: string;
                 name: string;
+                /**
+                 * The step's name as a visitor sees it: the display name the journey sets, else its name.
+                 */
+                displayName: string;
                 /**
                  * The step's title as a visitor sees it: its title, else its name, with templates rendered where the journey templates.
                  */
@@ -574,8 +589,12 @@ export declare namespace Components {
                 subtitle?: string;
             };
             blocks: Block[];
-            is_submit_step: boolean;
-            can_go_back: boolean;
+            isSubmitStep: boolean;
+            /**
+             * Whether the journey has submitted and reached a step that leads nowhere.
+             */
+            isFinished: boolean;
+            canGoBack: boolean;
         }
     }
 }
@@ -642,9 +661,9 @@ export declare namespace Paths {
             export type $504 = Components.Responses.UpstreamTimeout;
         }
     }
-    namespace GetJourneySessionSnapshot {
+    namespace GetJourneySessionProgress {
         namespace Responses {
-            export type $200 = Components.Schemas.JourneySessionSnapshot;
+            export type $200 = Components.Schemas.JourneySessionProgress;
             export type $400 = Components.Responses.BadRequest;
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
@@ -676,9 +695,9 @@ export declare namespace Paths {
             export type $504 = Components.Responses.UpstreamTimeout;
         }
     }
-    namespace GetPublicJourneySessionSnapshot {
+    namespace GetPublicJourneySessionProgress {
         namespace Responses {
-            export type $200 = Components.Schemas.JourneySessionSnapshot;
+            export type $200 = Components.Schemas.JourneySessionProgress;
             export type $400 = Components.Responses.BadRequest;
             export type $404 = Components.Responses.NotFound;
             export type $500 = Components.Responses.InternalError;
@@ -718,37 +737,6 @@ export declare namespace Paths {
             export type $403 = Components.Responses.Forbidden;
             export type $404 = Components.Responses.NotFound;
             export type $409 = Components.Responses.SessionChangedOrJourneyInactive;
-            export type $500 = Components.Responses.InternalError;
-            export type $502 = Components.Responses.UpstreamFailed;
-            export type $504 = Components.Responses.UpstreamTimeout;
-        }
-    }
-    namespace KeepJourneySessionSnapshot {
-        export type RequestBody = Components.Schemas.SnapshotToKeep;
-        namespace Responses {
-            export type $200 = Components.Schemas.KeptJourneySession;
-            export type $400 = Components.Responses.BadRequest;
-            export type $401 = Components.Responses.Unauthorized;
-            export type $403 = Components.Responses.Forbidden;
-            export type $404 = Components.Responses.NotFoundOrContextEntityNotFound;
-            export type $409 = Components.Responses.SessionChangedOrJourneyInactive;
-            export type $413 = Components.Responses.SessionTooLarge;
-            export type $422 = Components.Responses.SnapshotNotResumable;
-            export type $500 = Components.Responses.InternalError;
-            export type $502 = Components.Responses.UpstreamFailed;
-            export type $504 = Components.Responses.UpstreamTimeout;
-        }
-    }
-    namespace KeepPublicJourneySessionSnapshot {
-        export type RequestBody = Components.Schemas.SnapshotToKeep;
-        namespace Responses {
-            export type $200 = Components.Schemas.KeptJourneySession;
-            export type $400 = Components.Responses.BadRequest;
-            export type $403 = Components.Responses.IdentityRequired;
-            export type $404 = Components.Responses.NotFound;
-            export type $409 = Components.Responses.SessionChangedOrJourneyInactive;
-            export type $413 = Components.Responses.SessionTooLarge;
-            export type $422 = Components.Responses.SnapshotNotResumable;
             export type $500 = Components.Responses.InternalError;
             export type $502 = Components.Responses.UpstreamFailed;
             export type $504 = Components.Responses.UpstreamTimeout;
@@ -880,6 +868,37 @@ export declare namespace Paths {
             export type $504 = Components.Responses.UpstreamTimeout;
         }
     }
+    namespace SaveJourneySessionProgress {
+        export type RequestBody = Components.Schemas.ProgressToSave;
+        namespace Responses {
+            export type $200 = Components.Schemas.KeptJourneySession;
+            export type $400 = Components.Responses.BadRequest;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $404 = Components.Responses.NotFoundOrContextEntityNotFound;
+            export type $409 = Components.Responses.SessionChangedOrJourneyInactive;
+            export type $413 = Components.Responses.SessionTooLarge;
+            export type $422 = Components.Responses.ProgressNotResumable;
+            export type $500 = Components.Responses.InternalError;
+            export type $502 = Components.Responses.UpstreamFailed;
+            export type $504 = Components.Responses.UpstreamTimeout;
+        }
+    }
+    namespace SavePublicJourneySessionProgress {
+        export type RequestBody = Components.Schemas.ProgressToSave;
+        namespace Responses {
+            export type $200 = Components.Schemas.KeptJourneySession;
+            export type $400 = Components.Responses.BadRequest;
+            export type $403 = Components.Responses.IdentityRequired;
+            export type $404 = Components.Responses.NotFound;
+            export type $409 = Components.Responses.SessionChangedOrJourneyInactive;
+            export type $413 = Components.Responses.SessionTooLarge;
+            export type $422 = Components.Responses.ProgressNotResumable;
+            export type $500 = Components.Responses.InternalError;
+            export type $502 = Components.Responses.UpstreamFailed;
+            export type $504 = Components.Responses.UpstreamTimeout;
+        }
+    }
     namespace SendJourneySessionCommand {
         export type RequestBody = Components.Schemas.Command;
         namespace Responses {
@@ -986,7 +1005,7 @@ export declare namespace Paths {
             export type $1 = Components.Parameters.SessionSecret;
         }
     }
-    namespace V1JourneySessions$SessionIdSnapshot {
+    namespace V1JourneySessions$SessionIdProgress {
         namespace Parameters {
             export type $0 = Components.Parameters.SessionId /* uuid */;
             export type $1 = Components.Parameters.HandoffLease;
@@ -1031,7 +1050,7 @@ export declare namespace Paths {
             export type $1 = Components.Parameters.SessionSecret;
         }
     }
-    namespace V1JourneySessionsPublic$SessionIdSnapshot {
+    namespace V1JourneySessionsPublic$SessionIdProgress {
         namespace Parameters {
             export type $0 = Components.Parameters.SessionId /* uuid */;
             export type $1 = Components.Parameters.SessionSecret;
@@ -1074,7 +1093,7 @@ export interface OperationMethods {
   /**
    * openJourneySessionHandoff - openJourneySessionHandoff
    * 
-   * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. The customer who owns the session opens it signed in; a session of a visitor nobody knows opens by the token alone. The token is swapped for a lease once: present the lease as x-journey-session-secret, beside the portal token, to keep snapshots and send commands while the handoff lasts.
+   * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. The customer who owns the session opens it signed in; a session of a visitor nobody knows opens by the token alone. The token is swapped for a lease once: present the lease as x-journey-session-secret, beside the portal token, to save progress and send commands while the handoff lasts.
    */
   'openJourneySessionHandoff'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -1114,7 +1133,7 @@ export interface OperationMethods {
   /**
    * handOffJourneySession - handOffJourneySession
    * 
-   * Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needs_screen`), such as a signature. Returns a link to open within 30 minutes, once. Only the customer who owns the session can open it, signed in in that browser. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and snapshot saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
+   * Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Only the customer who owns the session can open it, signed in in that browser. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
    */
   'handOffJourneySession'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -1162,25 +1181,25 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.IdentifyJourneySession.Responses.$200>
   /**
-   * getJourneySessionSnapshot - getJourneySessionSnapshot
+   * getJourneySessionProgress - getJourneySessionProgress
    * 
-   * Returns a Journey Session of the customer who is logged in as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.
+   * Returns the progress of a Journey Session of the customer who is logged in, as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.
    */
-  'getJourneySessionSnapshot'(
+  'getJourneySessionProgress'(
     parameters?: Parameters<UnknownParamsObject> | null,
     data?: any,
     config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.GetJourneySessionSnapshot.Responses.$200>
+  ): OperationResponse<Paths.GetJourneySessionProgress.Responses.$200>
   /**
-   * keepJourneySessionSnapshot - keepJourneySessionSnapshot
+   * saveJourneySessionProgress - saveJourneySessionProgress
    * 
-   * Keeps a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the session as its engine saves it, under an ID it chose. A session that is not there yet is created and is the customer's from then on; one that is there is replaced, if it is theirs. The snapshot is only kept if this API's own engine can resume it on the journey it names. The entities it was opened for are loaded again as the customer, and the snapshot is refused with context_entity_not_found where one cannot be.
+   * Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the progress as its engine saves it, under an ID it chose. A session that is not there yet is created and is the customer's from then on; one that is there is replaced, if it is theirs. The progress is only kept if this API's own engine can resume it on the journey it names. The entities it was opened for are loaded again as the customer, and the progress is refused with context_entity_not_found where one cannot be.
    */
-  'keepJourneySessionSnapshot'(
+  'saveJourneySessionProgress'(
     parameters?: Parameters<UnknownParamsObject> | null,
-    data?: Paths.KeepJourneySessionSnapshot.RequestBody,
+    data?: Paths.SaveJourneySessionProgress.RequestBody,
     config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.KeepJourneySessionSnapshot.Responses.$200>
+  ): OperationResponse<Paths.SaveJourneySessionProgress.Responses.$200>
   /**
    * startPublicJourneySession - startPublicJourneySession
    * 
@@ -1194,7 +1213,7 @@ export interface OperationMethods {
   /**
    * openPublicJourneySessionHandoff - openPublicJourneySessionHandoff
    * 
-   * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. A session of a visitor nobody knows opens by the token alone. A customer's session opens only through openJourneySessionHandoff, for its owner (identity_required). The token is swapped for a lease once: present the lease as x-journey-session-secret to keep snapshots and send commands while the handoff lasts.
+   * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. A session of a visitor nobody knows opens by the token alone. A customer's session opens only through openJourneySessionHandoff, for its owner (identity_required). The token is swapped for a lease once: present the lease as x-journey-session-secret to save progress and send commands while the handoff lasts.
    */
   'openPublicJourneySessionHandoff'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -1232,29 +1251,29 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SendPublicJourneySessionCommand.Responses.$200>
   /**
-   * getPublicJourneySessionSnapshot - getPublicJourneySessionSnapshot
+   * getPublicJourneySessionProgress - getPublicJourneySessionProgress
    * 
-   * Returns a Journey Session as the Journey Engine saves it, to whoever holds its secret.
+   * Returns the progress of a Journey Session as the Journey Engine saves it, to whoever holds its secret.
    */
-  'getPublicJourneySessionSnapshot'(
+  'getPublicJourneySessionProgress'(
     parameters?: Parameters<UnknownParamsObject> | null,
     data?: any,
     config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.GetPublicJourneySessionSnapshot.Responses.$200>
+  ): OperationResponse<Paths.GetPublicJourneySessionProgress.Responses.$200>
   /**
-   * keepPublicJourneySessionSnapshot - keepPublicJourneySessionSnapshot
+   * savePublicJourneySessionProgress - savePublicJourneySessionProgress
    * 
-   * Keeps a Journey Session that a surface runs itself with the Journey Engine, for a visitor who is not logged in. The surface chooses the session's ID and its secret, and sends the same secret with every later request. A snapshot opened for entities is refused with identity_required.
+   * Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, for a visitor who is not logged in. The surface chooses the session's ID and its secret, and sends the same secret with every later request. Progress of a session opened for entities is refused with identity_required.
    */
-  'keepPublicJourneySessionSnapshot'(
+  'savePublicJourneySessionProgress'(
     parameters?: Parameters<UnknownParamsObject> | null,
-    data?: Paths.KeepPublicJourneySessionSnapshot.RequestBody,
+    data?: Paths.SavePublicJourneySessionProgress.RequestBody,
     config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.KeepPublicJourneySessionSnapshot.Responses.$200>
+  ): OperationResponse<Paths.SavePublicJourneySessionProgress.Responses.$200>
   /**
    * handOffPublicJourneySession - handOffPublicJourneySession
    * 
-   * Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needs_screen`), such as a signature. Returns a link to open within 30 minutes, once. Whoever opens it first carries the session on there. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and snapshot saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
+   * Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Whoever opens it first carries the session on there. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
    */
   'handOffPublicJourneySession'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -1332,7 +1351,7 @@ export interface PathsDictionary {
     /**
      * openJourneySessionHandoff - openJourneySessionHandoff
      * 
-     * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. The customer who owns the session opens it signed in; a session of a visitor nobody knows opens by the token alone. The token is swapped for a lease once: present the lease as x-journey-session-secret, beside the portal token, to keep snapshots and send commands while the handoff lasts.
+     * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. The customer who owns the session opens it signed in; a session of a visitor nobody knows opens by the token alone. The token is swapped for a lease once: present the lease as x-journey-session-secret, beside the portal token, to save progress and send commands while the handoff lasts.
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -1378,7 +1397,7 @@ export interface PathsDictionary {
     /**
      * handOffJourneySession - handOffJourneySession
      * 
-     * Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needs_screen`), such as a signature. Returns a link to open within 30 minutes, once. Only the customer who owns the session can open it, signed in in that browser. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and snapshot saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
+     * Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Only the customer who owns the session can open it, signed in in that browser. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -1434,27 +1453,27 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.IdentifyJourneySession.Responses.$200>
   }
-  ['/v1/journey_sessions/{session_id}/snapshot']: {
+  ['/v1/journey_sessions/{session_id}/progress']: {
     /**
-     * keepJourneySessionSnapshot - keepJourneySessionSnapshot
+     * saveJourneySessionProgress - saveJourneySessionProgress
      * 
-     * Keeps a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the session as its engine saves it, under an ID it chose. A session that is not there yet is created and is the customer's from then on; one that is there is replaced, if it is theirs. The snapshot is only kept if this API's own engine can resume it on the journey it names. The entities it was opened for are loaded again as the customer, and the snapshot is refused with context_entity_not_found where one cannot be.
+     * Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the progress as its engine saves it, under an ID it chose. A session that is not there yet is created and is the customer's from then on; one that is there is replaced, if it is theirs. The progress is only kept if this API's own engine can resume it on the journey it names. The entities it was opened for are loaded again as the customer, and the progress is refused with context_entity_not_found where one cannot be.
      */
     'put'(
       parameters?: Parameters<UnknownParamsObject> | null,
-      data?: Paths.KeepJourneySessionSnapshot.RequestBody,
+      data?: Paths.SaveJourneySessionProgress.RequestBody,
       config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.KeepJourneySessionSnapshot.Responses.$200>
+    ): OperationResponse<Paths.SaveJourneySessionProgress.Responses.$200>
     /**
-     * getJourneySessionSnapshot - getJourneySessionSnapshot
+     * getJourneySessionProgress - getJourneySessionProgress
      * 
-     * Returns a Journey Session of the customer who is logged in as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.
+     * Returns the progress of a Journey Session of the customer who is logged in, as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.
      */
     'get'(
       parameters?: Parameters<UnknownParamsObject> | null,
       data?: any,
       config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.GetJourneySessionSnapshot.Responses.$200>
+    ): OperationResponse<Paths.GetJourneySessionProgress.Responses.$200>
   }
   ['/v1/journey_sessions/public']: {
     /**
@@ -1472,7 +1491,7 @@ export interface PathsDictionary {
     /**
      * openPublicJourneySessionHandoff - openPublicJourneySessionHandoff
      * 
-     * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. A session of a visitor nobody knows opens by the token alone. A customer's session opens only through openJourneySessionHandoff, for its owner (identity_required). The token is swapped for a lease once: present the lease as x-journey-session-secret to keep snapshots and send commands while the handoff lasts.
+     * Opens a Journey Session handed over to the Journey App, by the token of its handoff link. A session of a visitor nobody knows opens by the token alone. A customer's session opens only through openJourneySessionHandoff, for its owner (identity_required). The token is swapped for a lease once: present the lease as x-journey-session-secret to save progress and send commands while the handoff lasts.
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -1514,33 +1533,33 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.SendPublicJourneySessionCommand.Responses.$200>
   }
-  ['/v1/journey_sessions/public/{session_id}/snapshot']: {
+  ['/v1/journey_sessions/public/{session_id}/progress']: {
     /**
-     * keepPublicJourneySessionSnapshot - keepPublicJourneySessionSnapshot
+     * savePublicJourneySessionProgress - savePublicJourneySessionProgress
      * 
-     * Keeps a Journey Session that a surface runs itself with the Journey Engine, for a visitor who is not logged in. The surface chooses the session's ID and its secret, and sends the same secret with every later request. A snapshot opened for entities is refused with identity_required.
+     * Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, for a visitor who is not logged in. The surface chooses the session's ID and its secret, and sends the same secret with every later request. Progress of a session opened for entities is refused with identity_required.
      */
     'put'(
       parameters?: Parameters<UnknownParamsObject> | null,
-      data?: Paths.KeepPublicJourneySessionSnapshot.RequestBody,
+      data?: Paths.SavePublicJourneySessionProgress.RequestBody,
       config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.KeepPublicJourneySessionSnapshot.Responses.$200>
+    ): OperationResponse<Paths.SavePublicJourneySessionProgress.Responses.$200>
     /**
-     * getPublicJourneySessionSnapshot - getPublicJourneySessionSnapshot
+     * getPublicJourneySessionProgress - getPublicJourneySessionProgress
      * 
-     * Returns a Journey Session as the Journey Engine saves it, to whoever holds its secret.
+     * Returns the progress of a Journey Session as the Journey Engine saves it, to whoever holds its secret.
      */
     'get'(
       parameters?: Parameters<UnknownParamsObject> | null,
       data?: any,
       config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.GetPublicJourneySessionSnapshot.Responses.$200>
+    ): OperationResponse<Paths.GetPublicJourneySessionProgress.Responses.$200>
   }
   ['/v1/journey_sessions/public/{session_id}/handoff']: {
     /**
      * handOffPublicJourneySession - handOffPublicJourneySession
      * 
-     * Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needs_screen`), such as a signature. Returns a link to open within 30 minutes, once. Whoever opens it first carries the session on there. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and snapshot saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
+     * Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Whoever opens it first carries the session on there. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -1611,14 +1630,14 @@ export type JourneyNotSupported = Components.Schemas.JourneyNotSupported;
 export type JourneySession = Components.Schemas.JourneySession;
 export type JourneySessionDocument = Components.Schemas.JourneySessionDocument;
 export type JourneySessionList = Components.Schemas.JourneySessionList;
-export type JourneySessionSnapshot = Components.Schemas.JourneySessionSnapshot;
+export type JourneySessionProgress = Components.Schemas.JourneySessionProgress;
 export type JourneySessionState = Components.Schemas.JourneySessionState;
 export type KeptJourneySession = Components.Schemas.KeptJourneySession;
 export type Meter = Components.Schemas.Meter;
 export type MeterCounter = Components.Schemas.MeterCounter;
 export type Offer = Components.Schemas.Offer;
 export type OpenedHandoff = Components.Schemas.OpenedHandoff;
-export type SnapshotToKeep = Components.Schemas.SnapshotToKeep;
+export type ProgressToSave = Components.Schemas.ProgressToSave;
 export type StartJourneySession = Components.Schemas.StartJourneySession;
 export type StartedJourneySession = Components.Schemas.StartedJourneySession;
 export type Submission = Components.Schemas.Submission;
