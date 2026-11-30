@@ -262,6 +262,13 @@ export declare namespace Components {
              * Resource addresses excluded during the latest install/update and ignored by verification.
              */
             ignored_resource_addresses?: string[];
+            /**
+             * Resources the source blueprint had disabled when it was last synced into this one. They are not
+             * listed in `resources`, but a dependency refresh in this org keeps any matching resource it
+             * rediscovers disabled, so they are not shipped onward by the next sync.
+             *
+             */
+            excluded_source_resources?: ExcludedSourceResource[];
             installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED";
             /**
              * ID of the restore (revert) job currently holding a lock on this
@@ -1282,6 +1289,27 @@ export declare namespace Components {
              *
              */
             impact_on_install_summary?: string[];
+        }
+        export interface BlueprintResourceEnabledChange {
+            id: /**
+             * ID of a blueprint resource
+             * example:
+             * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+             */
+            BlueprintResourceID;
+            /**
+             * Resource type, shown on the approval card
+             */
+            type: string;
+            /**
+             * Resource name, shown on the approval card
+             */
+            name: string;
+            action: "disable" | "enable";
+            /**
+             * Why this change is proposed, shown on the approval card
+             */
+            reason?: string;
         }
         /**
          * ID of a blueprint resource
@@ -3649,6 +3677,13 @@ export declare namespace Components {
              * Resource addresses excluded during the latest install/update and ignored by verification.
              */
             ignored_resource_addresses?: string[];
+            /**
+             * Resources the source blueprint had disabled when it was last synced into this one. They are not
+             * listed in `resources`, but a dependency refresh in this org keeps any matching resource it
+             * rediscovers disabled, so they are not shipped onward by the next sync.
+             *
+             */
+            excluded_source_resources?: ExcludedSourceResource[];
             installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED";
             /**
              * ID of the restore (revert) job currently holding a lock on this
@@ -4165,6 +4200,13 @@ export declare namespace Components {
              * Resource addresses excluded during the latest install/update and ignored by verification.
              */
             ignored_resource_addresses?: string[];
+            /**
+             * Resources the source blueprint had disabled when it was last synced into this one. They are not
+             * listed in `resources`, but a dependency refresh in this org keeps any matching resource it
+             * rediscovers disabled, so they are not shipped onward by the next sync.
+             *
+             */
+            excluded_source_resources?: ExcludedSourceResource[];
             installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED";
             /**
              * ID of the restore (revert) job currently holding a lock on this
@@ -4467,6 +4509,13 @@ export declare namespace Components {
              * Resource addresses excluded during the latest install/update and ignored by verification.
              */
             ignored_resource_addresses?: string[];
+            /**
+             * Resources the source blueprint had disabled when it was last synced into this one. They are not
+             * listed in `resources`, but a dependency refresh in this org keeps any matching resource it
+             * rediscovers disabled, so they are not shipped onward by the next sync.
+             *
+             */
+            excluded_source_resources?: ExcludedSourceResource[];
             installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED";
             /**
              * ID of the restore (revert) job currently holding a lock on this
@@ -4609,6 +4658,16 @@ export declare namespace Components {
              * Failure reason when status is `failed`.
              */
             error?: string;
+        }
+        export interface ExcludedSourceResource {
+            id: /**
+             * ID of a blueprint resource
+             * example:
+             * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+             */
+            BlueprintResourceID;
+            type: /* Type of the resource */ ResourceNodeType;
+            name?: string;
         }
         export interface FieldDiff {
             /**
@@ -4850,6 +4909,13 @@ export declare namespace Components {
              * Resource addresses excluded during the latest install/update and ignored by verification.
              */
             ignored_resource_addresses?: string[];
+            /**
+             * Resources the source blueprint had disabled when it was last synced into this one. They are not
+             * listed in `resources`, but a dependency refresh in this org keeps any matching resource it
+             * rediscovers disabled, so they are not shipped onward by the next sync.
+             *
+             */
+            excluded_source_resources?: ExcludedSourceResource[];
             installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED";
             /**
              * ID of the restore (revert) job currently holding a lock on this
@@ -5870,6 +5936,13 @@ export declare namespace Components {
              * Resource addresses excluded during the latest install/update and ignored by verification.
              */
             ignored_resource_addresses?: string[];
+            /**
+             * Resources the source blueprint had disabled when it was last synced into this one. They are not
+             * listed in `resources`, but a dependency refresh in this org keeps any matching resource it
+             * rediscovers disabled, so they are not shipped onward by the next sync.
+             *
+             */
+            excluded_source_resources?: ExcludedSourceResource[];
             installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED";
             /**
              * ID of the restore (revert) job currently holding a lock on this
@@ -9756,6 +9829,63 @@ export declare namespace Paths {
             }
         }
     }
+    namespace SetBlueprintResourcesEnabled {
+        namespace Parameters {
+            export type BlueprintId = /**
+             * ID of a blueprint
+             * example:
+             * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+             */
+            Components.Schemas.BlueprintID;
+        }
+        export interface PathParameters {
+            blueprint_id: Parameters.BlueprintId;
+        }
+        export interface RequestBody {
+            items: [
+                Components.Schemas.BlueprintResourceEnabledChange,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?,
+                Components.Schemas.BlueprintResourceEnabledChange?
+            ];
+        }
+        namespace Responses {
+            export interface $200 {
+                disabled: /**
+                 * ID of a blueprint resource
+                 * example:
+                 * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+                 */
+                Components.Schemas.BlueprintResourceID[];
+                /**
+                 * Re-enabled resources, including hidden dependencies re-enabled with their parent
+                 */
+                enabled: /**
+                 * ID of a blueprint resource
+                 * example:
+                 * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+                 */
+                Components.Schemas.BlueprintResourceID[];
+                skipped: {
+                    id: /**
+                     * ID of a blueprint resource
+                     * example:
+                     * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+                     */
+                    Components.Schemas.BlueprintResourceID;
+                    reason: "not_in_blueprint" | "root" | "unchanged";
+                }[];
+            }
+            export interface $404 {
+            }
+        }
+    }
     namespace SubmitBlueprintTestFlowPlan {
         namespace Parameters {
             export type BlueprintId = string; // ^[a-zA-Z0-9_-]+$
@@ -10605,6 +10735,16 @@ export interface OperationMethods {
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SyncDependencies.Responses.$202>
+  /**
+   * setBlueprintResourcesEnabled - setBlueprintResourcesEnabled
+   * 
+   * Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled resource again, together with its hidden disabled dependencies. Resources stay in the Blueprint either way. At most 10 items fit one call: propose the most important changes first. `type`, `name` and `reason` are only shown to the user on the approval card, who may untick items before the call runs. Ids not in the Blueprint, roots and resources already in the requested state are skipped and reported in `skipped`.
+   */
+  'setBlueprintResourcesEnabled'(
+    parameters?: Parameters<Paths.SetBlueprintResourcesEnabled.PathParameters> | null,
+    data?: Paths.SetBlueprintResourcesEnabled.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.SetBlueprintResourcesEnabled.Responses.$200>
   /**
    * bulkUpdateBlueprintResources - bulkUpdateBlueprintResources
    * 
@@ -12060,6 +12200,18 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.SyncDependencies.Responses.$202>
   }
+  ['/v2/blueprint-manifest/blueprints/{blueprint_id}/resources:setEnabled']: {
+    /**
+     * setBlueprintResourcesEnabled - setBlueprintResourcesEnabled
+     * 
+     * Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled resource again, together with its hidden disabled dependencies. Resources stay in the Blueprint either way. At most 10 items fit one call: propose the most important changes first. `type`, `name` and `reason` are only shown to the user on the approval card, who may untick items before the call runs. Ids not in the Blueprint, roots and resources already in the requested state are skipped and reported in `skipped`.
+     */
+    'post'(
+      parameters?: Parameters<Paths.SetBlueprintResourcesEnabled.PathParameters> | null,
+      data?: Paths.SetBlueprintResourcesEnabled.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.SetBlueprintResourcesEnabled.Responses.$200>
+  }
   ['/v2/blueprint-manifest/blueprints/{blueprint_id}/resources/bulk']: {
     /**
      * bulkAddBlueprintResources - bulkAddBlueprintResources
@@ -13285,6 +13437,7 @@ export type BlueprintJobID = Components.Schemas.BlueprintJobID;
 export type BlueprintNote = Components.Schemas.BlueprintNote;
 export type BlueprintPreview = Components.Schemas.BlueprintPreview;
 export type BlueprintResource = Components.Schemas.BlueprintResource;
+export type BlueprintResourceEnabledChange = Components.Schemas.BlueprintResourceEnabledChange;
 export type BlueprintResourceID = Components.Schemas.BlueprintResourceID;
 export type BlueprintRestoreJob = Components.Schemas.BlueprintRestoreJob;
 export type BlueprintSourceTestOperation = Components.Schemas.BlueprintSourceTestOperation;
@@ -13355,6 +13508,7 @@ export type ContinueInstallationJobRequest = Components.Schemas.ContinueInstalla
 export type CustomBlueprint = Components.Schemas.CustomBlueprint;
 export type DeployedBlueprint = Components.Schemas.DeployedBlueprint;
 export type DeploymentHealthReport = Components.Schemas.DeploymentHealthReport;
+export type ExcludedSourceResource = Components.Schemas.ExcludedSourceResource;
 export type FieldDiff = Components.Schemas.FieldDiff;
 export type FileBlueprint = Components.Schemas.FileBlueprint;
 export type FormattedError = Components.Schemas.FormattedError;
