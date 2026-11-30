@@ -21,5 +21,11 @@ describe('client', () => {
 
       expect(client.defaults.baseURL).toBeDefined();
     });
+
+    it('should target the production dashboard API by default', async () => {
+      const client = getClient();
+
+      expect(client.defaults.baseURL).toBe('https://dashboard.sls.epilot.io');
+    });
   });
 });

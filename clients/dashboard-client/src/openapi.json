@@ -5,6 +5,15 @@
     "version": "0.0.1",
     "description": "API to store the dashboard configuration for the epilot 360 dashboard\n"
   },
+  "servers": [
+    {
+      "url": "https://dashboard.sls.epilot.io"
+    },
+    {
+      "url": "https://dashboard.dev.sls.epilot.io",
+      "description": "Dev"
+    }
+  ],
   "security": [
     {
       "EpilotAuth": []
@@ -1757,10 +1766,5 @@
         "type": "apiKey"
       }
     }
-  },
-  "servers": [
-    {
-      "url": "https://dashboard.sls.epilot.io"
-    }
-  ]
+  }
 }

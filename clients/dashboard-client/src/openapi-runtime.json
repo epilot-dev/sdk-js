@@ -4,6 +4,11 @@
     "title": "",
     "version": ""
   },
+  "servers": [
+    {
+      "url": "https://dashboard.sls.epilot.io"
+    }
+  ],
   "paths": {
     "/v1/dashboard/dashboards": {
       "get": {
@@ -358,10 +363,5 @@
         "required": false
       }
     }
-  },
-  "servers": [
-    {
-      "url": "https://dashboard.sls.epilot.io"
-    }
-  ]
+  }
 }
