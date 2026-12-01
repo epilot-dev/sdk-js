@@ -360,7 +360,8 @@
               "enum": [
                 "automation",
                 "manual",
-                "journey_submission"
+                "journey_submission",
+                "schedule"
               ]
             },
             "required": false,
@@ -556,7 +557,100 @@
             }
           },
           "503": {
-            "description": "With flow versioning on, the trigger automations could not be written in time. The flow is not saved. Some of its trigger automations may be written, the same request again repairs that.",
+            "description": "With flow versioning on, the trigger automations could not be written in time, or the schedule triggers of the flow could not be registered with the execution service. The flow is not saved. Some of its trigger automations may be written, the same request again repairs that.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/flows/templates:validate": {
+      "post": {
+        "operationId": "validateFlowTemplate",
+        "summary": "validateFlowTemplate",
+        "description": "Checks a flow template the way a save checks it, without saving anything.\n\nWithout `flow_id`, the body is checked as `createFlowTemplate` would check it. With `flow_id`, it is\nchecked as `updateFlowTemplate` would check an update of that flow, against the flow as stored.\nThe same query parameters apply as on those endpoints.\n\nEvery check a save makes before it writes runs, in the same order, including that every automation\ntask names an automation that exists. Nothing is stored, no automation is created or changed, and no\nsave metric is published. A save can still fail where this cannot look: while it writes, e.g. when\nautomation-api refuses the configuration of an automation the save creates, or when another save\nchanged the flow in between.\n\nA refused body answers 200 with `valid: false` and the `issues` a save would refuse it with. A body that\npasses also gets the `warnings` that do not block a save, and the `changes` the save would make to it.\n",
+        "tags": [
+          "Flows V2"
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "flow_id",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/FlowTemplateId"
+            },
+            "description": "Check the body as an update of this flow. Without it, the body is checked as a new flow."
+          },
+          {
+            "$ref": "#/components/parameters/EnforceLimitsParam"
+          },
+          {
+            "$ref": "#/components/parameters/ClientSupportsAdvLoopsParam"
+          },
+          {
+            "$ref": "#/components/parameters/ScheduledRunsParam"
+          }
+        ],
+        "requestBody": {
+          "description": "The flow template as it would be sent to `createFlowTemplate`, or to `updateFlowTemplate` with `flow_id`.",
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlowTemplate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The result of the checks. `valid` tells whether a save would be accepted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowValidationResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication Errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not create the flow, or edit the flow named by `flow_id`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No flow has the id given as `flow_id`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Other errors",
             "content": {
               "application/json": {
                 "schema": {
@@ -730,6 +824,9 @@
           },
           {
             "$ref": "#/components/parameters/ClientSupportsAdvLoopsParam"
+          },
+          {
+            "$ref": "#/components/parameters/ScheduledRunsParam"
           }
         ],
         "requestBody": {
@@ -815,7 +912,7 @@
             }
           },
           "503": {
-            "description": "With flow versioning on, the trigger automations could not be written in time. The flow is not saved. Some of its trigger automations may be written, the same request again repairs that.",
+            "description": "With flow versioning on, the trigger automations could not be written in time, or the schedule triggers of the flow could not be registered with the execution service. The flow is not saved. Some of its trigger automations may be written, the same request again repairs that.",
             "content": {
               "application/json": {
                 "schema": {
@@ -877,6 +974,16 @@
                 }
               }
             }
+          },
+          "503": {
+            "description": "The schedule triggers of the flow could not be unregistered from the execution service. Nothing was deleted, the same request again repairs that.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
           }
         }
       }
@@ -885,7 +992,7 @@
       "post": {
         "operationId": "createFlowRevision",
         "summary": "createFlowRevision",
-        "description": "Save a flow as a new revision on top of its latest one. The published flow does not change.\nThe revision holds `enabled` and `keep_task_automations_in_sync` like every other field of the flow.\nThe body is checked like an update. A save that changes nothing returns the latest revision with 200.\nAnswers 404 while flow versioning is off for the organization.\n",
+        "description": "Save a flow as a new revision on top of its latest one. The published flow does not change.\nThe revision holds `enabled` and `keep_task_automations_in_sync` like every other field of the flow.\nThe body is checked like an update. A save that changes nothing returns the latest revision with 200.\nWith `publish`, the revision is published in the same request, as `publishFlowRevision` publishes\none. It is stored and published in one write: a publish that is refused stores no revision.\nAnswers 404 while flow versioning is off for the organization.\n",
         "tags": [
           "Flows V2"
         ],
@@ -918,7 +1025,7 @@
         },
         "responses": {
           "200": {
-            "description": "Nothing changed. The latest revision.",
+            "description": "Nothing changed. The latest revision, published by this request when `publish` was sent and it was not the published one.",
             "content": {
               "application/json": {
                 "schema": {
@@ -928,7 +1035,7 @@
             }
           },
           "201": {
-            "description": "The saved revision",
+            "description": "The saved revision, published when `publish` was sent",
             "content": {
               "application/json": {
                 "schema": {
@@ -938,7 +1045,7 @@
             }
           },
           "400": {
-            "description": "Validation errors, a workflow that is not a flow (FLOW_VERSIONING_UNSUPPORTED_VERSION), or a flow id that cannot have versions (FLOW_VERSIONING_UNSUPPORTED_FLOW_ID)",
+            "description": "Validation errors, a workflow that is not a flow (FLOW_VERSIONING_UNSUPPORTED_VERSION), or a flow id that cannot have versions (FLOW_VERSIONING_UNSUPPORTED_FLOW_ID). With `publish` also a trigger automation that automation-api refuses, as on `publishFlowRevision`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -968,7 +1075,7 @@
             }
           },
           "409": {
-            "description": "The latest revision is not `parent_revision_id`: `message` is a JSON string with `code` FLOW_REVISION_CONFLICT and `latest_revision`. Or the flow was changed by another request while it was written (FLOW_VERSIONING_WRITE_CONFLICT).",
+            "description": "The latest revision is not `parent_revision_id`: `message` is a JSON string with `code` FLOW_REVISION_CONFLICT and `latest_revision`. Or another request is writing the flow (FLOW_VERSIONING_WRITE_CONFLICT): a publish holds the flow until it is done, the same save goes through after it or meets its revision as the latest. With `publish` also FLOW_PUBLISH_CONFLICT, as on `publishFlowRevision`, and FLOW_VERSIONING_WRITE_CONFLICT when the flow or a trigger automation changed during the request. No revision was stored.",
             "content": {
               "application/json": {
                 "schema": {
@@ -979,6 +1086,16 @@
           },
           "413": {
             "description": "The flow template is too large to store (FLOW_TEMPLATE_TOO_LARGE)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "With `publish`, as on `publishFlowRevision`. No revision was stored. Some of the trigger automations may be written, sending the request again repairs that.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1155,6 +1272,9 @@
             },
             "required": true,
             "description": "Unique identifier of the flow template."
+          },
+          {
+            "$ref": "#/components/parameters/ScheduledRunsParam"
           }
         ],
         "requestBody": {
@@ -1229,7 +1349,70 @@
             }
           },
           "503": {
-            "description": "The trigger automations could not be written in time. Nothing was published. Some of the trigger automations may be written, publishing again repairs that.",
+            "description": "The trigger automations could not be written in time, or the schedule triggers of the revision could not be registered with the execution service. Nothing was published. Some of the trigger automations may be written, publishing again repairs that.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/flows/{flowId}/scheduled-runs/summary": {
+      "get": {
+        "operationId": "getFlowScheduledRunsSummary",
+        "summary": "getFlowScheduledRunsSummary",
+        "description": "Scheduled flows (AL-3800): the planned runs of the flow's schedule triggers, for the Flow Builder's question on disable (keep or cancel them, `scheduled_runs` of `updateFlowTemplate`). Needs the permission of reading the flow. A flow without schedule triggers has none.",
+        "tags": [
+          "Flows V2"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "schema": {
+              "$ref": "#/components/schemas/FlowTemplateId"
+            },
+            "required": true,
+            "description": "Unique identifier of the flow template."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The planned runs of the flow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduledRunsSummary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing organization or flow id",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResp"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The execution service could not be read. Try again.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1245,7 +1428,7 @@
       "post": {
         "operationId": "duplicateFlowTemplate",
         "summary": "duplicateFlowTemplate",
-        "description": "Create a copy of an existing flow template. The duplicated template will have a new\nunique identifier and can be modified independently of the original. This is useful\nfor creating variations of existing workflows without starting from scratch.\n",
+        "description": "Create a copy of an existing flow template. The duplicated template will have a new\nunique identifier and can be modified independently of the original. This is useful\nfor creating variations of existing workflows without starting from scratch.\nA copy of a flow with a schedule trigger is created disabled and schedules nothing until it is\nenabled (AL-3800). Its schedule triggers need flow versioning and the `flows-schedule-trigger` feature\n(400 otherwise, nothing copied), and their attributes must be date or datetime attributes of their\nschemas (400, or 503 when the schema cannot be read).\n",
         "tags": [
           "Flows V2"
         ],
@@ -2422,6 +2605,20 @@
         },
         "description": "When true, the client writes `loops` on decision tasks and `loop_id` on loop back edges, and invalid ones are rejected. When false or absent, the server rebuilds both from `loop_config`."
       },
+      "ScheduledRunsParam": {
+        "in": "query",
+        "name": "scheduled_runs",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "cancel"
+          ],
+          "default": "keep"
+        },
+        "description": "Scheduled flows (AL-3800): what happens to the planned runs of the flow's schedule triggers when the flow goes live disabled. `keep` (default) honours them: they still start on their date, and record changes plan or move none until the flow is enabled again. `cancel` cancels the runs that have not started. Ignored for a flow that goes live enabled, which plans again from its next record changes. The Flow Builder asks the user and reads the counts from `getFlowScheduledRunsSummary`."
+      },
       "EnforceLimitsParam": {
         "in": "query",
         "name": "enforce_limits",
@@ -2649,6 +2846,51 @@
           "protected": {
             "type": "boolean",
             "description": "If true, the flow is displayed in read-only mode in the UI"
+          },
+          "max_starts_per_minute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Maximum number of executions of this flow that may start within one minute before the flow is disabled as a hot flow. When absent, the default of 60 applies (the default is not stored or returned). Bulk starts do not count."
+          }
+        }
+      },
+      "FlowDisableDetails": {
+        "type": "object",
+        "readOnly": true,
+        "description": "Why and when the system disabled the flow. Written only by the system when it disables the flow (hot-flow protection), removed as soon as the flow is enabled again, and kept while the flow stays disabled. Ignored in requests: create, update, duplicate, draft saves and publishes never set it, and create and duplicate never carry it.",
+        "required": [
+          "disabled_by",
+          "reason",
+          "disabled_at",
+          "max_starts_per_minute"
+        ],
+        "properties": {
+          "disabled_by": {
+            "type": "string",
+            "enum": [
+              "system"
+            ],
+            "description": "Who disabled the flow."
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "hot_flow"
+            ],
+            "description": "Why the flow was disabled. `hot_flow`: more executions started within one minute than `max_starts_per_minute` allows. More reasons may be added."
+          },
+          "disabled_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "ISO timestamp of when the flow was disabled.",
+            "example": "2026-11-24T12:01:13.000Z"
+          },
+          "max_starts_per_minute": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "The limit of starts within one minute that applied when the flow was disabled."
           }
         }
       },
@@ -2731,6 +2973,108 @@
           }
         }
       },
+      "FlowValidationResult": {
+        "type": "object",
+        "description": "What a save of a flow template would do with it, from `validateFlowTemplate`.",
+        "required": [
+          "valid",
+          "issues",
+          "warnings",
+          "changes"
+        ],
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "description": "Whether a save of the template would be accepted. False exactly when `issues` is not empty."
+          },
+          "issues": {
+            "type": "array",
+            "description": "What a save would refuse the template for.",
+            "items": {
+              "$ref": "#/components/schemas/FlowValidationIssue"
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "description": "Problems that do not block a save: limits a save without `enforce_limits` lets through, structural warnings, problems the stored flow already has, and save checks that are only logged for now and may refuse a save later. Empty when the template is refused.",
+            "items": {
+              "$ref": "#/components/schemas/FlowValidationIssue"
+            }
+          },
+          "changes": {
+            "type": "array",
+            "description": "What the save would change in the template before storing it: repairs of its structure and normalizations. Empty when the template is refused.",
+            "items": {
+              "$ref": "#/components/schemas/FlowValidationChange"
+            }
+          }
+        }
+      },
+      "FlowValidationIssue": {
+        "type": "object",
+        "description": "One problem found in a flow template.",
+        "required": [
+          "code",
+          "severity",
+          "message",
+          "path"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Stable identifier of the problem, e.g. a validation rule id such as `every_task_reachable`, or `automation_reference_missing`. Clients should branch on it, not on `message`.",
+            "example": "automation_reference_missing"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ],
+            "description": "`error` in `issues`: the save would be refused. `warning` in `warnings`: it would not."
+          },
+          "message": {
+            "type": "string",
+            "description": "Human-readable description of the problem."
+          },
+          "path": {
+            "type": "array",
+            "items": {},
+            "description": "JSON path within the flow to the offending element, when known."
+          },
+          "node_id": {
+            "type": "string",
+            "description": "ID of the task or phase the problem is on, when applicable."
+          },
+          "edge_id": {
+            "type": "string",
+            "description": "ID of the edge the problem is on, when applicable."
+          },
+          "suggestion": {
+            "type": "string",
+            "description": "How to fix the problem, for the problems that have a known fix."
+          }
+        }
+      },
+      "FlowValidationChange": {
+        "type": "object",
+        "description": "One kind of change a save would make to a flow template before storing it.",
+        "required": [
+          "code",
+          "count"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What is changed, e.g. a repaired defect such as `missing_on_failure` or `orphaned_target_edge`, or a normalization such as `decision_schedule_without_timer`.",
+            "example": "missing_on_failure"
+          },
+          "count": {
+            "type": "integer",
+            "description": "How many times the save would make this change."
+          }
+        }
+      },
       "FlowTemplate": {
         "allOf": [
           {
@@ -2759,6 +3103,9 @@
                 "type": "string",
                 "readOnly": true,
                 "description": "User id of who published it, or `system`. Returned only with `include_revision=true`. Ignored in requests."
+              },
+              "disable_details": {
+                "$ref": "#/components/schemas/FlowDisableDetails"
               }
             }
           }
@@ -2889,10 +3236,37 @@
               "parent_revision_id": {
                 "type": "string",
                 "description": "The latest revision the client knows. May be left out while the latest revision is the base revision. The save is refused with 409 when another revision is the latest."
+              },
+              "publish": {
+                "$ref": "#/components/schemas/PublishSavedRevisionReq"
               }
             }
           }
         ]
+      },
+      "PublishSavedRevisionReq": {
+        "type": "object",
+        "description": "Publishes the saved revision in the same request.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 255,
+            "description": "When left out, a new revision is named after the time of the publish."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 8000
+          },
+          "expected_published_revision_id": {
+            "type": "string",
+            "description": "The revision the client believes is published. The save is refused with 409 when it is another one."
+          },
+          "force": {
+            "type": "boolean",
+            "description": "Publish also when `expected_published_revision_id` is not the published revision."
+          }
+        }
       },
       "PublishFlowRevisionReq": {
         "type": "object",
@@ -2946,6 +3320,9 @@
           },
           {
             "$ref": "#/components/schemas/JourneyAutomationTrigger"
+          },
+          {
+            "$ref": "#/components/schemas/ScheduleTrigger"
           }
         ],
         "example": {
@@ -3026,6 +3403,112 @@
           "duplicated_automation_id": {
             "type": "string",
             "description": "Transient field. Sent together with trigger_config on a trigger that has no automation yet: the backend creates the trigger's automation as a copy of the automation with this id (its trigger conditions, action conditions, schedules and trigger-workflow configuration), pointed at this flow, stamped with this trigger's id and with its triggers taken from trigger_config. When that automation no longer exists or is not a workflow trigger automation, a new automation is created from trigger_config. Ignored without trigger_config or when the trigger already has an automation. Used when flows are merged into a new flow. Stripped before storage.\n"
+          }
+        }
+      },
+      "ScheduleTrigger": {
+        "type": "object",
+        "description": "Starts the flow for a record of `entity_schema` on a date attribute of that record, or a number of days, weeks or months before or after it (AL-3800). Only the published version of a flow is scheduled: when a revision goes live its schedule triggers are registered with the execution service, and a record gets a run the first time its date is set or changed after that (no backfill). Creates no automation. Needs the `flows-schedule-trigger` feature and flow versioning for the organization.\n",
+        "required": [
+          "type",
+          "entity_schema",
+          "schedule"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "schedule"
+            ]
+          },
+          "entity_schema": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^#]+$",
+            "description": "Schema of the records the flow is started for. Must not contain `#`.",
+            "example": "contract"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/TriggerSchedule"
+          }
+        }
+      },
+      "ScheduledRunsSummary": {
+        "type": "object",
+        "required": [
+          "pending",
+          "paused",
+          "next_start_at"
+        ],
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "description": "Planned runs that start when they are due"
+          },
+          "paused": {
+            "type": "integer",
+            "description": "Planned runs held while the flow is disabled"
+          },
+          "next_start_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the next pending run starts, null when there is none"
+          }
+        }
+      },
+      "TriggerSchedule": {
+        "type": "object",
+        "required": [
+          "attribute",
+          "offset"
+        ],
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[^#]+$",
+            "description": "A `date` or `datetime` attribute of the trigger's `entity_schema`. Checked against the schema when the flow is published. Must not contain `#`.\n",
+            "example": "end_date"
+          },
+          "offset": {
+            "$ref": "#/components/schemas/TriggerScheduleOffset"
+          }
+        }
+      },
+      "TriggerScheduleOffset": {
+        "type": "object",
+        "description": "When the flow starts, relative to the date. `value` 0 starts it on the date.",
+        "required": [
+          "value",
+          "unit",
+          "direction"
+        ],
+        "properties": {
+          "value": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3650,
+            "description": "At most 3650 for days, 520 for weeks and 120 for months (about ten years). The limit of the unit is checked when a new or changed schedule trigger is saved (400).\n",
+            "example": 3
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "days",
+              "weeks",
+              "months"
+            ]
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "before",
+              "after"
+            ]
           }
         }
       },
@@ -3119,7 +3602,8 @@
             "enum": [
               "journey_submission",
               "manual",
-              "automation"
+              "automation",
+              "schedule"
             ]
           },
           "enabled": {
@@ -4120,9 +4604,125 @@
           "fill_empty"
         ]
       },
+      "AssigneeFilterCondition": {
+        "type": "object",
+        "description": "One condition of an AssigneeFilter. `relation_tags`, `partner_tags` and `partner_purposes` take `any_of` and at least one value. `contact_attribute` (Installer / End customer only) and `partner_attribute` (Shared with only) compare the respective Contact or Partner attribute named in `attribute` as a decision-task statement does: `values` are strings as decision tasks store them, none for `is_empty` / `is_not_empty`, one for `equals`, `not_equals`, `starts_with`, `ends_with` and the four comparisons, at least one otherwise.",
+        "required": [
+          "field",
+          "operator",
+          "values"
+        ],
+        "properties": {
+          "field": {
+            "type": "string",
+            "enum": [
+              "relation_tags",
+              "partner_tags",
+              "partner_purposes",
+              "contact_attribute",
+              "partner_attribute"
+            ]
+          },
+          "attribute": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The schema attribute, for `contact_attribute` or `partner_attribute`."
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "equals",
+              "not_equals",
+              "any_of",
+              "none_of",
+              "contains",
+              "not_contains",
+              "starts_with",
+              "ends_with",
+              "greater_than",
+              "less_than",
+              "greater_than_or_equals",
+              "less_than_or_equals",
+              "is_empty",
+              "is_not_empty"
+            ]
+          },
+          "values": {
+            "type": "array",
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "value_type": {
+            "type": "string",
+            "enum": [
+              "static",
+              "relative_date"
+            ],
+            "description": "How `values` are read, as on a decision-task statement. `static` (default, also when absent) reads them literally. `relative_date` takes `values: [today]` on a `contact_attribute` / `partner_attribute` condition with a one-value operator, and compares against today, resolved each time the placeholder is resolved (the UTC day for a `date` attribute, now for a `datetime`)."
+          },
+          "value_offset": {
+            "type": "object",
+            "description": "Only with `value_type: relative_date`: the compared value is today plus this offset, in calendar units (a month added to the 31st ends on the last day of the shorter month). E.g. `{ amount: 2, unit: weeks }` with `greater_than_or_equals` matches a licence still valid two weeks from today.",
+            "required": [
+              "amount",
+              "unit"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "amount": {
+                "type": "integer",
+                "minimum": -999,
+                "maximum": 999
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "days",
+                  "weeks",
+                  "months",
+                  "years"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "AssigneeFilter": {
+        "type": "object",
+        "description": "Narrows one placeholder (the `filter` of a VariableAssignment, AL-3730). Values within a condition match any value; `match` combines the conditions.",
+        "required": [
+          "id",
+          "match",
+          "conditions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Stable identifier of this configured placeholder, unique within the template."
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "all",
+              "any"
+            ]
+          },
+          "conditions": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/AssigneeFilterCondition"
+            }
+          }
+        }
+      },
       "VariableAssignment": {
         "type": "object",
-        "description": "Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution.",
+        "description": "Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored.",
         "properties": {
           "variable": {
             "type": "string",
