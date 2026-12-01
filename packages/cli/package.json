@@ -1,6 +1,6 @@
 {
   "name": "@epilot/cli",
-  "version": "0.1.289",
+  "version": "0.1.290",
   "description": "CLI for epilot APIs",
   "type": "module",
   "bin": {
