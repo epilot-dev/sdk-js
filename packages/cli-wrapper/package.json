@@ -1,6 +1,6 @@
 {
   "name": "epilot",
-  "version": "0.1.288",
+  "version": "0.1.289",
   "description": "CLI for epilot APIs (wrapper for @epilot/cli)",
   "bin": {
     "epilot": "./bin/epilot.js"
