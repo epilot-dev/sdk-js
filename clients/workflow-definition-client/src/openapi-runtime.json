@@ -73,6 +73,34 @@
         "responses": {}
       }
     },
+    "/v2/flows/templates:validate": {
+      "post": {
+        "operationId": "validateFlowTemplate",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "flow_id",
+            "required": false
+          },
+          {
+            "$ref": "#/components/parameters/EnforceLimitsParam"
+          },
+          {
+            "$ref": "#/components/parameters/ClientSupportsAdvLoopsParam"
+          },
+          {
+            "$ref": "#/components/parameters/ScheduledRunsParam"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
     "/v2/flows/templates:search": {
       "post": {
         "operationId": "searchFlowTemplates",
@@ -116,6 +144,9 @@
           },
           {
             "$ref": "#/components/parameters/ClientSupportsAdvLoopsParam"
+          },
+          {
+            "$ref": "#/components/parameters/ScheduledRunsParam"
           }
         ],
         "requestBody": {
@@ -208,6 +239,9 @@
             "in": "path",
             "name": "flowId",
             "required": true
+          },
+          {
+            "$ref": "#/components/parameters/ScheduledRunsParam"
           }
         ],
         "requestBody": {
@@ -216,6 +250,19 @@
             "application/json": {}
           }
         },
+        "responses": {}
+      }
+    },
+    "/v2/flows/{flowId}/scheduled-runs/summary": {
+      "get": {
+        "operationId": "getFlowScheduledRunsSummary",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true
+          }
+        ],
         "responses": {}
       }
     },
@@ -447,6 +494,11 @@
       "ClientSupportsAdvLoopsParam": {
         "in": "query",
         "name": "client_supports_adv_loops",
+        "required": false
+      },
+      "ScheduledRunsParam": {
+        "in": "query",
+        "name": "scheduled_runs",
         "required": false
       },
       "EnforceLimitsParam": {

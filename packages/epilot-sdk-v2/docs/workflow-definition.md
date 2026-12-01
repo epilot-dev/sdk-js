@@ -37,6 +37,7 @@ const { data } = await workflowDefinitionClient.getMaxAllowedLimit(...)
 **Flows V2**
 - [`listFlowTemplates`](#listflowtemplates)
 - [`createFlowTemplate`](#createflowtemplate)
+- [`validateFlowTemplate`](#validateflowtemplate)
 - [`searchFlowTemplates`](#searchflowtemplates)
 - [`getFlowTemplate`](#getflowtemplate)
 - [`updateFlowTemplate`](#updateflowtemplate)
@@ -45,6 +46,7 @@ const { data } = await workflowDefinitionClient.getMaxAllowedLimit(...)
 - [`listFlowRevisions`](#listflowrevisions)
 - [`getFlowRevision`](#getflowrevision)
 - [`publishFlowRevision`](#publishflowrevision)
+- [`getFlowScheduledRunsSummary`](#getflowscheduledrunssummary)
 - [`duplicateFlowTemplate`](#duplicateflowtemplate)
 
 **Closing Reason**
@@ -62,18 +64,27 @@ const { data } = await workflowDefinitionClient.getMaxAllowedLimit(...)
 
 **Schemas**
 - [`FlowTemplateBase`](#flowtemplatebase)
+- [`FlowDisableDetails`](#flowdisabledetails)
 - [`FlowLimitWarning`](#flowlimitwarning)
 - [`FlowStructuralWarning`](#flowstructuralwarning)
+- [`FlowValidationResult`](#flowvalidationresult)
+- [`FlowValidationIssue`](#flowvalidationissue)
+- [`FlowValidationChange`](#flowvalidationchange)
 - [`FlowTemplate`](#flowtemplate)
 - [`FlowRevisionMetadata`](#flowrevisionmetadata)
 - [`FlowRevision`](#flowrevision)
 - [`FlowRevisionList`](#flowrevisionlist)
 - [`CreateFlowRevisionReq`](#createflowrevisionreq)
+- [`PublishSavedRevisionReq`](#publishsavedrevisionreq)
 - [`PublishFlowRevisionReq`](#publishflowrevisionreq)
 - [`Version`](#version)
 - [`Trigger`](#trigger)
 - [`ManualTrigger`](#manualtrigger)
 - [`AutomationTrigger`](#automationtrigger)
+- [`ScheduleTrigger`](#scheduletrigger)
+- [`ScheduledRunsSummary`](#scheduledrunssummary)
+- [`TriggerSchedule`](#triggerschedule)
+- [`TriggerScheduleOffset`](#triggerscheduleoffset)
 - [`JourneyAutomationTrigger`](#journeyautomationtrigger)
 - [`JourneySubmissionTrigger`](#journeysubmissiontrigger)
 - [`CreateFlowTemplate`](#createflowtemplate)
@@ -112,6 +123,8 @@ const { data } = await workflowDefinitionClient.getMaxAllowedLimit(...)
 - [`Phase`](#phase)
 - [`Stage`](#stage)
 - [`AssigneeSync`](#assigneesync)
+- [`AssigneeFilterCondition`](#assigneefiltercondition)
+- [`AssigneeFilter`](#assigneefilter)
 - [`VariableAssignment`](#variableassignment)
 - [`TaskType`](#tasktype)
 - [`Edge`](#edge)
@@ -449,9 +462,11 @@ const { data } = await client.listFlowTemplates({
       "structural_warnings": [],
       "keep_task_automations_in_sync": true,
       "protected": true,
+      "max_starts_per_minute": 1,
       "revision_id": "string",
       "published_at": "string",
-      "published_by": "string"
+      "published_by": "string",
+      "disable_details": {}
     }
   ]
 }
@@ -515,7 +530,7 @@ const { data } = await client.createFlowTemplate(
         trigger_config: [ /* ... */ ],
         duplicated_automation_id: 'string'
       },
-      /* ... 2 more */
+      /* ... 3 more */
     ],
     phases: [
       {
@@ -661,7 +676,8 @@ const { data } = await client.createFlowTemplate(
       }
     ],
     keep_task_automations_in_sync: true,
-    protected: true
+    protected: true,
+    max_starts_per_minute: 1
   },
 )
 ```
@@ -857,9 +873,278 @@ const { data } = await client.createFlowTemplate(
   ],
   "keep_task_automations_in_sync": true,
   "protected": true,
+  "max_starts_per_minute": 1,
   "revision_id": "string",
   "published_at": "string",
-  "published_by": "string"
+  "published_by": "string",
+  "disable_details": {
+    "disabled_by": "system",
+    "reason": "hot_flow",
+    "disabled_at": "2026-11-24T12:01:13.000Z",
+    "max_starts_per_minute": 1
+  }
+}
+```
+
+</details>
+
+---
+
+### `validateFlowTemplate`
+
+Checks a flow template the way a save checks it, without saving anything.
+
+`POST /v2/flows/templates:validate`
+
+```ts
+const { data } = await client.validateFlowTemplate(
+  {
+    flow_id: 'example',
+    enforce_limits: true,
+    client_supports_adv_loops: true,
+    scheduled_runs: 'example',
+  },
+  {
+    id: 'string',
+    org_id: 'string',
+    name: 'string',
+    description: 'string',
+    portal_titles: {
+      ecp: 'string',
+      installer: 'string'
+    },
+    trigger: {
+      type: 'automation',
+      automation_id: 'g92j2-sg9ug92hjt1gh-9s9gajgs-a979gg'
+    },
+    enabled: true,
+    version: 2,
+    created_at: '2021-04-27T12:01:13.000Z',
+    updated_at: '2021-04-27T12:01:13.000Z',
+    due_date: '2021-04-27T12:00:00.000Z',
+    due_date_config: {
+      duration: 0,
+      unit: 'minutes',
+      type: 'WORKFLOW_STARTED',
+      task_id: 'string',
+      phase_id: 'string'
+    },
+    assigned_to: ['string'],
+    assignee_sync: 'follow_attribute',
+    available_in_ecp: true,
+    additional_triggers: [
+      {
+        id: 'string',
+        type: 'manual',
+        entity_schema: 'string'
+      },
+      {
+        id: 'string',
+        type: 'automation',
+        automation_id: 'string',
+        input_entity: 'thread',
+        trigger_config: [ /* ... */ ],
+        duplicated_automation_id: 'string'
+      },
+      /* ... 3 more */
+    ],
+    phases: [
+      {
+        id: 'string',
+        name: 'string',
+        due_date: '2021-04-27T12:00:00.000Z',
+        due_date_config: { /* ... */ },
+        assigned_to: ['string'],
+        assignee_sync: 'follow_attribute',
+        taxonomies: ['string']
+      }
+    ],
+    stages: [
+      {
+        id: 'string',
+        name: 'string',
+        description: 'string',
+        entry_node_id: 'string',
+        cut_edge_ids: ['string'],
+        color: 'string',
+        portal_names: { /* ... */ },
+        portal_descriptions: { /* ... */ }
+      }
+    ],
+    tasks: [
+      {
+        id: 'string',
+        name: 'string',
+        description: { /* ... */ },
+        journey: { /* ... */ },
+        due_date: '2021-04-27T12:00:00.000Z',
+        due_date_config: { /* ... */ },
+        start_date: '2021-04-27T12:00:00.000Z',
+        start_date_config: { /* ... */ },
+        on_hold_config: { /* ... */ },
+        requirements: [ /* ... */ ],
+        required: false,
+        only_assignee_can_complete: true,
+        subtasks: [ /* ... */ ],
+        assigned_to: ['string'],
+        assignee_sync: 'follow_attribute',
+        ecp: { /* ... */ },
+        installer: { /* ... */ },
+        partner: { /* ... */ },
+        audience_order: ['description'],
+        taxonomies: ['string'],
+        phase_id: 'string',
+        task_type: 'MANUAL'
+      },
+      {
+        id: 'string',
+        name: 'string',
+        description: { /* ... */ },
+        journey: { /* ... */ },
+        due_date: '2021-04-27T12:00:00.000Z',
+        due_date_config: { /* ... */ },
+        start_date: '2021-04-27T12:00:00.000Z',
+        start_date_config: { /* ... */ },
+        on_hold_config: { /* ... */ },
+        requirements: [ /* ... */ ],
+        required: false,
+        only_assignee_can_complete: true,
+        subtasks: [ /* ... */ ],
+        assigned_to: ['string'],
+        assignee_sync: 'follow_attribute',
+        ecp: { /* ... */ },
+        installer: { /* ... */ },
+        partner: { /* ... */ },
+        audience_order: ['description'],
+        taxonomies: ['string'],
+        phase_id: 'string',
+        task_type: 'MANUAL',
+        automation_config: { /* ... */ },
+        on_failure: 'stop',
+        trigger_mode: 'manual',
+        schedule: { /* ... */ },
+        created_automatically: false
+      },
+      /* ... 2 more */
+    ],
+    edges: [
+      {
+        id: 'string',
+        from_id: 'string',
+        to_id: 'string',
+        condition_id: 'string',
+        loop_id: 'string',
+        none_met: true
+      }
+    ],
+    closing_reasons: [
+      {
+        id: 'string',
+        title: 'string',
+        status: 'ACTIVE',
+        categoryId: 'c9wq81x',
+        category: { /* ... */ },
+        lastUpdateTime: 'string',
+        creationTime: 'string'
+      }
+    ],
+    entity_sync: [
+      {
+        trigger: { /* ... */ },
+        target: { /* ... */ },
+        value: { /* ... */ }
+      }
+    ],
+    taxonomies: ['string'],
+    singleClosingReasonSelection: true,
+    _manifest: ['string'],
+    linear: true,
+    context_settings: {
+      visibility: 'entity_views',
+      main_context: {
+        schema: 'string',
+        relation_labels: ['string']
+      },
+      displays: [
+        { /* ... */ }
+      ]
+    },
+    limit_warnings: [
+      {
+        i18nKey: 'string',
+        message: 'string',
+        max: 0,
+        current: 0,
+        node_id: 'string',
+        task_name: 'string',
+        branch_name: 'string',
+        param_name: 'string',
+        path: [ /* ... */ ]
+      }
+    ],
+    structural_warnings: [
+      {
+        i18nKey: 'string',
+        message: 'string',
+        node_id: 'string',
+        edge_id: 'string',
+        path: [ /* ... */ ]
+      }
+    ],
+    keep_task_automations_in_sync: true,
+    protected: true,
+    max_starts_per_minute: 1,
+    revision_id: 'string',
+    published_at: 'string',
+    published_by: 'string',
+    disable_details: {
+      disabled_by: 'system',
+      reason: 'hot_flow',
+      disabled_at: '2026-11-24T12:01:13.000Z',
+      max_starts_per_minute: 1
+    }
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "valid": true,
+  "issues": [
+    {
+      "code": "automation_reference_missing",
+      "severity": "error",
+      "message": "string",
+      "path": [
+        {}
+      ],
+      "node_id": "string",
+      "edge_id": "string",
+      "suggestion": "string"
+    }
+  ],
+  "warnings": [
+    {
+      "code": "automation_reference_missing",
+      "severity": "error",
+      "message": "string",
+      "path": [
+        {}
+      ],
+      "node_id": "string",
+      "edge_id": "string",
+      "suggestion": "string"
+    }
+  ],
+  "changes": [
+    {
+      "code": "missing_on_failure",
+      "count": 0
+    }
+  ]
 }
 ```
 
@@ -929,9 +1214,11 @@ const { data } = await client.searchFlowTemplates(
       "structural_warnings": [],
       "keep_task_automations_in_sync": true,
       "protected": true,
+      "max_starts_per_minute": 1,
       "revision_id": "string",
       "published_at": "string",
-      "published_by": "string"
+      "published_by": "string",
+      "disable_details": {}
     }
   ]
 }
@@ -1146,9 +1433,16 @@ const { data } = await client.getFlowTemplate({
   ],
   "keep_task_automations_in_sync": true,
   "protected": true,
+  "max_starts_per_minute": 1,
   "revision_id": "string",
   "published_at": "string",
-  "published_by": "string"
+  "published_by": "string",
+  "disable_details": {
+    "disabled_by": "system",
+    "reason": "hot_flow",
+    "disabled_at": "2026-11-24T12:01:13.000Z",
+    "max_starts_per_minute": 1
+  }
 }
 ```
 
@@ -1168,6 +1462,7 @@ const { data } = await client.updateFlowTemplate(
     flowId: 'example',
     enforce_limits: true,
     client_supports_adv_loops: true,
+    scheduled_runs: 'example',
   },
   {
     id: 'string',
@@ -1211,7 +1506,7 @@ const { data } = await client.updateFlowTemplate(
         trigger_config: [ /* ... */ ],
         duplicated_automation_id: 'string'
       },
-      /* ... 2 more */
+      /* ... 3 more */
     ],
     phases: [
       {
@@ -1358,9 +1653,16 @@ const { data } = await client.updateFlowTemplate(
     ],
     keep_task_automations_in_sync: true,
     protected: true,
+    max_starts_per_minute: 1,
     revision_id: 'string',
     published_at: 'string',
-    published_by: 'string'
+    published_by: 'string',
+    disable_details: {
+      disabled_by: 'system',
+      reason: 'hot_flow',
+      disabled_at: '2026-11-24T12:01:13.000Z',
+      max_starts_per_minute: 1
+    }
   },
 )
 ```
@@ -1556,9 +1858,16 @@ const { data } = await client.updateFlowTemplate(
   ],
   "keep_task_automations_in_sync": true,
   "protected": true,
+  "max_starts_per_minute": 1,
   "revision_id": "string",
   "published_at": "string",
-  "published_by": "string"
+  "published_by": "string",
+  "disable_details": {
+    "disabled_by": "system",
+    "reason": "hot_flow",
+    "disabled_at": "2026-11-24T12:01:13.000Z",
+    "max_starts_per_minute": 1
+  }
 }
 ```
 
@@ -1637,7 +1946,7 @@ const { data } = await client.createFlowRevision(
         trigger_config: [ /* ... */ ],
         duplicated_automation_id: 'string'
       },
-      /* ... 2 more */
+      /* ... 3 more */
     ],
     phases: [
       {
@@ -1784,10 +2093,23 @@ const { data } = await client.createFlowRevision(
     ],
     keep_task_automations_in_sync: true,
     protected: true,
+    max_starts_per_minute: 1,
     revision_id: 'string',
     published_at: 'string',
     published_by: 'string',
-    parent_revision_id: 'string'
+    disable_details: {
+      disabled_by: 'system',
+      reason: 'hot_flow',
+      disabled_at: '2026-11-24T12:01:13.000Z',
+      max_starts_per_minute: 1
+    },
+    parent_revision_id: 'string',
+    publish: {
+      name: 'string',
+      description: 'string',
+      expected_published_revision_id: 'string',
+      force: true
+    }
   },
 )
 ```
@@ -1875,9 +2197,16 @@ const { data } = await client.createFlowRevision(
     ],
     "keep_task_automations_in_sync": true,
     "protected": true,
+    "max_starts_per_minute": 1,
     "revision_id": "string",
     "published_at": "string",
-    "published_by": "string"
+    "published_by": "string",
+    "disable_details": {
+      "disabled_by": "system",
+      "reason": "hot_flow",
+      "disabled_at": "2026-11-24T12:01:13.000Z",
+      "max_starts_per_minute": 1
+    }
   }
 }
 ```
@@ -2032,9 +2361,16 @@ const { data } = await client.getFlowRevision({
     ],
     "keep_task_automations_in_sync": true,
     "protected": true,
+    "max_starts_per_minute": 1,
     "revision_id": "string",
     "published_at": "string",
-    "published_by": "string"
+    "published_by": "string",
+    "disable_details": {
+      "disabled_by": "system",
+      "reason": "hot_flow",
+      "disabled_at": "2026-11-24T12:01:13.000Z",
+      "max_starts_per_minute": 1
+    }
   }
 }
 ```
@@ -2055,6 +2391,7 @@ follow `en
 const { data } = await client.publishFlowRevision(
   {
     flowId: 'example',
+    scheduled_runs: 'example',
   },
   {
     revision_id: 'string',
@@ -2149,10 +2486,44 @@ const { data } = await client.publishFlowRevision(
     ],
     "keep_task_automations_in_sync": true,
     "protected": true,
+    "max_starts_per_minute": 1,
     "revision_id": "string",
     "published_at": "string",
-    "published_by": "string"
+    "published_by": "string",
+    "disable_details": {
+      "disabled_by": "system",
+      "reason": "hot_flow",
+      "disabled_at": "2026-11-24T12:01:13.000Z",
+      "max_starts_per_minute": 1
+    }
   }
+}
+```
+
+</details>
+
+---
+
+### `getFlowScheduledRunsSummary`
+
+Scheduled flows (AL-3800): the planned runs of the flow's schedule triggers, for the Flow Builder's question on disable (keep or cancel them, `scheduled_runs` of `updateFlowTemplate`). Needs the permi
+
+`GET /v2/flows/{flowId}/scheduled-runs/summary`
+
+```ts
+const { data } = await client.getFlowScheduledRunsSummary({
+  flowId: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "pending": 0,
+  "paused": 0,
+  "next_start_at": "1970-01-01T00:00:00.000Z"
 }
 ```
 
@@ -2365,9 +2736,16 @@ const { data } = await client.duplicateFlowTemplate({
   ],
   "keep_task_automations_in_sync": true,
   "protected": true,
+  "max_starts_per_minute": 1,
   "revision_id": "string",
   "published_at": "string",
-  "published_by": "string"
+  "published_by": "string",
+  "disable_details": {
+    "disabled_by": "system",
+    "reason": "hot_flow",
+    "disabled_at": "2026-11-24T12:01:13.000Z",
+    "max_starts_per_minute": 1
+  }
 }
 ```
 
@@ -3060,6 +3438,14 @@ type FlowTemplateBase = {
     id?: string
     type: "journey_automation"
     entity_schema?: string
+  } | {
+    id?: string
+    type: "schedule"
+    entity_schema: string
+    schedule: {
+      attribute: { ... }
+      offset: { ... }
+    }
   }
   enabled?: boolean
   version?: "v1" | "v2" | "v3"
@@ -3103,6 +3489,14 @@ type FlowTemplateBase = {
     id?: string
     type: "journey_automation"
     entity_schema?: string
+  } | {
+    id?: string
+    type: "schedule"
+    entity_schema: string
+    schedule: {
+      attribute: { ... }
+      offset: { ... }
+    }
   }>
   phases?: Array<{
     id: string
@@ -3111,23 +3505,20 @@ type FlowTemplateBase = {
     due_date_config?: {
       duration: { ... }
       unit: { ... }
-      type: { ... }
-      task_id?: { ... }
-      phase_id?: { ... }
-    }
-    assigned_to?: Array<string | {
-      variable: { ... }
-      value?: { ... }
-    }>
-    assignee_sync?: "follow_attribute" | "fill_empty"
-    taxonomies?: string[]
-  }>
-  stages?: Array<{
-    id: string
-    name: string
-    description?: string
-    entry_node_id?: string
   // ...
+}
+```
+
+### `FlowDisableDetails`
+
+Why and when the system disabled the flow. Written only by the system when it disables the flow (hot-flow protection), removed as soon as the flow is enabled again, and kept while the flow stays disabled. Ignored in requests: create, update, duplicate, draft saves and publishes never set it, and cre
+
+```ts
+type FlowDisableDetails = {
+  disabled_by: "system"
+  reason: "hot_flow"
+  disabled_at: string // date-time
+  max_starts_per_minute: number
 }
 ```
 
@@ -3160,6 +3551,65 @@ type FlowStructuralWarning = {
   node_id?: string
   edge_id?: string
   path: unknown[]
+}
+```
+
+### `FlowValidationResult`
+
+What a save of a flow template would do with it, from `validateFlowTemplate`.
+
+```ts
+type FlowValidationResult = {
+  valid: boolean
+  issues: Array<{
+    code: string
+    severity: "error" | "warning"
+    message: string
+    path: unknown[]
+    node_id?: string
+    edge_id?: string
+    suggestion?: string
+  }>
+  warnings: Array<{
+    code: string
+    severity: "error" | "warning"
+    message: string
+    path: unknown[]
+    node_id?: string
+    edge_id?: string
+    suggestion?: string
+  }>
+  changes: Array<{
+    code: string
+    count: number
+  }>
+}
+```
+
+### `FlowValidationIssue`
+
+One problem found in a flow template.
+
+```ts
+type FlowValidationIssue = {
+  code: string
+  severity: "error" | "warning"
+  message: string
+  path: unknown[]
+  node_id?: string
+  edge_id?: string
+  suggestion?: string
+}
+```
+
+### `FlowValidationChange`
+
+One kind of change a save would make to a flow template before storing it.
+
+```ts
+type FlowValidationChange = {
+  code: string
+  count: number
 }
 ```
 
@@ -3199,6 +3649,14 @@ type FlowTemplate = {
     id?: string
     type: "journey_automation"
     entity_schema?: string
+  } | {
+    id?: string
+    type: "schedule"
+    entity_schema: string
+    schedule: {
+      attribute: { ... }
+      offset: { ... }
+    }
   }
   enabled?: boolean
   version?: "v1" | "v2" | "v3"
@@ -3242,6 +3700,14 @@ type FlowTemplate = {
     id?: string
     type: "journey_automation"
     entity_schema?: string
+  } | {
+    id?: string
+    type: "schedule"
+    entity_schema: string
+    schedule: {
+      attribute: { ... }
+      offset: { ... }
+    }
   }>
   phases?: Array<{
     id: string
@@ -3250,22 +3716,6 @@ type FlowTemplate = {
     due_date_config?: {
       duration: { ... }
       unit: { ... }
-      type: { ... }
-      task_id?: { ... }
-      phase_id?: { ... }
-    }
-    assigned_to?: Array<string | {
-      variable: { ... }
-      value?: { ... }
-    }>
-    assignee_sync?: "follow_attribute" | "fill_empty"
-    taxonomies?: string[]
-  }>
-  stages?: Array<{
-    id: string
-    name: string
-    description?: string
-    entry_node_id?: string
   // ...
 }
 ```
@@ -3333,6 +3783,11 @@ type FlowRevision = {
       id?: { ... }
       type: { ... }
       entity_schema?: { ... }
+    } | {
+      id?: { ... }
+      type: { ... }
+      entity_schema: { ... }
+      schedule: { ... }
     }
     enabled?: boolean
     version?: "v1" | "v2" | "v3"
@@ -3373,6 +3828,11 @@ type FlowRevision = {
       id?: { ... }
       type: { ... }
       entity_schema?: { ... }
+    } | {
+      id?: { ... }
+      type: { ... }
+      entity_schema: { ... }
+      schedule: { ... }
     }>
     phases?: Array<{
       id: { ... }
@@ -3382,16 +3842,6 @@ type FlowRevision = {
       assigned_to?: { ... }
       assignee_sync?: { ... }
       taxonomies?: { ... }
-    }>
-    stages?: Array<{
-      id: { ... }
-      name: { ... }
-      description?: { ... }
-      entry_node_id?: { ... }
-      cut_edge_ids?: { ... }
-      color?: { ... }
-      portal_names?: { ... }
-      portal_descriptions?: { ... }
   // ...
 }
 ```
@@ -3427,6 +3877,25 @@ type FlowRevisionList = {
 ```ts
 type CreateFlowRevisionReq = {
   parent_revision_id?: string
+  publish?: {
+    name?: string
+    description?: string
+    expected_published_revision_id?: string
+    force?: boolean
+  }
+}
+```
+
+### `PublishSavedRevisionReq`
+
+Publishes the saved revision in the same request.
+
+```ts
+type PublishSavedRevisionReq = {
+  name?: string
+  description?: string
+  expected_published_revision_id?: string
+  force?: boolean
 }
 ```
 
@@ -3481,6 +3950,18 @@ type Trigger = {
   id?: string
   type: "journey_automation"
   entity_schema?: string
+} | {
+  id?: string
+  type: "schedule"
+  entity_schema: string
+  schedule: {
+    attribute: string
+    offset: {
+      value: { ... }
+      unit: { ... }
+      direction: { ... }
+    }
+  }
 }
 ```
 
@@ -3507,6 +3988,61 @@ type AutomationTrigger = {
     configuration?: Record<string, unknown>
   }>
   duplicated_automation_id?: string
+}
+```
+
+### `ScheduleTrigger`
+
+Starts the flow for a record of `entity_schema` on a date attribute of that record, or a number of days, weeks or months before or after it (AL-3800). Only the published version of a flow is scheduled: when a revision goes live its schedule triggers are registered with the execution service, and a r
+
+```ts
+type ScheduleTrigger = {
+  id?: string
+  type: "schedule"
+  entity_schema: string
+  schedule: {
+    attribute: string
+    offset: {
+      value: { ... }
+      unit: { ... }
+      direction: { ... }
+    }
+  }
+}
+```
+
+### `ScheduledRunsSummary`
+
+```ts
+type ScheduledRunsSummary = {
+  pending: number
+  paused: number
+  next_start_at: string // date-time
+}
+```
+
+### `TriggerSchedule`
+
+```ts
+type TriggerSchedule = {
+  attribute: string
+  offset: {
+    value: number
+    unit: "days" | "weeks" | "months"
+    direction: "before" | "after"
+  }
+}
+```
+
+### `TriggerScheduleOffset`
+
+When the flow starts, relative to the date. `value` 0 starts it on the date.
+
+```ts
+type TriggerScheduleOffset = {
+  value: number
+  unit: "days" | "weeks" | "months"
+  direction: "before" | "after"
 }
 ```
 
@@ -3568,6 +4104,14 @@ type CreateFlowTemplate = {
     id?: string
     type: "journey_automation"
     entity_schema?: string
+  } | {
+    id?: string
+    type: "schedule"
+    entity_schema: string
+    schedule: {
+      attribute: { ... }
+      offset: { ... }
+    }
   }
   enabled?: boolean
   version?: "v1" | "v2" | "v3"
@@ -3611,6 +4155,14 @@ type CreateFlowTemplate = {
     id?: string
     type: "journey_automation"
     entity_schema?: string
+  } | {
+    id?: string
+    type: "schedule"
+    entity_schema: string
+    schedule: {
+      attribute: { ... }
+      offset: { ... }
+    }
   }>
   phases?: Array<{
     id: string
@@ -3619,22 +4171,6 @@ type CreateFlowTemplate = {
     due_date_config?: {
       duration: { ... }
       unit: { ... }
-      type: { ... }
-      task_id?: { ... }
-      phase_id?: { ... }
-    }
-    assigned_to?: Array<string | {
-      variable: { ... }
-      value?: { ... }
-    }>
-    assignee_sync?: "follow_attribute" | "fill_empty"
-    taxonomies?: string[]
-  }>
-  stages?: Array<{
-    id: string
-    name: string
-    description?: string
-    entry_node_id?: string
   // ...
 }
 ```
@@ -3645,7 +4181,7 @@ type CreateFlowTemplate = {
 type SearchFlowTemplates = {
   name?: string
   definition_id?: string
-  trigger_type?: "journey_submission" | "manual" | "automation"
+  trigger_type?: "journey_submission" | "manual" | "automation" | "schedule"
   enabled?: boolean
   manual_trigger_entity_schema?: string
   from?: number
@@ -3689,6 +4225,11 @@ type FlowTemplatesList = {
       id?: { ... }
       type: { ... }
       entity_schema?: { ... }
+    } | {
+      id?: { ... }
+      type: { ... }
+      entity_schema: { ... }
+      schedule: { ... }
     }
     enabled?: boolean
     version?: "v1" | "v2" | "v3"
@@ -3729,6 +4270,11 @@ type FlowTemplatesList = {
       id?: { ... }
       type: { ... }
       entity_schema?: { ... }
+    } | {
+      id?: { ... }
+      type: { ... }
+      entity_schema: { ... }
+      schedule: { ... }
     }>
     phases?: Array<{
       id: { ... }
@@ -3748,16 +4294,6 @@ type FlowTemplatesList = {
       color?: { ... }
       portal_names?: { ... }
       portal_descriptions?: { ... }
-    }>
-    tasks: Array<{
-      id: { ... }
-      name: { ... }
-      description?: { ... }
-      journey?: { ... }
-      due_date?: { ... }
-      due_date_config?: { ... }
-      start_date?: { ... }
-      start_date_config?: { ... }
   // ...
 }
 ```
@@ -4819,9 +5355,49 @@ variable's own entries change; other ass
 type AssigneeSync = "follow_attribute" | "fill_empty"
 ```
 
+### `AssigneeFilterCondition`
+
+One condition of an AssigneeFilter. `relation_tags`, `partner_tags` and `partner_purposes` take `any_of` and at least one value. `contact_attribute` (Installer / End customer only) and `partner_attribute` (Shared with only) compare the respective Contact or Partner attribute named in `attribute` as 
+
+```ts
+type AssigneeFilterCondition = {
+  field: "relation_tags" | "partner_tags" | "partner_purposes" | "contact_attribute" | "partner_attribute"
+  attribute?: string
+  operator: "equals" | "not_equals" | "any_of" | "none_of" | "contains" | "not_contains" | "starts_with" | "ends_with" | "greater_than" | "less_than" | "greater_than_or_equals" | "less_than_or_equals" | "is_empty" | "is_not_empty"
+  values: string[]
+  value_type?: "static" | "relative_date"
+  value_offset?: {
+    amount: number
+    unit: "days" | "weeks" | "months" | "years"
+  }
+}
+```
+
+### `AssigneeFilter`
+
+Narrows one placeholder (the `filter` of a VariableAssignment, AL-3730). Values within a condition match any value; `match` combines the conditions.
+
+```ts
+type AssigneeFilter = {
+  id: string
+  match: "all" | "any"
+  conditions: Array<{
+    field: "relation_tags" | "partner_tags" | "partner_purposes" | "contact_attribute" | "partner_attribute"
+    attribute?: string
+    operator: "equals" | "not_equals" | "any_of" | "none_of" | "contains" | "not_contains" | "starts_with" | "ends_with" | "greater_than" | "less_than" | "greater_than_or_equals" | "less_than_or_equals" | "is_empty" | "is_not_empty"
+    values: string[]
+    value_type?: "static" | "relative_date"
+    value_offset?: {
+      amount: { ... }
+      unit: { ... }
+    }
+  }>
+}
+```
+
 ### `VariableAssignment`
 
-Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution.
+Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{`<schema>`._acl.view}}`; any 
 
 ```ts
 type VariableAssignment = {
