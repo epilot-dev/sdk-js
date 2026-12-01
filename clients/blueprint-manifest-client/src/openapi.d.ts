@@ -9841,17 +9841,12 @@ declare namespace Paths {
             blueprint_id: Parameters.BlueprintId;
         }
         export interface RequestBody {
+            /**
+             * At most 1000 items; enforced by the service boundary.
+             */
             items: [
                 Components.Schemas.BlueprintResourceEnabledChange,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?,
-                Components.Schemas.BlueprintResourceEnabledChange?
+                ...Components.Schemas.BlueprintResourceEnabledChange[]
             ];
         }
         namespace Responses {
@@ -10737,7 +10732,7 @@ export interface OperationMethods {
   /**
    * setBlueprintResourcesEnabled - setBlueprintResourcesEnabled
    * 
-   * Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled resource again, together with its hidden disabled dependencies. Resources stay in the Blueprint either way. At most 10 items fit one call: propose the most important changes first. `type`, `name` and `reason` are only shown to the user on the approval card, who may untick items before the call runs. Ids not in the Blueprint, roots and resources already in the requested state are skipped and reported in `skipped`.
+   * Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled resource again, together with its hidden disabled dependencies. Resources stay in the Blueprint either way. Group the changes into calls the user can review at once (e.g. one call per use case or kind of finding). `type`, `name` and `reason` are only shown to the user on the approval card, who may untick items before the call runs. Ids not in the Blueprint, roots and resources already in the requested state are skipped and reported in `skipped`.
    */
   'setBlueprintResourcesEnabled'(
     parameters?: Parameters<Paths.SetBlueprintResourcesEnabled.PathParameters> | null,
@@ -12203,7 +12198,7 @@ export interface PathsDictionary {
     /**
      * setBlueprintResourcesEnabled - setBlueprintResourcesEnabled
      * 
-     * Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled resource again, together with its hidden disabled dependencies. Resources stay in the Blueprint either way. At most 10 items fit one call: propose the most important changes first. `type`, `name` and `reason` are only shown to the user on the approval card, who may untick items before the call runs. Ids not in the Blueprint, roots and resources already in the requested state are skipped and reported in `skipped`.
+     * Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled resource again, together with its hidden disabled dependencies. Resources stay in the Blueprint either way. Group the changes into calls the user can review at once (e.g. one call per use case or kind of finding). `type`, `name` and `reason` are only shown to the user on the approval card, who may untick items before the call runs. Ids not in the Blueprint, roots and resources already in the requested state are skipped and reported in `skipped`.
      */
     'post'(
       parameters?: Parameters<Paths.SetBlueprintResourcesEnabled.PathParameters> | null,
