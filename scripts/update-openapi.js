@@ -6,7 +6,7 @@
  * npm usage: npm run openapi <path-to-openapi.yml>
  * direct usage: node ./update-openapi.js <default_source> <source>
  */
-const { execSync } = require('node:child_process');
+const { execFileSync, execSync } = require('node:child_process');
 const fs = require('node:fs');
 
 const defaultSrc = process.argv[2];
@@ -101,18 +101,22 @@ function localizeRemoteSchemaRefs(spec) {
   return spec;
 }
 
+/**
+ * Reads a definition as JSON with openapicmd. The source is passed as an argument, never through a shell.
+ */
+const readJson = (source, stdio) =>
+  execFileSync('npx', ['openapicmd', 'read', '--json', source], stdio ? { stdio } : {}).toString();
+
 // get server from default external source
 console.log(`===> Reading server URL from ${defaultSrc}...`);
 let definitionJSON;
 try {
-  definitionJSON = execSync(`${OPENAPICMD} read --json ${defaultSrc}`, {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  }).toString();
+  definitionJSON = readJson(defaultSrc, ['ignore', 'pipe', 'pipe']);
 } catch (err) {
   // the default source may not be published yet (new API); fall back to the override's servers
   if (!overrideSrc) throw err;
   console.warn(`=====>> Could not read ${defaultSrc}, reading server URL from ${overrideSrc} instead`);
-  definitionJSON = execSync(`${OPENAPICMD} read --json ${overrideSrc}`).toString();
+  definitionJSON = readJson(overrideSrc);
 }
 const originalServers = (JSON.parse(definitionJSON).servers || []).filter(isValidServer);
 const serverURL = originalServers[0]?.url;
