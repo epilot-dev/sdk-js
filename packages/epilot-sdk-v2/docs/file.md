@@ -78,6 +78,10 @@ const { data } = await fileClient.uploadFileV2(...)
 - [`deleteUserSchemaFileCollection`](#deleteuserschemafilecollection)
 - [`getFilesInCollection`](#getfilesincollection)
 - [`getGlobalFileCollections`](#getglobalfilecollections)
+- [`createGlobalFileCollection`](#createglobalfilecollection)
+- [`getGlobalFileCollection`](#getglobalfilecollection)
+- [`updateGlobalFileCollection`](#updateglobalfilecollection)
+- [`deleteGlobalFileCollection`](#deleteglobalfilecollection)
 
 **Schemas**
 - [`EntityId`](#entityid)
@@ -144,6 +148,10 @@ const { data } = await fileClient.uploadFileV2(...)
 - [`BaseEntityAcl`](#baseentityacl)
 - [`ErrorObject`](#errorobject)
 - [`FileCollectionId`](#filecollectionid)
+- [`GlobalFileCollection`](#globalfilecollection)
+- [`GlobalFileCollectionCreateRequest`](#globalfilecollectioncreaterequest)
+- [`GlobalFileCollectionUpdateRequest`](#globalfilecollectionupdaterequest)
+- [`GlobalFileCollectionDeleteJob`](#globalfilecollectiondeletejob)
 - [`FileCollectionItem`](#filecollectionitem)
 - [`FileCollectionAttributes`](#filecollectionattributes)
 - [`FileCollectionCreateRequest`](#filecollectioncreaterequest)
@@ -1736,6 +1744,126 @@ const { data } = await client.getGlobalFileCollections({
 
 ---
 
+### `createGlobalFileCollection`
+
+Create an organization-wide file collection shell for a schema.
+
+`POST /v1/collections/{schemaSlug}`
+
+```ts
+const { data } = await client.createGlobalFileCollection(
+  {
+    schemaSlug: 'example',
+  },
+  {
+    name: 'string',
+    collection_slug: 'string',
+    enabled_purposes: ['3fa85f64-5717-4562-b3fc-2c963f66afa6']
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "slug": "_system_files_collection_schema_opportunity:customer_documents",
+  "name": "Customer Documents",
+  "enabled_purposes": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
+### `getGlobalFileCollection`
+
+Get one global file collection within the requested schema namespace.
+
+`GET /v1/collections/{schemaSlug}/{collectionId}`
+
+```ts
+const { data } = await client.getGlobalFileCollection({
+  schemaSlug: 'example',
+  collectionId: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "slug": "_system_files_collection_schema_opportunity:customer_documents",
+  "name": "Customer Documents",
+  "enabled_purposes": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
+### `updateGlobalFileCollection`
+
+Update a global file collection using merge semantics.
+
+`PUT /v1/collections/{schemaSlug}/{collectionId}`
+
+```ts
+const { data } = await client.updateGlobalFileCollection(
+  {
+    schemaSlug: 'example',
+    collectionId: 'example',
+  },
+  {
+    name: 'string',
+    enabled_purposes: ['3fa85f64-5717-4562-b3fc-2c963f66afa6']
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "slug": "_system_files_collection_schema_opportunity:customer_documents",
+  "name": "Customer Documents",
+  "enabled_purposes": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
+### `deleteGlobalFileCollection`
+
+Delete a global file collection. Files and file relationships are not deleted.
+
+`DELETE /v1/collections/{schemaSlug}/{collectionId}`
+
+```ts
+const { data } = await client.deleteGlobalFileCollection({
+  schemaSlug: 'example',
+  collectionId: 'example',
+})
+```
+
+---
+
 ## Schemas
 
 ### `EntityId`
@@ -2737,7 +2865,7 @@ type DownloadFilesPayload = Array<{
 
 Request payload to create a ZIP job for bulk file download.
 Provide either an explicit list of `file_entity_ids` (up to 1000) or an
-`entity_query` that resolves to file entities (up to 20000).
+`entity_query` that resolves to file entities (up to 100000).
 
 
 ```ts
@@ -2873,6 +3001,55 @@ Generated uuid for a file collection
 
 ```ts
 type FileCollectionId = string // uuid
+```
+
+### `GlobalFileCollection`
+
+An organization-wide file collection shell scoped to one entity schema
+
+```ts
+type GlobalFileCollection = {
+  id: string // uuid
+  slug: string
+  name: string
+  enabled_purposes: string // uuid[]
+  created_at?: string // date-time
+  updated_at?: string // date-time
+}
+```
+
+### `GlobalFileCollectionCreateRequest`
+
+Request body for creating a global file collection shell
+
+```ts
+type GlobalFileCollectionCreateRequest = {
+  name: string
+  collection_slug?: string
+  enabled_purposes?: string // uuid[]
+}
+```
+
+### `GlobalFileCollectionUpdateRequest`
+
+Merge-style request body for updating a global file collection shell
+
+```ts
+type GlobalFileCollectionUpdateRequest = {
+  name?: string
+  enabled_purposes?: string // uuid[]
+}
+```
+
+### `GlobalFileCollectionDeleteJob`
+
+Entity API taxonomy bulk job deleting a global file collection
+
+```ts
+type GlobalFileCollectionDeleteJob = {
+  job_id: string // uuid
+  status?: string
+}
 ```
 
 ### `FileCollectionItem`
