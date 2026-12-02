@@ -72,6 +72,7 @@ Full API documentation: [https://docs.epilot.io/api](https://docs.epilot.io/api)
 | `epilot.identity` | `@epilot/sdk/identity` | [docs](./docs/identity.md) |
 | `epilot.integrationToolkit` | `@epilot/sdk/integration-toolkit` | [docs](./docs/integration-toolkit.md) |
 | `epilot.journey` | `@epilot/sdk/journey` | [docs](./docs/journey.md) |
+| `epilot.journeyDatasources` | `@epilot/sdk/journey-datasources` | [docs](./docs/journey-datasources.md) |
 | `epilot.kanban` | `@epilot/sdk/kanban` | [docs](./docs/kanban.md) |
 | `epilot.message` | `@epilot/sdk/message` | [docs](./docs/message.md) |
 | `epilot.metering` | `@epilot/sdk/metering` | [docs](./docs/metering.md) |

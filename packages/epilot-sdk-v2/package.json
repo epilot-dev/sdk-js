@@ -207,6 +207,12 @@
       "require": "./dist/apis/journey.cjs"
     },
     "./journey/openapi.json": "./definitions/journey.json",
+    "./journey-datasources": {
+      "types": "./dist/apis/journey-datasources.d.ts",
+      "import": "./dist/apis/journey-datasources.js",
+      "require": "./dist/apis/journey-datasources.cjs"
+    },
+    "./journey-datasources/openapi.json": "./definitions/journey-datasources.json",
     "./kanban": {
       "types": "./dist/apis/kanban.d.ts",
       "import": "./dist/apis/kanban.js",
@@ -502,6 +508,9 @@
       ],
       "journey": [
         "./dist/apis/journey.d.ts"
+      ],
+      "journey-datasources": [
+        "./dist/apis/journey-datasources.d.ts"
       ],
       "kanban": [
         "./dist/apis/kanban.d.ts"

@@ -100,6 +100,7 @@ APIs
   identity             Identity API
   integration-toolkit  Integration Toolkit API
   journey              Journey API
+  journey-datasources  360-native-journeys API
   kanban               Kanban API
   message              Message API
   metering             Metering API
@@ -506,6 +507,7 @@ Full documentation with sample calls and responses for all APIs:
 | Identity API | `epilot identity` | [docs](./docs/identity.md) |
 | Integration Toolkit API | `epilot integration-toolkit` | [docs](./docs/integration-toolkit.md) |
 | Journey API | `epilot journey` | [docs](./docs/journey.md) |
+| 360-native-journeys API | `epilot journey-datasources` | [docs](./docs/journey-datasources.md) |
 | Kanban API | `epilot kanban` | [docs](./docs/kanban.md) |
 | Message API | `epilot message` | [docs](./docs/message.md) |
 | Metering API | `epilot metering` | [docs](./docs/metering.md) |

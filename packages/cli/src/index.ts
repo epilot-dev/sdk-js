@@ -56,6 +56,7 @@ export const main = defineCommand({
     identity: () => import('./commands/apis/identity.js').then((m) => m.default),
     'integration-toolkit': () => import('./commands/apis/integration-toolkit.js').then((m) => m.default),
     journey: () => import('./commands/apis/journey.js').then((m) => m.default),
+    'journey-datasources': () => import('./commands/apis/journey-datasources.js').then((m) => m.default),
     kanban: () => import('./commands/apis/kanban.js').then((m) => m.default),
     message: () => import('./commands/apis/message.js').then((m) => m.default),
     metering: () => import('./commands/apis/metering.js').then((m) => m.default),
