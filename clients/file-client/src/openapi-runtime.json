@@ -774,6 +774,57 @@
           }
         ],
         "responses": {}
+      },
+      "post": {
+        "operationId": "createGlobalFileCollection",
+        "parameters": [
+          {
+            "name": "schemaSlug",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/collections/{schemaSlug}/{collectionId}": {
+      "parameters": [
+        {
+          "name": "schemaSlug",
+          "in": "path",
+          "required": true,
+          "description": "The entity schema slug (e.g., order, opportunity, contact)"
+        },
+        {
+          "name": "collectionId",
+          "in": "path",
+          "required": true,
+          "description": "The taxonomy classification UUID of the global collection"
+        }
+      ],
+      "get": {
+        "operationId": "getGlobalFileCollection",
+        "responses": {}
+      },
+      "put": {
+        "operationId": "updateGlobalFileCollection",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "deleteGlobalFileCollection",
+        "responses": {}
       }
     }
   },
