@@ -50,9 +50,70 @@ function deduplicateServers(spec, fallbackServerURL, serverVariablesMap = {}) {
   return spec;
 }
 
+const REMOTE_SCHEMA_REF = /^https?:\/\/[^#]+#\/components\/schemas\/([^/]+)$/;
+
+/**
+ * Replaces $refs into other API specs (e.g. https://docs.api.epilot.io/entity.yaml#/components/schemas/Attribute)
+ * with a local $ref to a permissive placeholder schema of the same name. The type generator and the SDK
+ * generator only resolve refs inside the document, and inlining the other API's schema would copy it
+ * into this client, where it goes stale.
+ */
+function localizeRemoteSchemaRefs(spec) {
+  const placeholders = {};
+
+  const visit = (node) => {
+    if (Array.isArray(node)) {
+      node.forEach(visit);
+      return;
+    }
+    if (!node || typeof node !== 'object') return;
+
+    const ref = node.$ref;
+    if (typeof ref === 'string' && /^https?:\/\//.test(ref)) {
+      const match = ref.match(REMOTE_SCHEMA_REF);
+      if (!match) {
+        throw new Error(`Unsupported remote $ref: ${ref} (only refs to #/components/schemas/<Name> are handled)`);
+      }
+      const name = decodeURIComponent(match[1]);
+      if (spec.components?.schemas?.[name] && !placeholders[name]) {
+        throw new Error(`Remote $ref ${ref} clashes with the local schema "${name}"`);
+      }
+      placeholders[name] = {
+        type: 'object',
+        additionalProperties: true,
+        description: `\`${name}\` schema of another epilot API, see ${ref.split('#')[0]}`,
+      };
+      node.$ref = `#/components/schemas/${name}`;
+    }
+
+    Object.values(node).forEach(visit);
+  };
+
+  visit(spec);
+
+  const names = Object.keys(placeholders);
+  if (names.length > 0) {
+    console.log(`=====>> Replaced remote $refs with local placeholder schemas: ${names.join(', ')}`);
+    spec.components = spec.components || {};
+    spec.components.schemas = { ...spec.components.schemas, ...placeholders };
+  }
+
+  return spec;
+}
+
 // get server from default external source
 console.log(`===> Reading server URL from ${defaultSrc}...`);
-const definitionJSON = execSync(`${OPENAPICMD} read --json ${defaultSrc}`).toString();
+let definitionJSON;
+try {
+  definitionJSON = execSync(`${OPENAPICMD} read --json ${defaultSrc}`, {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  }).toString();
+} catch (err) {
+  // the default source may not be published yet (new API); fall back to the override's servers
+  if (!overrideSrc) throw err;
+  console.warn(`=====>> Could not read ${defaultSrc}, reading server URL from ${overrideSrc} instead`);
+  definitionJSON = execSync(`${OPENAPICMD} read --json ${overrideSrc}`).toString();
+}
 const originalServers = (JSON.parse(definitionJSON).servers || []).filter(isValidServer);
 const serverURL = originalServers[0]?.url;
 // build map of url → variables to restore after openapicmd --server strips them
@@ -80,6 +141,10 @@ execSync(
 console.log('===> Deduplicating servers...');
 const spec = JSON.parse(fs.readFileSync(OUTPUT_FILE, 'utf8'));
 const deduplicatedSpec = deduplicateServers(spec, serverURL, serverVariablesMap);
+
+// point $refs into other API specs at local placeholder schemas
+console.log('===> Localizing remote schema refs...');
+localizeRemoteSchemaRefs(deduplicatedSpec);
 fs.writeFileSync(OUTPUT_FILE, `${JSON.stringify(deduplicatedSpec, null, 2)}\n`);
 
 // store optimized runtime version for client
