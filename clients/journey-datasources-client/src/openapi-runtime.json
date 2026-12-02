@@ -1,0 +1,244 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "",
+    "version": ""
+  },
+  "servers": [
+    {
+      "url": "https://epilot360-native-journeys.sls.epilot.io"
+    }
+  ],
+  "paths": {
+    "/v1/journey/{journeyId}/datasources": {
+      "get": {
+        "operationId": "getJourneyDatasources",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      },
+      "post": {
+        "operationId": "createOrUpdateJourneyDatasource",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "deleteJourneyDatasourceById",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/{datasourceId}": {
+      "get": {
+        "operationId": "getJourneyDatasourceById",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "datasourceId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/{datasourceId}/schemas": {
+      "get": {
+        "operationId": "getDatasourceSchemas",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "datasourceId",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "revision_id",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/revisions/{revision_id}": {
+      "put": {
+        "operationId": "putJourneyDatasourceSet",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyId"
+          },
+          {
+            "$ref": "#/components/parameters/RevisionId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "get": {
+        "operationId": "getJourneyDatasourceSet",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyId"
+          },
+          {
+            "$ref": "#/components/parameters/RevisionId"
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/publish": {
+      "post": {
+        "operationId": "publishJourneyDatasources",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/journey/datasource": {
+      "post": {
+        "operationId": "upsertJourneyDatasource",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/journey/datasources/{compositeId}": {
+      "get": {
+        "operationId": "getJourneyDatasourceByCompositeId",
+        "parameters": [
+          {
+            "name": "compositeId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/entity:search": {
+      "post": {
+        "operationId": "searchJourneyEntities",
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/journey/external-providers/{connector}": {
+      "get": {
+        "operationId": "getExternalProviders",
+        "parameters": [
+          {
+            "name": "connector",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "JourneyId": {
+        "name": "journeyId",
+        "in": "path",
+        "required": true
+      },
+      "RevisionId": {
+        "name": "revision_id",
+        "in": "path",
+        "required": true
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "InternalServerError": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  }
+}
