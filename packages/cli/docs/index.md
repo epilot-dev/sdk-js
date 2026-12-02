@@ -1,6 +1,6 @@
 # epilot CLI — API Reference
 
-All 55 epilot APIs available via the CLI.
+All 56 epilot APIs available via the CLI.
 
 ## Setup
 
@@ -43,6 +43,7 @@ npx epilot auth login
 | Identity API | `epilot identity` | 18 | [identity.md](./identity.md) |
 | Integration Toolkit API | `epilot integration-toolkit` | 70 | [integration-toolkit.md](./integration-toolkit.md) |
 | Journey API | `epilot journey` | 23 | [journey.md](./journey.md) |
+| 360-native-journeys API | `epilot journey-datasources` | 12 | [journey-datasources.md](./journey-datasources.md) |
 | Kanban API | `epilot kanban` | 10 | [kanban.md](./kanban.md) |
 | Message API | `epilot message` | 54 | [message.md](./message.md) |
 | Metering API | `epilot metering` | 21 | [metering.md](./metering.md) |
