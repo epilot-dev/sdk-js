@@ -477,7 +477,7 @@
           }
         ],
         "summary": "updateConsentDefinition",
-        "description": "Updates a consent definition's name, legal text and double opt-in settings. Only the fields sent\nare changed; send `null` to clear an email template.\n\n`topic`, `channel`, `attribute` and `status` may be sent with their current value, for clients that\nsend the whole definition back, but changing them is rejected with `400`. The status changes through\nits own operations (publish, archive, unarchive).\n\nA blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.\n\nA published definition's changes take effect at once: the next journey that loads shows the new text.\nIt must stay publishable, with the same checks as publishing: a change that leaves it without a legal\ntext, or with double opt-in and a confirmation or reminder email template that does not exist, is\nrejected with `400` and `missing_fields`. The templates are looked up on every change, since they can\nbe deleted after publishing. A draft may be saved incomplete.\n\nAn archived definition keeps its name, legal text and double opt-in setting until it is unarchived:\nchanging them answers `409`. Only its email templates can be changed, without the publish checks, so a\ntemplate deleted while it was archived can be replaced before unarchiving. A definition in the trash\ncannot be changed (`409`).\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
+        "description": "Updates a consent definition's name, legal text and double opt-in settings. Only the fields sent\nare changed; send `null` to clear an email template.\n\n`topic`, `channel`, `attribute` and `status` may be sent with their current value, for clients that\nsend the whole definition back, but changing them is rejected with `400`. The status changes through\nits own operations (publish, archive, unarchive).\n\nA blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.\n\nA published definition's changes take effect at once: the next journey that loads shows the new text.\nA new name also becomes the label of its contact attribute, within seconds.\nIt must stay publishable, with the same checks as publishing: a change that leaves it without a legal\ntext, or with double opt-in and a confirmation or reminder email template that does not exist, is\nrejected with `400` and `missing_fields`. The templates are looked up on every change, since they can\nbe deleted after publishing. A draft may be saved incomplete.\n\nAn archived definition keeps its name, legal text and double opt-in setting until it is unarchived:\nchanging them answers `409`. Only its email templates can be changed, without the publish checks, so a\ntemplate deleted while it was archived can be replaced before unarchiving. A definition in the trash\ncannot be changed (`409`).\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
         "tags": [
           "consent_definitions"
         ],
@@ -601,7 +601,7 @@
           }
         ],
         "summary": "publishConsentDefinition",
-        "description": "Publishes a draft consent definition, so journeys can use it. Its current name, legal text and\ndouble opt-in settings are what customers see from then on.\n\nA definition is published only when it has a name and a legal text, and, with double opt-in, a\nconfirmation email template that exists and, when one is set, a reminder email template that exists.\nOtherwise the request is rejected with `400` and `missing_fields`.\n\nPublishing is one-way: a published definition never goes back to `draft`. Its name, text and\ndouble opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect\nat once. Publishing a definition that is already published changes nothing and answers `200`.\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
+        "description": "Publishes a draft consent definition, so journeys can use it. Its current name, legal text and\ndouble opt-in settings are what customers see from then on.\n\nA definition is published only when it has a name and a legal text, and, with double opt-in, a\nconfirmation email template that exists and, when one is set, a reminder email template that exists.\nOtherwise the request is rejected with `400` and `missing_fields`.\n\nPublishing is one-way: a published definition never goes back to `draft`. Its name, text and\ndouble opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect\nat once. Publishing a definition that is already published changes nothing and answers `200`.\n\nPublishing also sets up the contact attribute that holds the definition's consents (`attribute`,\nlabelled with the name and channel). This happens in the background within seconds, so the response\nusually says `attribute_status: setting_up`; read the definition again until it is `ready`. An\nexisting consent attribute of that name that belongs to no definition is adopted. A name taken by an\nattribute of another type, or by another consent definition, is rejected with `409` before anything\nchanges.\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
         "tags": [
           "consent_definitions"
         ],
@@ -636,7 +636,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "The definition is archived or in the trash, so it cannot be published",
+            "description": "The definition is archived or in the trash, or its attribute name is taken on the contact schema,\nso it cannot be published\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -729,7 +729,7 @@
           }
         ],
         "summary": "unarchiveConsentDefinition",
-        "description": "Brings an archived consent definition back into use: its status becomes `published` again.\n\nIt must still be publishable, with the same checks as publishing, since its email templates may have\nbeen deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.\nUnarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived\n(`409`).\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
+        "description": "Brings an archived consent definition back into use: its status becomes `published` again.\n\nIt must still be publishable, with the same checks as publishing, since its email templates may have\nbeen deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.\nIts attribute name must also still be its own, as when publishing; otherwise `409`.\nUnarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived\n(`409`). Like publishing, it sets up the contact attribute in the background if it is missing.\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
         "tags": [
           "consent_definitions"
         ],
@@ -764,7 +764,98 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "The definition is a draft or in the trash, so it cannot be unarchived",
+            "description": "The definition is a draft or in the trash, or its attribute name is now taken on the contact schema\nby an attribute of another type or another consent definition, so it cannot be unarchived\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/consent/contacts/{contact_id}/changes": {
+      "parameters": [
+        {
+          "name": "contact_id",
+          "in": "path",
+          "required": true,
+          "description": "The contact's entity id",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listContactConsentChanges",
+        "x-release-flag": "consent-definitions",
+        "x-epilot-permissions": [
+          {
+            "access": "org"
+          }
+        ],
+        "summary": "listContactConsentChanges",
+        "description": "Lists the recorded changes of a contact's consents, newest first: the contact-keyed ledger of consent\ndefinitions. consent-api records an entry whenever the answer of a definition consent on the contact\nchanges, whatever made the change (a journey, the Entity API, a CSV import, a 360 user, consent-api\nitself). Repeating a stored answer records nothing. Entries are append-only.\n\nConsents of today's model (the four built-in attributes of an organization that has not switched) are\nnot recorded here; their history stays in `GET /v1/consent/{identifier}`.\n\nThe caller must be allowed to read the contact; otherwise, and for an unknown contact, the answer is\n`404`. Not available until the consent definitions release.\n",
+        "tags": [
+          "consent_definitions"
+        ],
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": false,
+            "description": "Only the changes of this consent definition",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Maximum number of changes to return",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "description": "The `next_cursor` of the previous page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The contact's consent changes, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentChangeListResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "502": {
+            "description": "Access to the contact could not be checked with the Entity API",
             "content": {
               "application/json": {
                 "schema": {
@@ -1113,6 +1204,17 @@
         ],
         "example": "draft"
       },
+      "ConsentDefinitionAttributeStatus": {
+        "type": "string",
+        "description": "Whether the definition's contact attribute is there to hold its consents. consent-api creates it when\nthe definition is first published and keeps its label in line with the name; it is never deleted.\n\n- `none`: a draft, which has no contact attribute yet\n- `setting_up`: published or archived, and the attribute is not on the contact schema yet. It is\n  set up in the background within seconds of publishing; a failed attempt is retried for a few\n  minutes, and any later change of the definition tries again.\n- `ready`: the attribute exists and belongs to this definition\n- `conflict`: the attribute name is taken on the contact schema by an attribute of another type, or by\n  another consent definition. Nothing is changed; the attribute needs to be renamed or removed first.\n",
+        "enum": [
+          "none",
+          "setting_up",
+          "ready",
+          "conflict"
+        ],
+        "example": "ready"
+      },
       "ConsentDefinitionTopic": {
         "type": "string",
         "description": "What the customer agrees to, for example \"PV newsletter\". Definitions of the same topic are shown\ntogether. It names the contact attribute, so it cannot change after creation: lowercased, with\nä/ö/ü/ß written as ae/oe/ue/ss and every other run of characters outside a-z and 0-9 turned into `_`,\nit may be at most 40 characters long and must keep at least one letter or digit.\n",
@@ -1128,7 +1230,7 @@
       },
       "ConsentDefinitionLegalText": {
         "type": "string",
-        "description": "The consent text customers agree to, as rich text (HTML). May contain environment variables such as\n`{{env.company_name}}`, which are filled in when the text is shown.\n",
+        "description": "The consent text customers agree to, as rich text (HTML). May contain environment variables such as\n`{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (`<iframe>`,\n`<svg>`, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, ...) that are not http(s),\nmailto, tel, relative or an environment variable (`{{env.agb.url}}`) answer 400.\n",
         "example": "<p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>"
       },
       "ConsentDefinitionEmailTemplateId": {
@@ -1176,13 +1278,44 @@
           "status": {
             "$ref": "#/components/schemas/ConsentDefinitionStatus"
           },
+          "attribute_status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ConsentDefinitionAttributeStatus"
+              }
+            ],
+            "readOnly": true,
+            "description": "Whether the contact attribute that holds this definition's consents is set up (see\n`ConsentDefinitionAttributeStatus`). Read from the contact schema on every request; left out when\nthe contact schema could not be read.\n"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time"
           },
           "updated_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "When anything about the definition last changed, its status included"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "readOnly": true,
+            "description": "When the definition was first published. `null` for drafts. Archiving and unarchiving do not change it.\nDefinitions published before this field existed have none.\n"
+          },
+          "legal_text_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "readOnly": true,
+            "description": "When the legal text was last changed, on creation or by an update that changed it. `null` when it was\nnever set, and for definitions whose text was last changed before this field existed.\n"
+          },
+          "legal_text_updated_by": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Id of the user who last changed the legal text (see `legal_text_updated_at`). `null` when the change came\nfrom a service token without a user.\n",
+            "example": "10010729"
           }
         },
         "required": [
@@ -1213,7 +1346,8 @@
           },
           "double_opt_in": {
             "type": "boolean",
-            "default": false
+            "default": false,
+            "description": "Only email definitions can turn it on; `true` for another channel answers 400"
           },
           "confirmation_email_template_id": {
             "$ref": "#/components/schemas/ConsentDefinitionEmailTemplateId"
@@ -1238,7 +1372,8 @@
             "$ref": "#/components/schemas/ConsentDefinitionLegalText"
           },
           "double_opt_in": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Only email definitions can turn it on; `true` answers 400 for another channel unless the definition already has it on"
           },
           "confirmation_email_template_id": {
             "$ref": "#/components/schemas/ConsentDefinitionEmailTemplateId"
@@ -1271,6 +1406,25 @@
           "updated_at": {
             "type": "string",
             "description": "Ignored"
+          },
+          "attribute_status": {
+            "type": "string",
+            "description": "Ignored"
+          },
+          "published_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ignored"
+          },
+          "legal_text_updated_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ignored"
+          },
+          "legal_text_updated_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ignored"
           }
         }
       },
@@ -1292,6 +1446,121 @@
         "required": [
           "results",
           "hits"
+        ]
+      },
+      "ConsentChangeStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "pending",
+          "declined",
+          "unknown"
+        ],
+        "description": "A consent's status. A contact without a value counts as `unknown`."
+      },
+      "ConsentChange": {
+        "type": "object",
+        "description": "One recorded change of a definition consent on a contact",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Id of the entry"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "contact_id": {
+            "type": "string"
+          },
+          "definition_id": {
+            "type": "string",
+            "description": "The consent definition whose answer changed"
+          },
+          "attribute": {
+            "type": "string",
+            "description": "The contact attribute of the definition",
+            "example": "consent_pv_newsletter_email"
+          },
+          "old_status": {
+            "$ref": "#/components/schemas/ConsentChangeStatus"
+          },
+          "new_status": {
+            "$ref": "#/components/schemas/ConsentChangeStatus"
+          },
+          "identifier": {
+            "type": "string",
+            "description": "The address the new answer was given for, when the writer named one"
+          },
+          "old_identifier": {
+            "type": "string",
+            "description": "The address of the previous answer, when it had one"
+          },
+          "source": {
+            "type": "string",
+            "description": "Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or\n`import`\n",
+            "example": "journey"
+          },
+          "source_id": {
+            "type": "string",
+            "description": "A reference within the source, e.g. the submission or the import job"
+          },
+          "actor": {
+            "type": "object",
+            "description": "Who made the write, from the entity event",
+            "properties": {
+              "type": {
+                "type": "string",
+                "example": "user"
+              },
+              "id": {
+                "type": "string"
+              }
+            }
+          },
+          "activity_id": {
+            "type": "string",
+            "description": "The entity activity of the write; missing for imports that ran without automations"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the answer changed"
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When consent-api recorded the entry"
+          }
+        },
+        "required": [
+          "id",
+          "org_id",
+          "contact_id",
+          "definition_id",
+          "attribute",
+          "old_status",
+          "new_status",
+          "source",
+          "changed_at",
+          "recorded_at"
+        ]
+      },
+      "ConsentChangeListResponse": {
+        "type": "object",
+        "properties": {
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentChange"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "Pass as `cursor` to get the next page; missing on the last page"
+          }
+        },
+        "required": [
+          "changes"
         ]
       },
       "HttpError": {

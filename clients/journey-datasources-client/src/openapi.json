@@ -1,0 +1,2209 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "360-native-journeys API",
+    "description": "Journey datasources: the entity data a journey reads while it runs.\n\nA journey datasource is a record that says which entity schema to read (`source`), which\nattributes to fetch (`fields`) and how to narrow the results (`filters`, `search`, `group`).\nThe Journey Builder calls an entity datasource an \"Entity context\" (Context tab → Entities).\nThis API stores entity datasources only. Datasources backed by an external provider list, an\nenvironment variable or an External Values hook are configured on the journey block itself\nand have no record here.\n\nA datasource is not part of the journey configuration. The journey only references it by id\nfrom the block that consumes it:\n- config v3: an entry in the block's `uischema.options.references` with\n  `referenceType: 'datasource'` and `referenceId` set to the datasource `id`, or\n- a prefill variable in the block's default value: `{{datasources.<id>.results[*].<attribute>}}`.\n\nDatasources are kept per journey in two places:\n- the published datasources, which the running journey reads. The single-datasource operations\n  (`createOrUpdateJourneyDatasource`, `upsertJourneyDatasource`, `deleteJourneyDatasourceById`)\n  write them directly, so a change applies to the published journey without a publish step.\n- one datasource set per journey revision (`putJourneyDatasourceSet`): the datasources as they\n  were when that revision was saved. `publishJourneyDatasources` replaces the published\n  datasources with the set of one revision.\n\nWorking order for an API client that adds a datasource to a journey:\n1. Have the journey and its `journeyId`. This API does not check that the journey exists.\n2. Create the datasource under that `journeyId` with `createOrUpdateJourneyDatasource` and keep\n   the returned `id`.\n3. Save the journey with the block that references that `id`.\n\nSaving a journey in the Journey API does not create its datasources. When a journey is saved\nwith a block that references a datasource the journey does not have, the save response carries\na `DATASOURCE_NOT_FOUND` finding, so create the datasource before saving the journey.\n",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://epilot360-native-journeys.sls.epilot.io"
+    }
+  ],
+  "security": [
+    {
+      "EpilotAuth": []
+    },
+    {
+      "PortalAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "360-native-journeys",
+      "description": "360-native-journeys operations"
+    }
+  ],
+  "x-tagGroups": [
+    {
+      "name": "APIs",
+      "tags": [
+        "360-native-journeys"
+      ]
+    }
+  ],
+  "paths": {
+    "/v1/journey/{journeyId}/datasources": {
+      "get": {
+        "operationId": "getJourneyDatasources",
+        "summary": "List the datasources of a journey",
+        "description": "Returns the published datasources of a journey, the ones the running journey reads, most\nrecently updated first. A journey without datasources answers with an empty array.\n\nUse it to find the `id` a journey block has to reference, or to check that an id a block\nreferences exists. For one datasource use `getJourneyDatasourceById`; for the datasources\nof a journey revision use `getJourneyDatasourceSet`.\n\nThe journey's own public token may read them too, without `notes`.\n",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "description": "The ID of the journey"
+            }
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          },
+          {
+            "EpilotPublicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The datasources have been retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Datasource"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createOrUpdateJourneyDatasource",
+        "summary": "Create or replace a datasource of a journey",
+        "description": "Creates a datasource for the journey in the path, or replaces an existing one. This is the\noperation to use when a journey block needs a datasource that does not exist yet.\n\n- Create: omit `id`. An id is generated and returned; reference it from the journey block.\n- Replace: send the `id` of an existing datasource. The stored datasource is replaced as a\n  whole, not merged: an optional property left out of the body (`notes`, `filters`,\n  `filterMode`, `search`, `group`, `fetch`, `isIncludedInSubmission`) is removed. Read the\n  datasource first and send it back complete with the change.\n- An `id` that does not exist yet creates a datasource with that id.\n\nThe write goes to the published datasources, which the running journey reads, so it\napplies to the published journey without a publish step; revision datasource sets are not\nchanged. Publishing a journey revision whose datasource set does not contain this\ndatasource removes it again (see `publishJourneyDatasources`).\n\nThe datasource is stored in the caller's organization. The API does not check that the\njourney exists, that `source` and `fields` exist in the entity schema, or that the blocks\nand context parameters named in filters exist in the journey. `name`, `source` and `fields`\nare required; a body without them is answered with 400.\n\nA `compositeId` in the body takes precedence over the `journeyId` in the path and over\n`journeyId` and `id` in the body. When both ids are known upfront, `upsertJourneyDatasource`\ntakes them in the body alone.\n",
+        "x-epilot-agent": {
+          "effect": "config"
+        },
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "description": "The ID of the journey"
+            }
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Datasource"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The datasource has been created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Datasource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteJourneyDatasourceById",
+        "summary": "Delete a datasource of a journey",
+        "description": "Deletes one published datasource of the journey. The datasource `id` goes in the JSON\nrequest body, not in the path. Deleting an id that does not exist also answers with 200.\n\nThe journey is neither checked nor changed: blocks, prefill variables and filters that\nstill reference the id keep the reference, and this API answers with 404 for it from then\non. Remove those references from the journey as well; the Journey API reports a block\nthat references a missing datasource as a `DATASOURCE_NOT_FOUND` finding when the journey\nis saved.\n\nRevision datasource sets are not changed: publishing a journey revision whose set still\ncontains the datasource writes it back.\n",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "description": "The ID of the journey"
+            }
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "ID of the datasource",
+                    "example": "123e4567-e89b-12d3-a456-426614174000"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The datasource has been deleted successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource deleted successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/{datasourceId}": {
+      "get": {
+        "operationId": "getJourneyDatasourceById",
+        "summary": "Get one datasource of a journey",
+        "description": "Returns one published datasource by `journeyId` and datasource `id`, both in the path.\nAnswers with 404 when the journey has no datasource with that id.\n\nUse it to check the datasource a journey block references, or to read a datasource before\nreplacing it with `createOrUpdateJourneyDatasource`. `getJourneyDatasourceByCompositeId`\nreturns the same datasource from one `journeyId:datasourceId` value.\n",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "description": "The ID of the journey"
+            }
+          },
+          {
+            "name": "datasourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "description": "The ID of the datasource"
+            }
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The datasource has been retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Datasource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/{datasourceId}/schemas": {
+      "get": {
+        "operationId": "getDatasourceSchemas",
+        "summary": "Get the entity schemas a datasource reads",
+        "description": "Returns the entity schema behind a datasource, so its results can be typed and labelled.\n\n`root` is the schema of the datasource's `source`, reduced to the attributes the datasource\nfetches (`fields`) or filters on; a datasource with empty `fields` fetches the whole entity\nand gets every attribute. `relationSchemas` holds the schemas of the entities those\nattributes relate to, keyed by slug; a related schema that does not exist is left out.\n\nThe datasource has to exist. To choose `source` and `fields` for a new datasource, read the\nentity schema from the Entity API instead.\n\nThe journey's own public token may read them too.\n",
+        "parameters": [
+          {
+            "name": "journeyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "description": "The ID of the journey"
+            }
+          },
+          {
+            "name": "datasourceId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "123e4567-e89b-12d3-a456-426614174000",
+              "description": "The ID of the datasource"
+            }
+          },
+          {
+            "name": "revision_id",
+            "in": "query",
+            "required": false,
+            "description": "Resolve the datasource from this revision's datasource set instead of the published datasources. A revision without a datasource set uses the published datasources; a datasource missing from a revision's set is answered with 404. A revision the caller may not read is answered with 404, as the journey API answers it.\n",
+            "schema": {
+              "$ref": "#/components/schemas/RevisionId"
+            }
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          },
+          {
+            "EpilotPublicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The schemas have been retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "$ref": "#/components/schemas/DatasourceSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Bad Request"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Forbidden"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/revisions/{revision_id}": {
+      "put": {
+        "operationId": "putJourneyDatasourceSet",
+        "summary": "Write the datasource set of a journey revision",
+        "description": "Write the datasource set of a journey revision: every entity datasource the journey\nhad when the revision was saved. Replaces any set already stored under that revision.\nAn empty array is a valid set. The published datasources are not affected.\n\nUse it together with saving a journey revision in the Journey API, under the same\n`revision_id`, so the revision can later be read and published with the datasources it was\nsaved with. To add or change one datasource of the live journey use\n`createOrUpdateJourneyDatasource` instead.\n\nThe set is replaced as a whole: a datasource of the stored set that is missing from the\nbody is removed from the set, and each datasource in the body replaces the stored one\nwith the same `id`. A datasource sent without `id` gets a generated one. The API does not\ncheck that the revision exists. One request can write and remove at most 100 rows in total\n(the datasources of the set, one marker row, and the stored datasources it removes); a\nlarger change is answered with 400.\n",
+        "x-epilot-agent": {
+          "expose": false
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyId"
+          },
+          {
+            "$ref": "#/components/parameters/RevisionId"
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasourceSetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The datasource set has been written",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasourceSetWriteResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getJourneyDatasourceSet",
+        "summary": "Get the datasource set of a journey revision",
+        "description": "Get the datasource set of a journey revision: the datasources that revision uses, which\ncan differ from the published datasources `getJourneyDatasources` returns. Use it to read\nthe datasources of a revision that is not the published one.\n\nThe journey API decides which revisions\nthe caller may read: a journey or portal token reaches a revision that has been published\nat least once, an unpublished revision needs the journey's edit permission.\nThe journey's own public token reads the set without `notes`.\nA revision without a datasource set (e.g. a journey created through Configuration Hub,\na Blueprint or the API) uses the published datasources, which are returned instead,\nthe same rule the publish applies.\n",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyId"
+          },
+          {
+            "$ref": "#/components/parameters/RevisionId"
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          },
+          {
+            "EpilotPublicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The datasource set has been retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasourceSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "description": "The caller may not read the revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource set not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/v1/journey/{journeyId}/datasources/publish": {
+      "post": {
+        "operationId": "publishJourneyDatasources",
+        "summary": "Publish the datasource set of a journey revision",
+        "description": "Make a revision's datasource set the published datasources of the journey, the ones\nthe runtime reads. Published datasources not in the set are removed. A revision without\na datasource set leaves the published datasources unchanged. Idempotent.\n\nThis is the datasource part of publishing a journey revision; it does not publish the\njourney configuration. Publishing a revision in the Journey API (`publishJourneyRevision`)\ncopies the revision's datasource set onto the published datasources as part of that\npublish. To change one datasource of the live journey use\n`createOrUpdateJourneyDatasource` instead.\n\nAll published datasources of the journey are replaced in one step, including those written\ndirectly with `createOrUpdateJourneyDatasource`: a published datasource with the same `id`\nas one in the set is overwritten by it, every other one is deleted. `applied` in the\nresponse says whether that happened, `datasource_ids` lists the published datasources\nafterwards. The API does not check that the revision exists.\n",
+        "x-epilot-agent": {
+          "expose": false
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyId"
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasourcesPublishRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The publish has been applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasourcesPublishResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/v1/journey/datasource": {
+      "post": {
+        "operationId": "upsertJourneyDatasource",
+        "summary": "Create or replace a datasource with a known id",
+        "description": "Create or update a datasource by providing a compositeId (`journeyId:datasourceId`, both UUIDs),\nor both journeyId and id in the request body. When compositeId is provided it takes precedence.\nIntended for blueprint flows where the journey and datasource IDs are known upfront.\n\nIt writes the same published datasource as `createOrUpdateJourneyDatasource` with the same\nrules: the stored datasource is replaced as a whole, optional properties left out of the\nbody are removed, and the change needs no publish step. The difference is the identity: it is\ntaken from the body only and never generated, and a body with neither `compositeId` nor\nboth `journeyId` and `id` is answered with 400. To create a datasource with a new id use\n`createOrUpdateJourneyDatasource`.\n",
+        "x-epilot-agent": {
+          "effect": "config"
+        },
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasourceUpsertRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The datasource has been created or updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Datasource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journey/datasources/{compositeId}": {
+      "get": {
+        "operationId": "getJourneyDatasourceByCompositeId",
+        "summary": "Get one datasource by its composite id",
+        "description": "Get a single datasource using a composite identifier (`journeyId:datasourceId`) in the path.\nIntended for blueprint flows where the journey and datasource IDs are known upfront.\n\nReturns the same published datasource as `getJourneyDatasourceById`, which takes the two\nids as separate path parameters. Answers with 404 when the datasource does not exist and\nwith 400 when the value is not two parts separated by `:`.\n",
+        "parameters": [
+          {
+            "name": "compositeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "123e4567-e89b-12d3-a456-426614174000:123e4567-e89b-12d3-a456-426614174000",
+              "description": "Composite identifier in the form `journeyId:datasourceId`"
+            }
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The datasource has been retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Datasource"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "datasource not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journey/entity:search": {
+      "post": {
+        "operationId": "searchJourneyEntities",
+        "summary": "searchJourneyEntities",
+        "description": "Search all entities of a journey",
+        "x-epilot-agent": {
+          "expose": false
+        },
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntitySearchParams"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The entities have been retrieved successfully for the portal user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/EntityResponseWithHits"
+                    },
+                    {
+                      "$ref": "#/components/schemas/EntityResponseGroupedWithHits"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "entity not found"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/journey/external-providers/{connector}": {
+      "get": {
+        "operationId": "getExternalProviders",
+        "summary": "getExternalProviders",
+        "description": "Search external \"previous provider\" (BDEW) suppliers for a journey choice block. Proxies svc-integration-previous-provider-api v2. Supports power (`electricity`) and gas (`gas`).\n",
+        "x-epilot-agent": {
+          "expose": false
+        },
+        "parameters": [
+          {
+            "name": "connector",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "electricity",
+                "gas"
+              ],
+              "description": "External data source connector key"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Fuzzy supplier name search"
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "description": "Exact BDEW code(s); repeatable. Takes precedence over name."
+          }
+        ],
+        "tags": [
+          "360-native-journeys"
+        ],
+        "security": [
+          {
+            "EpilotPublicAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching providers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExternalProvidersResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request validation failed (e.g. connector not one of electricity/gas, or page/size outside the allowed range)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Validation error"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unauthorized"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Unknown API Error"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "EntityId": {
+        "type": "string",
+        "format": "uuid",
+        "description": "Entity ID",
+        "example": "5da0a718-c822-403d-9f5d-20d4584e0528"
+      },
+      "EntitySlug": {
+        "type": "string",
+        "description": "Entity schema identifier",
+        "example": "customer"
+      },
+      "BaseEntity": {
+        "type": "object",
+        "properties": {
+          "_id": {
+            "$ref": "#/components/schemas/EntityId",
+            "description": "Entity ID",
+            "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+          },
+          "_title": {
+            "type": "string",
+            "description": "Title of the entity",
+            "example": "Example Entity"
+          },
+          "_org": {
+            "type": "string",
+            "description": "Organization ID the entity belongs to",
+            "example": "123"
+          },
+          "_tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Array of entity tags",
+            "example": [
+              "example",
+              "mock"
+            ]
+          },
+          "_created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Creation timestamp of the entity",
+            "example": "2021-02-09T12:41:43.662Z"
+          },
+          "_updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last update timestamp of the entity",
+            "example": "2021-02-09T12:41:43.662Z"
+          }
+        },
+        "required": [
+          "_id",
+          "_title",
+          "_org",
+          "_created_at",
+          "_updated_at"
+        ]
+      },
+      "Entity": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": true
+      },
+      "EntityTemplates": {
+        "type": "object",
+        "properties": {
+          "templates_output": {
+            "type": "object",
+            "description": "Resolved template strings corresponding to the templates parameter",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "example": {
+              "content_top_name": "Customer #123456",
+              "main_content_name": "Orange Flexible A2 (654321)",
+              "content_bottom_name": "Porscheplatz 1, 70435 Stuttgart, Germany"
+            }
+          }
+        }
+      },
+      "EntityItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "$ref": "#/components/schemas/Entity"
+          },
+          {
+            "$ref": "#/components/schemas/EntityTemplates"
+          },
+          {
+            "type": "object",
+            "required": [
+              "_schema"
+            ],
+            "properties": {
+              "_schema": {
+                "$ref": "#/components/schemas/EntitySlug",
+                "description": "Entity schema identifier"
+              }
+            }
+          }
+        ]
+      },
+      "FilterOperator": {
+        "type": "string",
+        "enum": [
+          "equal",
+          "not-equal",
+          "greater-than",
+          "greater-than-or-equal",
+          "less-than",
+          "less-than-or-equal",
+          "contains",
+          "in",
+          "notIn"
+        ],
+        "description": "Filter operator"
+      },
+      "FilterCondition": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "Field name to filter on",
+            "example": "status"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/FilterOperator"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "number"
+                }
+              }
+            ],
+            "description": "Filter value (string, number, array of strings, or array of numbers). Arrays are used with 'in' and 'notIn' operators.",
+            "example": "active"
+          }
+        },
+        "required": [
+          "field",
+          "operator",
+          "value"
+        ]
+      },
+      "Filters": {
+        "type": "array",
+        "description": "An array of filter groups which will be resolved with OR operator.\n\nExample:\n  [[filter1, filter2], [filter3]] => (filter1 AND filter2) OR (filter3)\n",
+        "items": {
+          "type": "array",
+          "description": "An array of filters which will be resolved with AND operator\nExample:\n  [filter1, filter2] => filter1 AND filter2\n",
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "format": "uuid",
+                "description": "Target ID (UUID) that will be resolved to a filter query"
+              },
+              {
+                "$ref": "#/components/schemas/FilterCondition"
+              }
+            ]
+          }
+        }
+      },
+      "SearchParams": {
+        "type": "object",
+        "properties": {
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of fields to search in",
+            "example": [
+              "_title",
+              "customer._title"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "description": "Search query string",
+            "example": "contract"
+          }
+        },
+        "required": [
+          "fields"
+        ]
+      },
+      "GroupParams": {
+        "type": "object",
+        "properties": {
+          "by": {
+            "type": "string",
+            "description": "Field to group results by",
+            "example": "customer._title"
+          }
+        },
+        "required": [
+          "by"
+        ]
+      },
+      "DatasourceFetch": {
+        "type": "object",
+        "description": "When the datasource's results are fetched during a journey run.\n\nOmit it to keep the original behaviour, `on-demand`, where the block\nconsuming the datasource fetches the results itself.\n",
+        "properties": {
+          "policy": {
+            "type": "string",
+            "enum": [
+              "journey-launch",
+              "before-step",
+              "on-demand"
+            ],
+            "description": "- `journey-launch`: fetched before the first step renders, so logics can use the results to pick the initial step.\n- `before-step`: fetched before the step named by `stepId` renders.\n- `on-demand`: fetched when a block consuming it renders.\n",
+            "example": "journey-launch"
+          },
+          "stepId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the journey step to fetch ahead of. Only used by the `before-step` policy, which falls back to `on-demand` when no stepId is given. Not checked against the journey's steps.\n",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          }
+        },
+        "required": [
+          "policy"
+        ]
+      },
+      "EntitySearchParams": {
+        "type": "object",
+        "properties": {
+          "journeyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The journey this search belongs to. Required when searching a shared journey's datasource across organizations (together with the x-epilot-org-id header).\n",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "source": {
+            "type": "string",
+            "description": "Source identifier for the search",
+            "example": "journey"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "List of entity fields to include in search results",
+            "example": [
+              "_id",
+              "_title"
+            ]
+          },
+          "filters": {
+            "$ref": "#/components/schemas/Filters",
+            "example": [
+              [
+                "3ec28ab5-8598-41ef-9486-b57fca1d5e2a"
+              ],
+              [
+                {
+                  "field": "status",
+                  "operator": "equal",
+                  "value": "active"
+                }
+              ],
+              [
+                {
+                  "field": "_title",
+                  "operator": "equal",
+                  "value": "433 - POLO"
+                }
+              ]
+            ]
+          },
+          "search": {
+            "$ref": "#/components/schemas/SearchParams"
+          },
+          "group": {
+            "$ref": "#/components/schemas/GroupParams"
+          },
+          "pagination": {
+            "type": "object",
+            "description": "Pagination control for the search API",
+            "required": [
+              "page"
+            ],
+            "properties": {
+              "size": {
+                "type": "number",
+                "description": "Number of entities per page",
+                "example": 5,
+                "maximum": 20
+              },
+              "page": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Page number for pagination",
+                "example": 1
+              }
+            }
+          }
+        },
+        "required": [
+          "source",
+          "fields",
+          "pagination"
+        ]
+      },
+      "EntityResponseWithHits": {
+        "type": "object",
+        "description": "Response for entity search requests",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntityItem"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "description": "Pagination metadata",
+            "properties": {
+              "from": {
+                "type": "number",
+                "description": "Starting offset for the current page",
+                "example": 0
+              },
+              "size": {
+                "type": "number",
+                "description": "Number of entities per page",
+                "example": 10
+              },
+              "total": {
+                "type": "number",
+                "description": "Total number of entities available",
+                "example": 50
+              },
+              "has_more": {
+                "type": "boolean",
+                "description": "Whether there are more entities available beyond the current page"
+              }
+            }
+          },
+          "hits": {
+            "type": "number",
+            "description": "Number of entities returned in this response",
+            "example": 10
+          }
+        }
+      },
+      "EntityResponseGroupedWithHits": {
+        "type": "object",
+        "description": "Response for entity search requests, but with groupings",
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "group": {
+                  "type": "string",
+                  "description": "Group title",
+                  "example": "active"
+                },
+                "group_title": {
+                  "type": "string",
+                  "description": "Resolved group title from variable",
+                  "example": "Account #987654321"
+                },
+                "count": {
+                  "type": "number",
+                  "description": "Total number of entities in this group",
+                  "example": 10
+                },
+                "results": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntityItem"
+                  }
+                },
+                "pagination": {
+                  "type": "object",
+                  "description": "Pagination metadata for entities within this group",
+                  "properties": {
+                    "from": {
+                      "type": "number",
+                      "description": "Starting offset for entities in this group",
+                      "example": 0
+                    },
+                    "size": {
+                      "type": "number",
+                      "description": "Number of entities returned for this group",
+                      "example": 5
+                    },
+                    "total": {
+                      "type": "number",
+                      "description": "Total number of entities available in this group",
+                      "example": 10
+                    },
+                    "has_more": {
+                      "type": "boolean",
+                      "description": "Whether there are more entities available in this group beyond the current page"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "groups_pagination": {
+            "type": "object",
+            "description": "Group pagination metadata",
+            "properties": {
+              "has_more": {
+                "type": "boolean",
+                "description": "Whether there are more groups available"
+              },
+              "after_key": {
+                "type": "object",
+                "description": "Composite aggregation key for the next page",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "hits": {
+            "type": "number",
+            "description": "Number of groups returned in this response",
+            "example": 5
+          }
+        }
+      },
+      "Datasource": {
+        "required": [
+          "name",
+          "source",
+          "fields"
+        ],
+        "type": "object",
+        "description": "An entity datasource of a journey: which entity schema to read (`source`), which attributes\nto fetch (`fields`) and how to narrow the results (`filters`, `search`, `group`). A journey\nblock references it by `id`.\n\n`search.fields` are the attributes a search query is matched against. The query itself is\nsupplied by the consuming block while the journey runs; a `search.query` sent here is not\nstored. `group.by` groups the results by one attribute.\n",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name of the datasource. Editable by the user, and the label the builder and logic summaries identify it by.\n",
+            "example": "Active Contracts"
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Optional free-text notes explaining what this datasource is for. Mainly useful for datasources that arrive with an installed blueprint, which nobody in the org authored. An empty string is not stored. Left out of what the journey's own public token reads.\n",
+            "example": "Current contract, used by the installment-rate comparison logic."
+          },
+          "id": {
+            "type": "string",
+            "description": "ID of the datasource, unique within its journey. This is the id a journey block references. Omit it on `createOrUpdateJourneyDatasource` to have one generated; send it to replace that datasource.\n",
+            "format": "uuid",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "journeyId": {
+            "type": "string",
+            "description": "ID of the journey the datasource belongs to. Always returned. On `createOrUpdateJourneyDatasource` the `journeyId` in the path is used instead of this one.\n",
+            "format": "uuid",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "compositeId": {
+            "type": "string",
+            "description": "Composite identifier in the form `journeyId:datasourceId`. Returned by GET responses and accepted by endpoints that look up a datasource by composite id.\nOn upsert, compositeId may be sent together with journeyId and id; it is never rejected as a conflict and always takes precedence over them.\n",
+            "example": "123e4567-e89b-12d3-a456-426614174000:123e4567-e89b-12d3-a456-426614174000"
+          },
+          "source": {
+            "type": "string",
+            "description": "Slug of the entity schema the datasource reads, e.g. `contract`. Not checked against the organization's schemas when the datasource is saved. An empty string is a datasource that is not configured yet.\n",
+            "example": "contract"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Attributes of the `source` entity to fetch. A dotted path fetches an attribute of a related entity through a relation attribute, e.g. `meters.status`. An empty array fetches the whole entity. Attributes that only filters use do not have to be listed.\n",
+            "example": [
+              "_id",
+              "_title",
+              "contract_number"
+            ]
+          },
+          "filters": {
+            "type": "array",
+            "description": "Filter groups. Filters within a group are combined with AND; how the groups combine is decided by `filterMode`. Omitted or empty means no filter. A filter sent without `id` gets a generated one.\n",
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/DatasourceFilter"
+              }
+            }
+          },
+          "filterMode": {
+            "$ref": "#/components/schemas/DatasourceFilterMode"
+          },
+          "search": {
+            "$ref": "#/components/schemas/SearchParams"
+          },
+          "group": {
+            "$ref": "#/components/schemas/GroupParams"
+          },
+          "fetch": {
+            "$ref": "#/components/schemas/DatasourceFetch"
+          },
+          "isIncludedInSubmission": {
+            "type": "boolean",
+            "description": "Opt-in to add the IDs of the entities the datasource fetched during a journey run to the journey submission,\nso journey automations can iterate them. Omit it to keep the results out of the submission.\n",
+            "example": true
+          }
+        }
+      },
+      "RevisionId": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+$",
+        "description": "ID of the journey revision, as issued by the journey API",
+        "example": "42"
+      },
+      "DatasourceSetRequest": {
+        "type": "object",
+        "required": [
+          "datasources"
+        ],
+        "properties": {
+          "datasources": {
+            "type": "array",
+            "description": "Every entity datasource of the revision. An empty array is a valid set.",
+            "items": {
+              "$ref": "#/components/schemas/Datasource"
+            }
+          }
+        }
+      },
+      "DatasourceSetWriteResponse": {
+        "type": "object",
+        "required": [
+          "revision_id",
+          "datasource_ids"
+        ],
+        "properties": {
+          "revision_id": {
+            "$ref": "#/components/schemas/RevisionId"
+          },
+          "datasource_ids": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "DatasourceSet": {
+        "type": "object",
+        "required": [
+          "revision_id",
+          "datasources"
+        ],
+        "properties": {
+          "revision_id": {
+            "$ref": "#/components/schemas/RevisionId"
+          },
+          "datasources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Datasource"
+            }
+          }
+        }
+      },
+      "DatasourcesPublishRequest": {
+        "type": "object",
+        "required": [
+          "revision_id"
+        ],
+        "properties": {
+          "revision_id": {
+            "$ref": "#/components/schemas/RevisionId"
+          }
+        }
+      },
+      "DatasourcesPublishResponse": {
+        "type": "object",
+        "required": [
+          "revision_id",
+          "applied",
+          "datasource_ids"
+        ],
+        "properties": {
+          "revision_id": {
+            "$ref": "#/components/schemas/RevisionId"
+          },
+          "applied": {
+            "type": "boolean",
+            "description": "Whether the published datasources were replaced. False when the revision has no datasource set.\n"
+          },
+          "datasource_ids": {
+            "type": "array",
+            "description": "IDs of the published datasources after the publish",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "DatasourceUpsertRequest": {
+        "description": "Request body for upserting a datasource when the journey and datasource IDs are known upfront (blueprint flows).\nProvide either a compositeId (`journeyId:datasourceId`, both UUIDs) or both journeyId and id.\nWhen compositeId is provided it takes precedence over journeyId and id.\n",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Datasource"
+          },
+          {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": [
+                  "compositeId"
+                ]
+              },
+              {
+                "type": "object",
+                "required": [
+                  "journeyId",
+                  "id"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "DatasourceFilterMode": {
+        "type": "string",
+        "description": "How the filter groups of a datasource combine into one query.\n`combined` (the default when omitted) sends every group whose filters resolved at runtime, combined with OR.\n`first-match` tries the groups in their stored order and sends only the first group in which every filter resolved, so the groups act as an ordered fallback chain. When no group resolves, the datasource returns no results.\n",
+        "enum": [
+          "combined",
+          "first-match"
+        ],
+        "default": "combined"
+      },
+      "DatasourceFilter": {
+        "description": "One filter of a datasource: either a comparison on an attribute of the `source` entity (`field`, `operator`, `comparisonValue`), or a reference to a target (`targetId`). An object with `targetId` is read as a target filter.\n",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/ClassicDatasourceFilter"
+          },
+          {
+            "$ref": "#/components/schemas/TargetDatasourceFilter"
+          }
+        ]
+      },
+      "TargetDatasourceFilter": {
+        "description": "Narrows the results to the entities a target selects. A target is an entity of schema `target`: its `entity_schema` names the entity schema it selects from and its `entity_filters` hold the filter. Only a target whose `entity_schema` equals the datasource's `source` fits. When the datasource is searched, the target is resolved into a filter query with the Targeting API's `getTargetQueries`.\n",
+        "required": [
+          "targetId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "ID of the filter. Generated when omitted; send it back on later writes to keep it.\n",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "targetId": {
+            "type": "string",
+            "description": "`_id` of the target entity whose filter is applied. Find targets with the entity API's `searchEntities` (`_schema:target AND entity_schema:<source>`); the Targeting API's `getTargetQueries` shows the query a target resolves to and `matchTargets` checks whether given entities are in a target.\n",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          }
+        }
+      },
+      "ClassicDatasourceFilter": {
+        "description": "Compares an attribute of the `source` entity with a value: a fixed one, or one the journey supplies while it runs (the value of a block, of a journey variable or of a context parameter).\n",
+        "required": [
+          "field",
+          "operator",
+          "comparisonValue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the filter. Generated when omitted; send it back on later writes to keep it.\n",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "field": {
+            "type": "string",
+            "description": "Attribute of the `source` entity to filter on. It does not have to be listed in the datasource's `fields`.\n",
+            "example": "status"
+          },
+          "operator": {
+            "$ref": "#/components/schemas/FilterOperator"
+          },
+          "comparisonValue": {
+            "description": "What `field` is compared with. `type` selects the kind: `constant` is a fixed value; `block`, `variable` and `context` point back into the journey the datasource belongs to and are resolved while the journey runs. This API does not check that the block, variable or context parameter exists in the journey.\n",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ConstantValue"
+              },
+              {
+                "$ref": "#/components/schemas/BlockValue"
+              },
+              {
+                "$ref": "#/components/schemas/VariableValue"
+              },
+              {
+                "$ref": "#/components/schemas/ContextValue"
+              }
+            ]
+          }
+        }
+      },
+      "ConstantValue": {
+        "type": "object",
+        "description": "A fixed comparison value, stored with the datasource.",
+        "required": [
+          "type",
+          "value"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "constant"
+            ]
+          },
+          "value": {
+            "type": "string",
+            "description": "The value to compare with"
+          },
+          "previewWith": {
+            "type": "string",
+            "description": "Not stored for a constant: its `value` is what a preview uses.\n",
+            "example": "John Doe"
+          }
+        }
+      },
+      "BlockValue": {
+        "type": "object",
+        "description": "Compares with the value of a block of the same journey, read while the journey runs.\n",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "block"
+            ]
+          },
+          "blockId": {
+            "type": "string",
+            "description": "ID of the block in the journey whose value is used"
+          },
+          "path": {
+            "type": "string",
+            "description": "Path inside the block's value to read the comparison value from. Omit it, or send an empty string, to use the block's whole value.\n",
+            "example": "zipCode"
+          },
+          "previewWith": {
+            "type": "string",
+            "description": "A sample value used in place of the block's value when the datasource is previewed during configuration.\n",
+            "example": "80807"
+          }
+        }
+      },
+      "VariableValue": {
+        "type": "object",
+        "description": "Compares with the runtime value of a journey-level variable.\n",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "variable"
+            ]
+          },
+          "variable": {
+            "type": "string",
+            "description": "Name of the journey variable whose value is used",
+            "example": "customerId"
+          },
+          "previewWith": {
+            "type": "string",
+            "description": "A sample value used in place of the variable when the datasource is previewed during configuration.\n",
+            "example": "356654ea-6fa8-4b45-bd82-332f913f3264"
+          }
+        }
+      },
+      "ContextValue": {
+        "type": "object",
+        "description": "Compares with the runtime value of one of the journey's context parameters.\n",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "context"
+            ]
+          },
+          "contextParameterId": {
+            "type": "string",
+            "description": "ID of the journey's context parameter whose value is used: its id, not its key, so the filter keeps working when the parameter is renamed.\n",
+            "example": "123654ea-6fa8-4b45-bd82-332f913f3783"
+          },
+          "previewWith": {
+            "type": "string",
+            "description": "A sample value used in place of the context parameter when the datasource is previewed during configuration.\n",
+            "example": "John Doe"
+          }
+        }
+      },
+      "DatasourceSchema": {
+        "type": "object",
+        "required": [
+          "root",
+          "relationSchemas"
+        ],
+        "properties": {
+          "root": {
+            "$ref": "#/components/schemas/SchemaDefinition"
+          },
+          "relationSchemas": {
+            "type": "object",
+            "description": "Map of relation schema slugs to their schema definitions",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/SchemaDefinition"
+            },
+            "example": {
+              "contact": {
+                "slug": "contact",
+                "attributes": []
+              },
+              "account": {
+                "slug": "account",
+                "attributes": []
+              }
+            }
+          }
+        }
+      },
+      "SchemaDefinition": {
+        "type": "object",
+        "required": [
+          "slug",
+          "attributes"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Schema slug identifier",
+            "example": "billing_account"
+          },
+          "attributes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attribute"
+            }
+          }
+        }
+      },
+      "ExternalProvidersResponse": {
+        "type": "object",
+        "required": [
+          "results",
+          "hits",
+          "pagination"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "value",
+                "label"
+              ],
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "example": "9979068000008"
+                },
+                "label": {
+                  "type": "string",
+                  "example": "E.MAGIS energy GmbH"
+                }
+              }
+            }
+          },
+          "hits": {
+            "type": "integer",
+            "example": 137
+          },
+          "pagination": {
+            "type": "object",
+            "required": [
+              "page",
+              "size",
+              "total",
+              "has_more"
+            ],
+            "properties": {
+              "page": {
+                "type": "integer",
+                "example": 1
+              },
+              "size": {
+                "type": "integer",
+                "example": 50
+              },
+              "total": {
+                "type": "integer",
+                "example": 137
+              },
+              "has_more": {
+                "type": "boolean",
+                "example": true
+              }
+            }
+          }
+        }
+      },
+      "JourneyContextUsagesRequest": {
+        "type": "object",
+        "required": [
+          "journey_id"
+        ],
+        "properties": {
+          "journey_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The journey whose published datasources should be scanned"
+          },
+          "param_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Context parameter ids to look for. This adapter matches by id only. Omitted or empty is a valid request and yields no usages without performing a lookup.\n"
+          },
+          "param_keys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Accepted and ignored by this adapter. Kept so every adapter in this cross-service feature takes the same request shape; a datasource filter never stores a parameter key, only its id.\n"
+          }
+        }
+      },
+      "JourneyContextUsage": {
+        "type": "object",
+        "required": [
+          "kind",
+          "resource",
+          "location",
+          "matched_as"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "filter"
+            ]
+          },
+          "resource": {
+            "type": "object",
+            "required": [
+              "type",
+              "id"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "datasource"
+                ]
+              },
+              "id": {
+                "type": "string",
+                "description": "The datasource id"
+              },
+              "name": {
+                "type": "string",
+                "description": "Omitted when the datasource has no name"
+              }
+            }
+          },
+          "location": {
+            "type": "object",
+            "required": [
+              "datasource_id"
+            ],
+            "properties": {
+              "datasource_id": {
+                "type": "string"
+              },
+              "datasource_name": {
+                "type": "string",
+                "description": "Omitted when the datasource has no name"
+              }
+            }
+          },
+          "matched_as": {
+            "type": "object",
+            "required": [
+              "dialect",
+              "token",
+              "at"
+            ],
+            "properties": {
+              "dialect": {
+                "type": "string",
+                "enum": [
+                  "id"
+                ],
+                "description": "Always \"id\" for this adapter: a datasource filter stores `contextParameterId`, not a key, so matching is by parameter id rather than by the name-based dialects used elsewhere in this feature.\n"
+              },
+              "token": {
+                "type": "string",
+                "description": "The matched context parameter's id, not its key — this store only ever references context parameters by id.\n"
+              },
+              "at": {
+                "type": "string",
+                "description": "JSON path within the datasource where the id was found (e.g. `config.filters[0][0].comparisonValue.contextParameterId`). Debugging aid only; not a stable identifier.\n"
+              }
+            }
+          }
+        }
+      },
+      "JourneyContextUsagesResponse": {
+        "type": "object",
+        "required": [
+          "usages",
+          "status",
+          "scanned"
+        ],
+        "properties": {
+          "usages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JourneyContextUsage"
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "partial"
+            ],
+            "description": "\"partial\" means the scan stopped early after hitting its 500-usage response cap. \"ok\" means the cap was not hit, but it does NOT prove the scan is complete: the underlying query never follows DynamoDB's `LastEvaluatedKey`, so a journey with enough published datasources to exceed the 1 MB page limit can under-report while this still reads \"ok\".\n"
+          },
+          "scanned": {
+            "type": "integer",
+            "description": "Number of published datasources actually examined (not the number the store returned) before the scan finished or hit the usage cap.\n"
+          }
+        }
+      },
+      "Attribute": {
+        "type": "object",
+        "additionalProperties": true,
+        "description": "`Attribute` schema of another epilot API, see https://docs.api.epilot.io/entity.yaml"
+      }
+    },
+    "parameters": {
+      "JourneyId": {
+        "name": "journeyId",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "123e4567-e89b-12d3-a456-426614174000",
+          "description": "The ID of the journey"
+        }
+      },
+      "RevisionId": {
+        "name": "revision_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "$ref": "#/components/schemas/RevisionId"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Bad Request",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "example": "Bad Request"
+                }
+              }
+            }
+          }
+        }
+      },
+      "InternalServerError": {
+        "description": "Internal Server Error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "message": {
+                  "type": "string",
+                  "example": "Unknown API Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "EpilotAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Epilot Authorization Bearer Token - public access token / user token",
+        "bearerFormat": "JWT"
+      },
+      "EpilotPublicAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Journey access token (public journey bearer). Required; user login not required.",
+        "bearerFormat": "JWT"
+      },
+      "PortalAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization header with customer portal OAuth2 bearer token",
+        "bearerFormat": "JWT"
+      }
+    }
+  }
+}

@@ -16,6 +16,83 @@ export declare namespace Components {
     }
     namespace Schemas {
         /**
+         * One recorded change of a definition consent on a contact
+         */
+        export interface ConsentChange {
+            /**
+             * Id of the entry
+             */
+            id: string;
+            org_id: string;
+            contact_id: string;
+            /**
+             * The consent definition whose answer changed
+             */
+            definition_id: string;
+            /**
+             * The contact attribute of the definition
+             * example:
+             * consent_pv_newsletter_email
+             */
+            attribute: string;
+            old_status: /* A consent's status. A contact without a value counts as `unknown`. */ ConsentChangeStatus;
+            new_status: /* A consent's status. A contact without a value counts as `unknown`. */ ConsentChangeStatus;
+            /**
+             * The address the new answer was given for, when the writer named one
+             */
+            identifier?: string;
+            /**
+             * The address of the previous answer, when it had one
+             */
+            old_identifier?: string;
+            /**
+             * Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or
+             * `import`
+             *
+             * example:
+             * journey
+             */
+            source: string;
+            /**
+             * A reference within the source, e.g. the submission or the import job
+             */
+            source_id?: string;
+            /**
+             * Who made the write, from the entity event
+             */
+            actor?: {
+                /**
+                 * example:
+                 * user
+                 */
+                type?: string;
+                id?: string;
+            };
+            /**
+             * The entity activity of the write; missing for imports that ran without automations
+             */
+            activity_id?: string;
+            /**
+             * When the answer changed
+             */
+            changed_at: string; // date-time
+            /**
+             * When consent-api recorded the entry
+             */
+            recorded_at: string; // date-time
+        }
+        export interface ConsentChangeListResponse {
+            changes: /* One recorded change of a definition consent on a contact */ ConsentChange[];
+            /**
+             * Pass as `cursor` to get the next page; missing on the last page
+             */
+            next_cursor?: string;
+        }
+        /**
+         * A consent's status. A contact without a value counts as `unknown`.
+         */
+        export type ConsentChangeStatus = "active" | "pending" | "declined" | "unknown";
+        /**
          * The channel a consent covers. The list is fixed by epilot.
          * example:
          * email
@@ -54,7 +131,9 @@ export declare namespace Components {
             ConsentChannel;
             legal_text?: /**
              * The consent text customers agree to, as rich text (HTML). May contain environment variables such as
-             * `{{env.company_name}}`, which are filled in when the text is shown.
+             * `{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (`<iframe>`,
+             * `<svg>`, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, ...) that are not http(s),
+             * mailto, tel, relative or an environment variable (`{{env.agb.url}}`) answer 400.
              *
              * example:
              * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
@@ -95,9 +174,57 @@ export declare namespace Components {
              * draft
              */
             ConsentDefinitionStatus;
+            /**
+             * Whether the contact attribute that holds this definition's consents is set up (see
+             * `ConsentDefinitionAttributeStatus`). Read from the contact schema on every request; left out when
+             * the contact schema could not be read.
+             *
+             * example:
+             * ready
+             */
+            attribute_status?: "none" | "setting_up" | "ready" | "conflict";
             created_at?: string; // date-time
+            /**
+             * When anything about the definition last changed, its status included
+             */
             updated_at?: string; // date-time
+            /**
+             * When the definition was first published. `null` for drafts. Archiving and unarchiving do not change it.
+             * Definitions published before this field existed have none.
+             *
+             */
+            published_at?: string | null; // date-time
+            /**
+             * When the legal text was last changed, on creation or by an update that changed it. `null` when it was
+             * never set, and for definitions whose text was last changed before this field existed.
+             *
+             */
+            legal_text_updated_at?: string | null; // date-time
+            /**
+             * Id of the user who last changed the legal text (see `legal_text_updated_at`). `null` when the change came
+             * from a service token without a user.
+             *
+             * example:
+             * 10010729
+             */
+            legal_text_updated_by?: string | null;
         }
+        /**
+         * Whether the definition's contact attribute is there to hold its consents. consent-api creates it when
+         * the definition is first published and keeps its label in line with the name; it is never deleted.
+         *
+         * - `none`: a draft, which has no contact attribute yet
+         * - `setting_up`: published or archived, and the attribute is not on the contact schema yet. It is
+         *   set up in the background within seconds of publishing; a failed attempt is retried for a few
+         *   minutes, and any later change of the definition tries again.
+         * - `ready`: the attribute exists and belongs to this definition
+         * - `conflict`: the attribute name is taken on the contact schema by an attribute of another type, or by
+         *   another consent definition. Nothing is changed; the attribute needs to be renamed or removed first.
+         *
+         * example:
+         * ready
+         */
+        export type ConsentDefinitionAttributeStatus = "none" | "setting_up" | "ready" | "conflict";
         /**
          * Error returned by the consent definition operations
          */
@@ -147,12 +274,17 @@ export declare namespace Components {
             ConsentDefinitionName;
             legal_text?: /**
              * The consent text customers agree to, as rich text (HTML). May contain environment variables such as
-             * `{{env.company_name}}`, which are filled in when the text is shown.
+             * `{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (`<iframe>`,
+             * `<svg>`, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, ...) that are not http(s),
+             * mailto, tel, relative or an environment variable (`{{env.agb.url}}`) answer 400.
              *
              * example:
              * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
              */
             ConsentDefinitionLegalText;
+            /**
+             * Only email definitions can turn it on; `true` for another channel answers 400
+             */
             double_opt_in?: boolean;
             confirmation_email_template_id?: /**
              * Id of an email template
@@ -175,7 +307,9 @@ export declare namespace Components {
         export type ConsentDefinitionEmailTemplateId = string | null;
         /**
          * The consent text customers agree to, as rich text (HTML). May contain environment variables such as
-         * `{{env.company_name}}`, which are filled in when the text is shown.
+         * `{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (`<iframe>`,
+         * `<svg>`, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, ...) that are not http(s),
+         * mailto, tel, relative or an environment variable (`{{env.agb.url}}`) answer 400.
          *
          * example:
          * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
@@ -297,12 +431,17 @@ export declare namespace Components {
             ConsentDefinitionName;
             legal_text?: /**
              * The consent text customers agree to, as rich text (HTML). May contain environment variables such as
-             * `{{env.company_name}}`, which are filled in when the text is shown.
+             * `{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (`<iframe>`,
+             * `<svg>`, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, ...) that are not http(s),
+             * mailto, tel, relative or an environment variable (`{{env.agb.url}}`) answer 400.
              *
              * example:
              * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
              */
             ConsentDefinitionLegalText;
+            /**
+             * Only email definitions can turn it on; `true` answers 400 for another channel unless the definition already has it on
+             */
             double_opt_in?: boolean;
             confirmation_email_template_id?: /**
              * Id of an email template
@@ -353,6 +492,22 @@ export declare namespace Components {
              * Ignored
              */
             updated_at?: string;
+            /**
+             * Ignored
+             */
+            attribute_status?: string;
+            /**
+             * Ignored
+             */
+            published_at?: string | null;
+            /**
+             * Ignored
+             */
+            legal_text_updated_at?: string | null;
+            /**
+             * Ignored
+             */
+            legal_text_updated_by?: string | null;
         }
         /**
          * A recorded consent event representing a change in customer consent status.
@@ -845,6 +1000,25 @@ export declare namespace Paths {
             export type $500 = /* Standard error response returned when a request fails */ Components.Schemas.ErrorResponse;
         }
     }
+    namespace ListContactConsentChanges {
+        namespace Parameters {
+            export type Cursor = string;
+            export type DefinitionId = string;
+            export type Limit = number;
+        }
+        export interface QueryParameters {
+            definition_id?: Parameters.DefinitionId;
+            limit?: Parameters.Limit;
+            cursor?: Parameters.Cursor;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.ConsentChangeListResponse;
+            export type $400 = Components.Responses.BadRequest;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $404 = Components.Responses.NotFound;
+            export type $502 = /* Error returned by the consent definition operations */ Components.Schemas.HttpError;
+        }
+    }
     namespace PublishConsentDefinition {
         namespace Responses {
             export type $200 = /* A consent the organization collects, for one topic on one channel */ Components.Schemas.ConsentDefinition;
@@ -888,6 +1062,14 @@ export declare namespace Paths {
             export type $403 = Components.Responses.Forbidden;
             export type $404 = Components.Responses.NotFound;
             export type $409 = /* Error returned by the consent definition operations */ Components.Schemas.HttpError;
+        }
+    }
+    namespace V1ConsentContacts$ContactIdChanges {
+        namespace Parameters {
+            export type ContactId = string; // uuid
+        }
+        export interface PathParameters {
+            contact_id: Parameters.ContactId /* uuid */;
         }
     }
     namespace V1ConsentDefinitions$DefinitionId {
@@ -1027,6 +1209,7 @@ export interface OperationMethods {
    * A blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.
    * 
    * A published definition's changes take effect at once: the next journey that loads shows the new text.
+   * A new name also becomes the label of its contact attribute, within seconds.
    * It must stay publishable, with the same checks as publishing: a change that leaves it without a legal
    * text, or with double opt-in and a confirmation or reminder email template that does not exist, is
    * rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can
@@ -1078,6 +1261,13 @@ export interface OperationMethods {
    * double opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect
    * at once. Publishing a definition that is already published changes nothing and answers `200`.
    * 
+   * Publishing also sets up the contact attribute that holds the definition's consents (`attribute`,
+   * labelled with the name and channel). This happens in the background within seconds, so the response
+   * usually says `attribute_status: setting_up`; read the definition again until it is `ready`. An
+   * existing consent attribute of that name that belongs to no definition is adopted. A name taken by an
+   * attribute of another type, or by another consent definition, is rejected with `409` before anything
+   * changes.
+   * 
    * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
    * 
    */
@@ -1112,8 +1302,9 @@ export interface OperationMethods {
    * 
    * It must still be publishable, with the same checks as publishing, since its email templates may have
    * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.
+   * Its attribute name must also still be its own, as when publishing; otherwise `409`.
    * Unarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived
-   * (`409`).
+   * (`409`). Like publishing, it sets up the contact attribute in the background if it is missing.
    * 
    * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
    * 
@@ -1123,6 +1314,26 @@ export interface OperationMethods {
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UnarchiveConsentDefinition.Responses.$200>
+  /**
+   * listContactConsentChanges - listContactConsentChanges
+   * 
+   * Lists the recorded changes of a contact's consents, newest first: the contact-keyed ledger of consent
+   * definitions. consent-api records an entry whenever the answer of a definition consent on the contact
+   * changes, whatever made the change (a journey, the Entity API, a CSV import, a 360 user, consent-api
+   * itself). Repeating a stored answer records nothing. Entries are append-only.
+   * 
+   * Consents of today's model (the four built-in attributes of an organization that has not switched) are
+   * not recorded here; their history stays in `GET /v1/consent/{identifier}`.
+   * 
+   * The caller must be allowed to read the contact; otherwise, and for an unknown contact, the answer is
+   * `404`. Not available until the consent definitions release.
+   * 
+   */
+  'listContactConsentChanges'(
+    parameters?: Parameters<Paths.ListContactConsentChanges.QueryParameters & Paths.V1ConsentContacts$ContactIdChanges.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListContactConsentChanges.Responses.$200>
   /**
    * handleOptInWithToken - handleOptInWithToken
    * 
@@ -1295,6 +1506,7 @@ export interface PathsDictionary {
      * A blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.
      * 
      * A published definition's changes take effect at once: the next journey that loads shows the new text.
+     * A new name also becomes the label of its contact attribute, within seconds.
      * It must stay publishable, with the same checks as publishing: a change that leaves it without a legal
      * text, or with double opt-in and a confirmation or reminder email template that does not exist, is
      * rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can
@@ -1348,6 +1560,13 @@ export interface PathsDictionary {
      * double opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect
      * at once. Publishing a definition that is already published changes nothing and answers `200`.
      * 
+     * Publishing also sets up the contact attribute that holds the definition's consents (`attribute`,
+     * labelled with the name and channel). This happens in the background within seconds, so the response
+     * usually says `attribute_status: setting_up`; read the definition again until it is `ready`. An
+     * existing consent attribute of that name that belongs to no definition is adopted. A name taken by an
+     * attribute of another type, or by another consent definition, is rejected with `409` before anything
+     * changes.
+     * 
      * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
      * 
      */
@@ -1386,8 +1605,9 @@ export interface PathsDictionary {
      * 
      * It must still be publishable, with the same checks as publishing, since its email templates may have
      * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.
+     * Its attribute name must also still be its own, as when publishing; otherwise `409`.
      * Unarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived
-     * (`409`).
+     * (`409`). Like publishing, it sets up the contact attribute in the background if it is missing.
      * 
      * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
      * 
@@ -1397,6 +1617,28 @@ export interface PathsDictionary {
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.UnarchiveConsentDefinition.Responses.$200>
+  }
+  ['/v1/consent/contacts/{contact_id}/changes']: {
+    /**
+     * listContactConsentChanges - listContactConsentChanges
+     * 
+     * Lists the recorded changes of a contact's consents, newest first: the contact-keyed ledger of consent
+     * definitions. consent-api records an entry whenever the answer of a definition consent on the contact
+     * changes, whatever made the change (a journey, the Entity API, a CSV import, a 360 user, consent-api
+     * itself). Repeating a stored answer records nothing. Entries are append-only.
+     * 
+     * Consents of today's model (the four built-in attributes of an organization that has not switched) are
+     * not recorded here; their history stays in `GET /v1/consent/{identifier}`.
+     * 
+     * The caller must be allowed to read the contact; otherwise, and for an unknown contact, the answer is
+     * `404`. Not available until the consent definitions release.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.ListContactConsentChanges.QueryParameters & Paths.V1ConsentContacts$ContactIdChanges.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListContactConsentChanges.Responses.$200>
   }
   ['/v1/opt-in/{token}']: {
     /**
@@ -1468,8 +1710,12 @@ export interface PathsDictionary {
 export type Client = OpenAPIClient<OperationMethods, PathsDictionary>
 
 
+export type ConsentChange = Components.Schemas.ConsentChange;
+export type ConsentChangeListResponse = Components.Schemas.ConsentChangeListResponse;
+export type ConsentChangeStatus = Components.Schemas.ConsentChangeStatus;
 export type ConsentChannel = Components.Schemas.ConsentChannel;
 export type ConsentDefinition = Components.Schemas.ConsentDefinition;
+export type ConsentDefinitionAttributeStatus = Components.Schemas.ConsentDefinitionAttributeStatus;
 export type ConsentDefinitionConflictError = Components.Schemas.ConsentDefinitionConflictError;
 export type ConsentDefinitionCreateRequest = Components.Schemas.ConsentDefinitionCreateRequest;
 export type ConsentDefinitionEmailTemplateId = Components.Schemas.ConsentDefinitionEmailTemplateId;

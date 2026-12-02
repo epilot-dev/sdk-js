@@ -494,6 +494,25 @@
         "responses": {}
       }
     },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/resources:setEnabled": {
+      "post": {
+        "operationId": "setBlueprintResourcesEnabled",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
     "/v2/blueprint-manifest/blueprints/{blueprint_id}/resources/bulk": {
       "post": {
         "operationId": "bulkAddBlueprintResources",

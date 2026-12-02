@@ -50,6 +50,7 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`suggestBlueprintResources`](#suggestblueprintresources)
 - [`addBlueprintResource`](#addblueprintresource)
 - [`syncDependencies`](#syncdependencies)
+- [`setBlueprintResourcesEnabled`](#setblueprintresourcesenabled)
 - [`bulkAddBlueprintResources`](#bulkaddblueprintresources)
 - [`bulkUpdateBlueprintResources`](#bulkupdateblueprintresources)
 - [`bulkDeleteBlueprintResources`](#bulkdeleteblueprintresources)
@@ -226,6 +227,8 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`SuggestBlueprintResourcesRequest`](#suggestblueprintresourcesrequest)
 - [`SuggestBlueprintResourcesResponse`](#suggestblueprintresourcesresponse)
 - [`SkippedBlueprintResource`](#skippedblueprintresource)
+- [`BlueprintResourceEnabledChange`](#blueprintresourceenabledchange)
+- [`ExcludedSourceResource`](#excludedsourceresource)
 - [`BlueprintResource`](#blueprintresource)
 - [`BlueprintPreview`](#blueprintpreview)
 - [`CustomBlueprint`](#customblueprint)
@@ -397,6 +400,7 @@ const { data } = await client.listBlueprints({
       "is_verified": true,
       "latest_verification": {},
       "ignored_resource_addresses": ["string"],
+      "excluded_source_resources": [],
       "installation_status": "IN_PROGRESS",
       "active_restore_job_id": "string",
       "active_restore_started_at": "1970-01-01T00:00:00.000Z",
@@ -502,6 +506,13 @@ const { data } = await client.createBlueprint(
       }
     },
     ignored_resource_addresses: ['string'],
+    excluded_source_resources: [
+      {
+        id: 'c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341',
+        type: 'designbuilder',
+        name: 'string'
+      }
+    ],
     installation_status: 'IN_PROGRESS',
     active_restore_job_id: 'string',
     active_restore_started_at: '1970-01-01T00:00:00.000Z',
@@ -627,6 +638,13 @@ const { data } = await client.createBlueprint(
     }
   },
   "ignored_resource_addresses": ["string"],
+  "excluded_source_resources": [
+    {
+      "id": "c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341",
+      "type": "designbuilder",
+      "name": "string"
+    }
+  ],
   "installation_status": "IN_PROGRESS",
   "active_restore_job_id": "string",
   "active_restore_started_at": "1970-01-01T00:00:00.000Z",
@@ -974,6 +992,13 @@ const { data } = await client.getBlueprint({
     }
   },
   "ignored_resource_addresses": ["string"],
+  "excluded_source_resources": [
+    {
+      "id": "c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341",
+      "type": "designbuilder",
+      "name": "string"
+    }
+  ],
   "installation_status": "IN_PROGRESS",
   "active_restore_job_id": "string",
   "active_restore_started_at": "1970-01-01T00:00:00.000Z",
@@ -1111,6 +1136,13 @@ const { data } = await client.updateBlueprint(
       }
     },
     ignored_resource_addresses: ['string'],
+    excluded_source_resources: [
+      {
+        id: 'c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341',
+        type: 'designbuilder',
+        name: 'string'
+      }
+    ],
     installation_status: 'IN_PROGRESS',
     active_restore_job_id: 'string',
     active_restore_started_at: '1970-01-01T00:00:00.000Z',
@@ -1236,6 +1268,13 @@ const { data } = await client.updateBlueprint(
     }
   },
   "ignored_resource_addresses": ["string"],
+  "excluded_source_resources": [
+    {
+      "id": "c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341",
+      "type": "designbuilder",
+      "name": "string"
+    }
+  ],
   "installation_status": "IN_PROGRESS",
   "active_restore_job_id": "string",
   "active_restore_started_at": "1970-01-01T00:00:00.000Z",
@@ -1376,6 +1415,13 @@ const { data } = await client.deleteBlueprint({
     }
   },
   "ignored_resource_addresses": ["string"],
+  "excluded_source_resources": [
+    {
+      "id": "c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341",
+      "type": "designbuilder",
+      "name": "string"
+    }
+  ],
   "installation_status": "IN_PROGRESS",
   "active_restore_job_id": "string",
   "active_restore_started_at": "1970-01-01T00:00:00.000Z",
@@ -2299,6 +2345,51 @@ const { data } = await client.syncDependencies({
   trigger: 'example',
 })
 ```
+
+---
+
+### `setBlueprintResourcesEnabled`
+
+Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled
+
+`POST /v2/blueprint-manifest/blueprints/{blueprint_id}/resources:setEnabled`
+
+```ts
+const { data } = await client.setBlueprintResourcesEnabled(
+  {
+    blueprint_id: 'example',
+  },
+  {
+    items: [
+      {
+        id: 'c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341',
+        type: 'string',
+        name: 'string',
+        action: 'disable',
+        reason: 'string'
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "disabled": ["c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341"],
+  "enabled": ["c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341"],
+  "skipped": [
+    {
+      "id": "c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341",
+      "reason": "not_in_blueprint"
+    }
+  ]
+}
+```
+
+</details>
 
 ---
 
@@ -9455,17 +9546,17 @@ type CommonBlueprintFields = {
     }
   }
   ignored_resource_addresses?: string[]
+  excluded_source_resources?: Array<{
+    id: string
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    name?: string
+  }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
   active_restore_started_at?: string // date-time
   created_at?: string // date-time
   updated_at?: string // date-time
   created_by?: {
-    name?: unknown
-    org_id: string
-    user_id?: string
-    token_id?: string
-  }
   // ...
 }
 ```
@@ -9523,6 +9614,28 @@ type SkippedBlueprintResource = {
   id: string
   type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   reason: "not_found" | "source_validation_failed" | "enrichment_failed"
+}
+```
+
+### `BlueprintResourceEnabledChange`
+
+```ts
+type BlueprintResourceEnabledChange = {
+  id: string
+  type: string
+  name: string
+  action: "disable" | "enable"
+  reason?: string
+}
+```
+
+### `ExcludedSourceResource`
+
+```ts
+type ExcludedSourceResource = {
+  id: string
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  name?: string
 }
 ```
 
@@ -9704,17 +9817,17 @@ type CustomBlueprint = {
     }
   }
   ignored_resource_addresses?: string[]
+  excluded_source_resources?: Array<{
+    id: string
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    name?: string
+  }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
   active_restore_started_at?: string // date-time
   created_at?: string // date-time
   updated_at?: string // date-time
   created_by?: {
-    name?: unknown
-    org_id: string
-    user_id?: string
-    token_id?: string
-  }
   // ...
 }
 ```
@@ -9811,17 +9924,17 @@ type FileBlueprint = {
     }
   }
   ignored_resource_addresses?: string[]
+  excluded_source_resources?: Array<{
+    id: string
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    name?: string
+  }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
   active_restore_started_at?: string // date-time
   created_at?: string // date-time
   updated_at?: string // date-time
   created_by?: {
-    name?: unknown
-    org_id: string
-    user_id?: string
-    token_id?: string
-  }
   // ...
 }
 ```
@@ -9918,17 +10031,17 @@ type MarketplaceBlueprint = {
     }
   }
   ignored_resource_addresses?: string[]
+  excluded_source_resources?: Array<{
+    id: string
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    name?: string
+  }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
   active_restore_started_at?: string // date-time
   created_at?: string // date-time
   updated_at?: string // date-time
   created_by?: {
-    name?: unknown
-    org_id: string
-    user_id?: string
-    token_id?: string
-  }
   // ...
 }
 ```
@@ -10054,17 +10167,17 @@ type DeployedBlueprint = {
     }
   }
   ignored_resource_addresses?: string[]
+  excluded_source_resources?: Array<{
+    id: string
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    name?: string
+  }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
   active_restore_started_at?: string // date-time
   created_at?: string // date-time
   updated_at?: string // date-time
   created_by?: {
-    name?: unknown
-    org_id: string
-    user_id?: string
-    token_id?: string
-  }
   // ...
 }
 ```
@@ -10161,17 +10274,17 @@ type AppBlueprint = {
     }
   }
   ignored_resource_addresses?: string[]
+  excluded_source_resources?: Array<{
+    id: string
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    name?: string
+  }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
   active_restore_started_at?: string // date-time
   created_at?: string // date-time
   updated_at?: string // date-time
   created_by?: {
-    name?: unknown
-    org_id: string
-    user_id?: string
-    token_id?: string
-  }
   // ...
 }
 ```
@@ -10268,17 +10381,17 @@ type Blueprint = {
     }
   }
   ignored_resource_addresses?: string[]
+  excluded_source_resources?: Array<{
+    id: string
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    name?: string
+  }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
   active_restore_started_at?: string // date-time
   created_at?: string // date-time
   updated_at?: string // date-time
   created_by?: {
-    name?: unknown
-    org_id: string
-    user_id?: string
-    token_id?: string
-  }
   // ...
 }
 ```

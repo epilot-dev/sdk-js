@@ -40,6 +40,7 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`publishConsentDefinition`](#publishconsentdefinition)
 - [`archiveConsentDefinition`](#archiveconsentdefinition)
 - [`unarchiveConsentDefinition`](#unarchiveconsentdefinition)
+- [`listContactConsentChanges`](#listcontactconsentchanges)
 
 **Schemas**
 - [`ConsentIdentifier`](#consentidentifier)
@@ -52,6 +53,7 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`OrganizationId`](#organizationid)
 - [`ConsentChannel`](#consentchannel)
 - [`ConsentDefinitionStatus`](#consentdefinitionstatus)
+- [`ConsentDefinitionAttributeStatus`](#consentdefinitionattributestatus)
 - [`ConsentDefinitionTopic`](#consentdefinitiontopic)
 - [`ConsentDefinitionName`](#consentdefinitionname)
 - [`ConsentDefinitionLegalText`](#consentdefinitionlegaltext)
@@ -60,6 +62,9 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`ConsentDefinitionCreateRequest`](#consentdefinitioncreaterequest)
 - [`ConsentDefinitionUpdateRequest`](#consentdefinitionupdaterequest)
 - [`ConsentDefinitionListResponse`](#consentdefinitionlistresponse)
+- [`ConsentChangeStatus`](#consentchangestatus)
+- [`ConsentChange`](#consentchange)
+- [`ConsentChangeListResponse`](#consentchangelistresponse)
 - [`HttpError`](#httperror)
 - [`ConsentDefinitionConflictError`](#consentdefinitionconflicterror)
 - [`ConsentDefinitionNotPublishableError`](#consentdefinitionnotpublishableerror)
@@ -206,8 +211,12 @@ const { data } = await client.createConsentDefinition(
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
+  "attribute_status": "ready",
   "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z"
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_by": "10010729"
 }
 ```
 
@@ -248,8 +257,12 @@ const { data } = await client.listConsentDefinitions({
       "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
       "attribute": "consent_pv_newsletter_email",
       "status": "draft",
+      "attribute_status": "ready",
       "created_at": "1970-01-01T00:00:00.000Z",
-      "updated_at": "1970-01-01T00:00:00.000Z"
+      "updated_at": "1970-01-01T00:00:00.000Z",
+      "published_at": "1970-01-01T00:00:00.000Z",
+      "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+      "legal_text_updated_by": "10010729"
     }
   ],
   "hits": 2
@@ -287,8 +300,12 @@ const { data } = await client.getConsentDefinition({
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
+  "attribute_status": "ready",
   "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z"
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_by": "10010729"
 }
 ```
 
@@ -320,7 +337,11 @@ const { data } = await client.updateConsentDefinition(
     status: 'draft',
     id: 'string',
     created_at: 'string',
-    updated_at: 'string'
+    updated_at: 'string',
+    attribute_status: 'string',
+    published_at: 'string',
+    legal_text_updated_at: 'string',
+    legal_text_updated_by: 'string'
   },
 )
 ```
@@ -340,8 +361,12 @@ const { data } = await client.updateConsentDefinition(
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
+  "attribute_status": "ready",
   "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z"
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_by": "10010729"
 }
 ```
 
@@ -377,8 +402,12 @@ const { data } = await client.deleteConsentDefinition({
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
+  "attribute_status": "ready",
   "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z"
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_by": "10010729"
 }
 ```
 
@@ -414,8 +443,12 @@ const { data } = await client.publishConsentDefinition({
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
+  "attribute_status": "ready",
   "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z"
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_by": "10010729"
 }
 ```
 
@@ -451,8 +484,12 @@ const { data } = await client.archiveConsentDefinition({
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
+  "attribute_status": "ready",
   "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z"
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_by": "10010729"
 }
 ```
 
@@ -487,8 +524,63 @@ const { data } = await client.unarchiveConsentDefinition({
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
+  "attribute_status": "ready",
   "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z"
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
+  "legal_text_updated_by": "10010729"
+}
+```
+
+</details>
+
+---
+
+### `listContactConsentChanges`
+
+Lists the recorded changes of a contact's consents, newest first: the contact-keyed ledger of consent
+definitions. consent-api records an entry whenever the answer of a definition consent on the conta
+
+`GET /v1/consent/contacts/{contact_id}/changes`
+
+```ts
+const { data } = await client.listContactConsentChanges({
+  contact_id: 'example',
+  definition_id: 'example',
+  limit: 1,
+  cursor: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "changes": [
+    {
+      "id": "string",
+      "org_id": "string",
+      "contact_id": "string",
+      "definition_id": "string",
+      "attribute": "consent_pv_newsletter_email",
+      "old_status": "active",
+      "new_status": "active",
+      "identifier": "string",
+      "old_identifier": "string",
+      "source": "journey",
+      "source_id": "string",
+      "actor": {
+        "type": "user",
+        "id": "string"
+      },
+      "activity_id": "string",
+      "changed_at": "1970-01-01T00:00:00.000Z",
+      "recorded_at": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "next_cursor": "string"
 }
 ```
 
@@ -680,6 +772,18 @@ type ConsentChannel = "email" | "sms" | "phone" | "print"
 type ConsentDefinitionStatus = "draft" | "published" | "archived"
 ```
 
+### `ConsentDefinitionAttributeStatus`
+
+Whether the definition's contact attribute is there to hold its consents. consent-api creates it when
+the definition is first published and keeps its label in line with the name; it is never deleted.
+
+- `none`: a draft, which has no contact attribute yet
+- `setting_up`: published or archived, and th
+
+```ts
+type ConsentDefinitionAttributeStatus = "none" | "setting_up" | "ready" | "conflict"
+```
+
 ### `ConsentDefinitionTopic`
 
 What the customer agrees to, for example "PV newsletter". Definitions of the same topic are shown
@@ -702,8 +806,8 @@ type ConsentDefinitionName = string
 ### `ConsentDefinitionLegalText`
 
 The consent text customers agree to, as rich text (HTML). May contain environment variables such as
-`{{env.company_name}}`, which are filled in when the text is shown.
-
+`{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (``<iframe>``,
+``<svg>``, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, .
 
 ```ts
 type ConsentDefinitionLegalText = string
@@ -733,8 +837,12 @@ type ConsentDefinition = {
   reminder_email_template_id?: string
   attribute: string
   status: "draft" | "published" | "archived"
+  attribute_status?: "none" | "setting_up" | "ready" | "conflict"
   created_at?: string // date-time
   updated_at?: string // date-time
+  published_at?: string // date-time
+  legal_text_updated_at?: string // date-time
+  legal_text_updated_by?: string
 }
 ```
 
@@ -768,6 +876,10 @@ type ConsentDefinitionUpdateRequest = {
   id?: string
   created_at?: string
   updated_at?: string
+  attribute_status?: string
+  published_at?: string
+  legal_text_updated_at?: string
+  legal_text_updated_by?: string
 }
 ```
 
@@ -786,10 +898,77 @@ type ConsentDefinitionListResponse = {
     reminder_email_template_id?: string
     attribute: string
     status: "draft" | "published" | "archived"
+    attribute_status?: "none" | "setting_up" | "ready" | "conflict"
     created_at?: string // date-time
     updated_at?: string // date-time
+    published_at?: string // date-time
+    legal_text_updated_at?: string // date-time
+    legal_text_updated_by?: string
   }>
   hits: number
+}
+```
+
+### `ConsentChangeStatus`
+
+A consent's status. A contact without a value counts as `unknown`.
+
+```ts
+type ConsentChangeStatus = "active" | "pending" | "declined" | "unknown"
+```
+
+### `ConsentChange`
+
+One recorded change of a definition consent on a contact
+
+```ts
+type ConsentChange = {
+  id: string
+  org_id: string
+  contact_id: string
+  definition_id: string
+  attribute: string
+  old_status: "active" | "pending" | "declined" | "unknown"
+  new_status: "active" | "pending" | "declined" | "unknown"
+  identifier?: string
+  old_identifier?: string
+  source: string
+  source_id?: string
+  actor?: {
+    type?: string
+    id?: string
+  }
+  activity_id?: string
+  changed_at: string // date-time
+  recorded_at: string // date-time
+}
+```
+
+### `ConsentChangeListResponse`
+
+```ts
+type ConsentChangeListResponse = {
+  changes: Array<{
+    id: string
+    org_id: string
+    contact_id: string
+    definition_id: string
+    attribute: string
+    old_status: "active" | "pending" | "declined" | "unknown"
+    new_status: "active" | "pending" | "declined" | "unknown"
+    identifier?: string
+    old_identifier?: string
+    source: string
+    source_id?: string
+    actor?: {
+      type?: { ... }
+      id?: { ... }
+    }
+    activity_id?: string
+    changed_at: string // date-time
+    recorded_at: string // date-time
+  }>
+  next_cursor?: string
 }
 ```
 

@@ -1951,6 +1951,9 @@
     "/v2/blueprint-manifest/blueprints:suggest-resources": {
       "post": {
         "operationId": "suggestBlueprintResources",
+        "x-epilot-agent": {
+          "effect": "read"
+        },
         "x-epilot-permissions": [
           {
             "access": "org"
@@ -2126,6 +2129,119 @@
                   "properties": {
                     "job_id": {
                       "$ref": "#/components/schemas/BlueprintJobID"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint not found in the caller's organization"
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/resources:setEnabled": {
+      "post": {
+        "operationId": "setBlueprintResourcesEnabled",
+        "x-epilot-permissions": [
+          {
+            "access": "org"
+          }
+        ],
+        "x-epilot-agent": {
+          "effect": "write",
+          "card": "blueprint.resource_changes",
+          "editable": [
+            "body"
+          ]
+        },
+        "summary": "setBlueprintResourcesEnabled",
+        "description": "Turn resources of a Blueprint off (left out of the package) or back on, by resource id. `disable` excludes a resource from the Blueprint; root resources can't be disabled. `enable` includes a disabled resource again, together with its hidden disabled dependencies. Resources stay in the Blueprint either way. Group the changes into calls the user can review at once (e.g. one call per use case or kind of finding). `type`, `name` and `reason` are only shown to the user on the approval card, who may untick items before the call runs. Ids not in the Blueprint, roots and resources already in the requested state are skipped and reported in `skipped`.",
+        "tags": [
+          "Blueprints"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id",
+            "schema": {
+              "$ref": "#/components/schemas/BlueprintID"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "items"
+                ],
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "At most 1000 items; enforced by the service boundary.",
+                    "items": {
+                      "$ref": "#/components/schemas/BlueprintResourceEnabledChange"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Resources disabled / enabled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "disabled",
+                    "enabled",
+                    "skipped"
+                  ],
+                  "properties": {
+                    "disabled": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/BlueprintResourceID"
+                      }
+                    },
+                    "enabled": {
+                      "type": "array",
+                      "description": "Re-enabled resources, including hidden dependencies re-enabled with their parent",
+                      "items": {
+                        "$ref": "#/components/schemas/BlueprintResourceID"
+                      }
+                    },
+                    "skipped": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "id",
+                          "reason"
+                        ],
+                        "properties": {
+                          "id": {
+                            "$ref": "#/components/schemas/BlueprintResourceID"
+                          },
+                          "reason": {
+                            "type": "string",
+                            "enum": [
+                              "not_in_blueprint",
+                              "root",
+                              "unchanged"
+                            ]
+                          }
+                        }
+                      }
                     }
                   }
                 }
@@ -12411,6 +12527,13 @@
               "type": "string"
             }
           },
+          "excluded_source_resources": {
+            "type": "array",
+            "description": "Resources the source blueprint had disabled when it was last synced into this one. They are not\nlisted in `resources`, but a dependency refresh in this org keeps any matching resource it\nrediscovers disabled, so they are not shipped onward by the next sync.\n",
+            "items": {
+              "$ref": "#/components/schemas/ExcludedSourceResource"
+            }
+          },
           "installation_status": {
             "type": "string",
             "enum": [
@@ -12576,6 +12699,57 @@
               "source_validation_failed",
               "enrichment_failed"
             ]
+          }
+        }
+      },
+      "BlueprintResourceEnabledChange": {
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "name",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/BlueprintResourceID"
+          },
+          "type": {
+            "type": "string",
+            "description": "Resource type, shown on the approval card"
+          },
+          "name": {
+            "type": "string",
+            "description": "Resource name, shown on the approval card"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "disable",
+              "enable"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why this change is proposed, shown on the approval card"
+          }
+        }
+      },
+      "ExcludedSourceResource": {
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/BlueprintResourceID"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ResourceNodeType"
+          },
+          "name": {
+            "type": "string"
           }
         }
       },

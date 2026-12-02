@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "File API",
-    "version": "1.14.0",
+    "version": "1.15.0",
     "description": "The File API enables you to upload, store, manage, and share files within the epilot platform.\n\n## Key Features\n- **Upload files** to temporary storage and save them permanently as File entities\n- **Generate previews** (thumbnails) for images and documents\n- **Create public links** to share private files externally\n- **Organize files** into collections for better management\n- **Version control** with automatic file versioning on updates\n\n## File Upload Workflow\n1. Call `uploadFileV2` to get a pre-signed S3 URL\n2. Upload your file directly to S3 using the pre-signed URL (PUT request)\n3. Call `saveFileV2` with the S3 reference to create a permanent File entity\n\n## Changelog\n<a href=\"changelog\">View API Changelog</a>\n"
   },
   "tags": [
@@ -3308,6 +3308,230 @@
             "$ref": "#/components/responses/InternalServerError"
           }
         }
+      },
+      "post": {
+        "operationId": "createGlobalFileCollection",
+        "x-epilot-permissions": [
+          {
+            "action": "label_builder:create"
+          }
+        ],
+        "summary": "createGlobalFileCollection",
+        "description": "Create an organization-wide file collection shell for a schema.\n\nThis endpoint creates only the collection classification; it does not copy, move, or delete files.\nRepeating an identical request for the same `collection_slug` returns the existing collection with 200.\nA request that reuses the slug with different values returns 409.\n",
+        "tags": [
+          "File Collections"
+        ],
+        "parameters": [
+          {
+            "name": "schemaSlug",
+            "in": "path",
+            "required": true,
+            "description": "The entity schema slug (e.g., order, opportunity, contact)",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            },
+            "example": "order"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlobalFileCollectionCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "An identical collection already existed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalFileCollection"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Global collection created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalFileCollection"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "409": {
+            "$ref": "#/components/responses/ConflictError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/v1/collections/{schemaSlug}/{collectionId}": {
+      "parameters": [
+        {
+          "name": "schemaSlug",
+          "in": "path",
+          "required": true,
+          "description": "The entity schema slug (e.g., order, opportunity, contact)",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-zA-Z0-9_-]+$"
+          },
+          "example": "order"
+        },
+        {
+          "name": "collectionId",
+          "in": "path",
+          "required": true,
+          "description": "The taxonomy classification UUID of the global collection",
+          "schema": {
+            "$ref": "#/components/schemas/FileCollectionId"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getGlobalFileCollection",
+        "x-epilot-permissions": [
+          {
+            "access": "org"
+          }
+        ],
+        "summary": "getGlobalFileCollection",
+        "description": "Get one global file collection within the requested schema namespace.",
+        "tags": [
+          "File Collections"
+        ],
+        "responses": {
+          "200": {
+            "description": "Global collection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalFileCollection"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateGlobalFileCollection",
+        "x-epilot-permissions": [
+          {
+            "action": "label_builder:edit"
+          }
+        ],
+        "summary": "updateGlobalFileCollection",
+        "description": "Update a global file collection using merge semantics.\n\nOmitted fields are preserved. Passing `enabled_purposes: []` explicitly clears purpose restrictions.\nThe collection slug and schema namespace cannot be changed.\n",
+        "tags": [
+          "File Collections"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GlobalFileCollectionUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Global collection updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalFileCollection"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequestError"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteGlobalFileCollection",
+        "x-epilot-permissions": [
+          {
+            "action": "label_builder:delete"
+          }
+        ],
+        "summary": "deleteGlobalFileCollection",
+        "description": "Delete a global file collection. Files and file relationships are not deleted.\n\nDeletion runs as an asynchronous Entity API taxonomy bulk job, which also removes the collection tag\nfrom every file in it. Returns 202 with the job, or 204 when the collection is already absent.\nTrack the job with Entity API `GET /v1/entity/taxonomies/bulk-jobs/{job_id}`.\n",
+        "tags": [
+          "File Collections"
+        ],
+        "responses": {
+          "202": {
+            "description": "Deletion job started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GlobalFileCollectionDeleteJob"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Global collection already absent"
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedError"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenError"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
       }
     }
   },
@@ -4947,7 +5171,7 @@
       },
       "CreateZipJobPayload": {
         "type": "object",
-        "description": "Request payload to create a ZIP job for bulk file download.\nProvide either an explicit list of `file_entity_ids` (up to 1000) or an\n`entity_query` that resolves to file entities (up to 20000).\n",
+        "description": "Request payload to create a ZIP job for bulk file download.\nProvide either an explicit list of `file_entity_ids` (up to 1000) or an\n`entity_query` that resolves to file entities (up to 100000).\n",
         "properties": {
           "file_entity_ids": {
             "type": "array",
@@ -5276,6 +5500,125 @@
         "description": "Generated uuid for a file collection",
         "type": "string",
         "format": "uuid"
+      },
+      "GlobalFileCollection": {
+        "description": "An organization-wide file collection shell scoped to one entity schema",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/FileCollectionId"
+          },
+          "slug": {
+            "type": "string",
+            "description": "Full immutable taxonomy classification slug",
+            "example": "_system_files_collection_schema_opportunity:customer_documents"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the collection",
+            "example": "Customer Documents"
+          },
+          "enabled_purposes": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "Bare purpose classification UUIDs. An empty array enables the collection for all purposes.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "enabled_purposes"
+        ]
+      },
+      "GlobalFileCollectionCreateRequest": {
+        "description": "Request body for creating a global file collection shell",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": ".*\\S.*",
+            "description": "Display name; leading and trailing whitespace is removed"
+          },
+          "collection_slug": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": "^[a-z0-9][a-z0-9_-]*$",
+            "description": "Stable local slug. If omitted, one is derived from the normalized name."
+          },
+          "enabled_purposes": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "Bare purpose classification UUIDs. An empty array enables the collection for all purposes.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
+      "GlobalFileCollectionUpdateRequest": {
+        "description": "Merge-style request body for updating a global file collection shell",
+        "type": "object",
+        "minProperties": 1,
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64,
+            "pattern": ".*\\S.*",
+            "description": "Display name; leading and trailing whitespace is removed. Omit to preserve the current name."
+          },
+          "enabled_purposes": {
+            "type": "array",
+            "uniqueItems": true,
+            "description": "Bare purpose classification UUIDs. Omit to preserve; pass an empty array to clear restrictions.",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "GlobalFileCollectionDeleteJob": {
+        "description": "Entity API taxonomy bulk job deleting a global file collection",
+        "type": "object",
+        "properties": {
+          "job_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Entity API taxonomy bulk job ID"
+          },
+          "status": {
+            "type": "string",
+            "description": "Job status as reported by Entity API",
+            "example": "PENDING"
+          }
+        },
+        "required": [
+          "job_id"
+        ]
       },
       "FileCollectionItem": {
         "description": "A file collection with identifiers and timestamps",

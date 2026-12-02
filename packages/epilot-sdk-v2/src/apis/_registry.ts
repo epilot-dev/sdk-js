@@ -172,6 +172,11 @@ export const registerBuiltinApis = (registry: Map<string, ApiEntry>) => {
   });
   registerApi({
     registry,
+    name: 'journeyDatasources',
+    loader: () => expandDef(require('../definitions/journey-datasources-runtime.json')),
+  });
+  registerApi({
+    registry,
     name: 'journeySession',
     loader: () => expandDef(require('../definitions/journey-session-runtime.json')),
   });

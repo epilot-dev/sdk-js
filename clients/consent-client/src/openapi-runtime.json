@@ -158,6 +158,37 @@
         "responses": {}
       }
     },
+    "/v1/consent/contacts/{contact_id}/changes": {
+      "parameters": [
+        {
+          "name": "contact_id",
+          "in": "path",
+          "required": true,
+          "description": "The contact's entity id"
+        }
+      ],
+      "get": {
+        "operationId": "listContactConsentChanges",
+        "parameters": [
+          {
+            "name": "definition_id",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
+    },
     "/v1/opt-in/{token}": {
       "get": {
         "operationId": "handleOptInWithToken",

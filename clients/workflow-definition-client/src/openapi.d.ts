@@ -12,6 +12,7 @@ declare namespace Components {
         export type EnforceLimitsParam = boolean;
         export type FlowRevisionIdParam = string;
         export type IncludeRevisionParam = boolean;
+        export type ScheduledRunsParam = "keep" | "cancel";
         export type SkipHealParam = boolean;
     }
     export interface PathParameters {
@@ -19,6 +20,7 @@ declare namespace Components {
     }
     export interface QueryParameters {
         ClientSupportsAdvLoopsParam?: Parameters.ClientSupportsAdvLoopsParam;
+        ScheduledRunsParam?: Parameters.ScheduledRunsParam;
         EnforceLimitsParam?: Parameters.EnforceLimitsParam;
         IncludeRevisionParam?: Parameters.IncludeRevisionParam;
         SkipHealParam?: Parameters.SkipHealParam;
@@ -70,7 +72,7 @@ declare namespace Components {
              * Checklist items from the task's party descriptions, derived by the server from the checklist markup (`ul[__lexicallisttype="check"] > li[data-subtask-id]`, nearest list ancestor) on every create, update and load — a client-supplied array is replaced. Parties are read in the order description, ecp, installer, partner and the first occurrence of an id wins; an id occurring twice in one task is rejected. An item is required only when it is marked `data-subtask-required="true"` in the markup, the task kind has a person action (a manual task, a decision with `trigger_mode: manual`, or an automation or AI task whose `trigger_mode` is `manual` or absent) and it lives in the co-worker or partner description. Required items gate task completion while the flow is running.
              */
             subtasks?: /* One checklist item of a task, derived from the checklist markup in the party descriptions. Identity is the stable data-subtask-id the editor mints into the markup. */ Subtask[];
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -146,6 +148,43 @@ declare namespace Components {
              * The country an address or availability-check block is configured for, used when the extraction names none
              */
             country_code?: string;
+        }
+        /**
+         * Narrows one placeholder (the `filter` of a VariableAssignment, AL-3730). Values within a condition match any value; `match` combines the conditions.
+         */
+        export interface AssigneeFilter {
+            /**
+             * Stable identifier of this configured placeholder, unique within the template.
+             */
+            id: string;
+            match: "all" | "any";
+            conditions: [
+                /* One condition of an AssigneeFilter. `relation_tags`, `partner_tags` and `partner_purposes` take `any_of` and at least one value. `contact_attribute` (Installer / End customer only) and `partner_attribute` (Shared with only) compare the respective Contact or Partner attribute named in `attribute` as a decision-task statement does: `values` are strings as decision tasks store them, none for `is_empty` / `is_not_empty`, one for `equals`, `not_equals`, `starts_with`, `ends_with` and the four comparisons, at least one otherwise. */ AssigneeFilterCondition,
+                .../* One condition of an AssigneeFilter. `relation_tags`, `partner_tags` and `partner_purposes` take `any_of` and at least one value. `contact_attribute` (Installer / End customer only) and `partner_attribute` (Shared with only) compare the respective Contact or Partner attribute named in `attribute` as a decision-task statement does: `values` are strings as decision tasks store them, none for `is_empty` / `is_not_empty`, one for `equals`, `not_equals`, `starts_with`, `ends_with` and the four comparisons, at least one otherwise. */ AssigneeFilterCondition[]
+            ];
+        }
+        /**
+         * One condition of an AssigneeFilter. `relation_tags`, `partner_tags` and `partner_purposes` take `any_of` and at least one value. `contact_attribute` (Installer / End customer only) and `partner_attribute` (Shared with only) compare the respective Contact or Partner attribute named in `attribute` as a decision-task statement does: `values` are strings as decision tasks store them, none for `is_empty` / `is_not_empty`, one for `equals`, `not_equals`, `starts_with`, `ends_with` and the four comparisons, at least one otherwise.
+         */
+        export interface AssigneeFilterCondition {
+            field: "relation_tags" | "partner_tags" | "partner_purposes" | "contact_attribute" | "partner_attribute";
+            /**
+             * The schema attribute, for `contact_attribute` or `partner_attribute`.
+             */
+            attribute?: string;
+            operator: "equals" | "not_equals" | "any_of" | "none_of" | "contains" | "not_contains" | "starts_with" | "ends_with" | "greater_than" | "less_than" | "greater_than_or_equals" | "less_than_or_equals" | "is_empty" | "is_not_empty";
+            values: string[];
+            /**
+             * How `values` are read, as on a decision-task statement. `static` (default, also when absent) reads them literally. `relative_date` takes `values: [today]` on a `contact_attribute` / `partner_attribute` condition with a one-value operator, and compares against today, resolved each time the placeholder is resolved (the UTC day for a `date` attribute, now for a `datetime`).
+             */
+            value_type?: "static" | "relative_date";
+            /**
+             * Only with `value_type: relative_date`: the compared value is today plus this offset, in calendar units (a month added to the 31st ends on the last day of the shorter month). E.g. `{ amount: 2, unit: weeks }` with `greater_than_or_equals` matches a licence still valid two weeks from today.
+             */
+            value_offset?: {
+                amount: number;
+                unit: "days" | "weeks" | "months" | "years";
+            };
         }
         /**
          * `fill_empty` (also when absent) only resolves a variable that has no
@@ -359,7 +398,7 @@ declare namespace Components {
              * Checklist items from the task's party descriptions, derived by the server from the checklist markup (`ul[__lexicallisttype="check"] > li[data-subtask-id]`, nearest list ancestor) on every create, update and load — a client-supplied array is replaced. Parties are read in the order description, ecp, installer, partner and the first occurrence of an id wins; an id occurring twice in one task is rejected. An item is required only when it is marked `data-subtask-required="true"` in the markup, the task kind has a person action (a manual task, a decision with `trigger_mode: manual`, or an automation or AI task whose `trigger_mode` is `manual` or absent) and it lives in the co-worker or partner description. Required items gate task completion while the flow is running.
              */
             subtasks?: /* One checklist item of a task, derived from the checklist markup in the party descriptions. Identity is the stable data-subtask-id the editor mints into the markup. */ Subtask[];
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -605,7 +644,7 @@ declare namespace Components {
              */
             due_date?: string;
             due_date_config?: /* Set due date for the task based on a dynamic condition. `START_DATE` counts from the task's own start date (AL-3678) and is valid only on a task that has a start date. */ DueDateConfig;
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -703,6 +742,10 @@ declare namespace Components {
              */
             protected?: boolean;
             /**
+             * Maximum number of executions of this flow that may start within one minute before the flow is disabled as a hot flow. When absent, the default of 60 applies (the default is not stored or returned). Bulk starts do not count.
+             */
+            max_starts_per_minute?: number;
+            /**
              * The revision this content was published from. Returned only with `include_revision=true`. Ignored in requests.
              */
             revision_id?: string;
@@ -714,10 +757,12 @@ declare namespace Components {
              * User id of who published it, or `system`. Returned only with `include_revision=true`. Ignored in requests.
              */
             published_by?: string;
+            disable_details?: /* Why and when the system disabled the flow. Written only by the system when it disables the flow (hot-flow protection), removed as soon as the flow is enabled again, and kept while the flow stays disabled. Ignored in requests: create, update, duplicate, draft saves and publishes never set it, and create and duplicate never carry it. */ FlowDisableDetails;
             /**
              * The latest revision the client knows. May be left out while the latest revision is the base revision. The save is refused with 409 when another revision is the latest.
              */
             parent_revision_id?: string;
+            publish?: /* Publishes the saved revision in the same request. */ PublishSavedRevisionReq;
         }
         /**
          * Base schema for V2 flow templates. A flow template defines the structure of a workflow
@@ -796,7 +841,7 @@ declare namespace Components {
              */
             due_date?: string;
             due_date_config?: /* Set due date for the task based on a dynamic condition. `START_DATE` counts from the task's own start date (AL-3678) and is valid only on a task that has a start date. */ DueDateConfig;
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -893,6 +938,10 @@ declare namespace Components {
              * If true, the flow is displayed in read-only mode in the UI
              */
             protected?: boolean;
+            /**
+             * Maximum number of executions of this flow that may start within one minute before the flow is disabled as a hot flow. When absent, the default of 60 applies (the default is not stored or returned). Bulk starts do not count.
+             */
+            max_starts_per_minute?: number;
         }
         export interface DecisionTask {
             id: string;
@@ -929,7 +978,7 @@ declare namespace Components {
              * Checklist items from the task's party descriptions, derived by the server from the checklist markup (`ul[__lexicallisttype="check"] > li[data-subtask-id]`, nearest list ancestor) on every create, update and load — a client-supplied array is replaced. Parties are read in the order description, ecp, installer, partner and the first occurrence of an id wins; an id occurring twice in one task is rejected. An item is required only when it is marked `data-subtask-required="true"` in the markup, the task kind has a person action (a manual task, a decision with `trigger_mode: manual`, or an automation or AI task whose `trigger_mode` is `manual` or absent) and it lives in the co-worker or partner description. Required items gate task completion while the flow is running.
              */
             subtasks?: /* One checklist item of a task, derived from the checklist markup in the party descriptions. Identity is the stable data-subtask-id the editor mints into the markup. */ Subtask[];
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -1267,6 +1316,29 @@ declare namespace Components {
             FlowDisplayRule[];
         }
         /**
+         * Why and when the system disabled the flow. Written only by the system when it disables the flow (hot-flow protection), removed as soon as the flow is enabled again, and kept while the flow stays disabled. Ignored in requests: create, update, duplicate, draft saves and publishes never set it, and create and duplicate never carry it.
+         */
+        export interface FlowDisableDetails {
+            /**
+             * Who disabled the flow.
+             */
+            disabled_by: "system";
+            /**
+             * Why the flow was disabled. `hot_flow`: more executions started within one minute than `max_starts_per_minute` allows. More reasons may be added.
+             */
+            reason: "hot_flow";
+            /**
+             * ISO timestamp of when the flow was disabled.
+             * example:
+             * 2026-11-24T12:01:13.000Z
+             */
+            disabled_at: string; // date-time
+            /**
+             * The limit of starts within one minute that applied when the flow was disabled.
+             */
+            max_starts_per_minute: number;
+        }
+        /**
          * One additional entity kind the flow should be visible on, found by relation from the main context or from an earlier entry.
          * An entity reached this way has no context of its own: it shows the main context's run, and acting on it acts on the main context. Nothing is copied and no second run starts.
          * There is no `enabled` flag and no entry for an entity the flow already runs on. An entry exists because someone wants the flow seen there; remove it to stop. Whether an entity is a context at all is decided by the trigger, by a task's `output_context`, or by `attach_to_contexts` below — never by a display setting.
@@ -1543,7 +1615,7 @@ declare namespace Components {
              */
             due_date?: string;
             due_date_config?: /* Set due date for the task based on a dynamic condition. `START_DATE` counts from the task's own start date (AL-3678) and is valid only on a task that has a start date. */ DueDateConfig;
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -1641,6 +1713,10 @@ declare namespace Components {
              */
             protected?: boolean;
             /**
+             * Maximum number of executions of this flow that may start within one minute before the flow is disabled as a hot flow. When absent, the default of 60 applies (the default is not stored or returned). Bulk starts do not count.
+             */
+            max_starts_per_minute?: number;
+            /**
              * The revision this content was published from. Returned only with `include_revision=true`. Ignored in requests.
              */
             revision_id?: string;
@@ -1652,6 +1728,7 @@ declare namespace Components {
              * User id of who published it, or `system`. Returned only with `include_revision=true`. Ignored in requests.
              */
             published_by?: string;
+            disable_details?: /* Why and when the system disabled the flow. Written only by the system when it disables the flow (hot-flow protection), removed as soon as the flow is enabled again, and kept while the flow stays disabled. Ignored in requests: create, update, duplicate, draft saves and publishes never set it, and create and duplicate never carry it. */ FlowDisableDetails;
         }
         /**
          * Base schema for V2 flow templates. A flow template defines the structure of a workflow
@@ -1730,7 +1807,7 @@ declare namespace Components {
              */
             due_date?: string;
             due_date_config?: /* Set due date for the task based on a dynamic condition. `START_DATE` counts from the task's own start date (AL-3678) and is valid only on a task that has a start date. */ DueDateConfig;
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -1827,6 +1904,10 @@ declare namespace Components {
              * If true, the flow is displayed in read-only mode in the UI
              */
             protected?: boolean;
+            /**
+             * Maximum number of executions of this flow that may start within one minute before the flow is disabled as a hot flow. When absent, the default of 60 applies (the default is not stored or returned). Bulk starts do not count.
+             */
+            max_starts_per_minute?: number;
         }
         /**
          * Short unique id (length 8) to identify the Flow Template.
@@ -1842,6 +1923,77 @@ declare namespace Components {
              *
              */
             FlowTemplate[];
+        }
+        /**
+         * One kind of change a save would make to a flow template before storing it.
+         */
+        export interface FlowValidationChange {
+            /**
+             * What is changed, e.g. a repaired defect such as `missing_on_failure` or `orphaned_target_edge`, or a normalization such as `decision_schedule_without_timer`.
+             * example:
+             * missing_on_failure
+             */
+            code: string;
+            /**
+             * How many times the save would make this change.
+             */
+            count: number;
+        }
+        /**
+         * One problem found in a flow template.
+         */
+        export interface FlowValidationIssue {
+            /**
+             * Stable identifier of the problem, e.g. a validation rule id such as `every_task_reachable`, or `automation_reference_missing`. Clients should branch on it, not on `message`.
+             * example:
+             * automation_reference_missing
+             */
+            code: string;
+            /**
+             * `error` in `issues`: the save would be refused. `warning` in `warnings`: it would not.
+             */
+            severity: "error" | "warning";
+            /**
+             * Human-readable description of the problem.
+             */
+            message: string;
+            /**
+             * JSON path within the flow to the offending element, when known.
+             */
+            path: any[];
+            /**
+             * ID of the task or phase the problem is on, when applicable.
+             */
+            node_id?: string;
+            /**
+             * ID of the edge the problem is on, when applicable.
+             */
+            edge_id?: string;
+            /**
+             * How to fix the problem, for the problems that have a known fix.
+             */
+            suggestion?: string;
+        }
+        /**
+         * What a save of a flow template would do with it, from `validateFlowTemplate`.
+         */
+        export interface FlowValidationResult {
+            /**
+             * Whether a save of the template would be accepted. False exactly when `issues` is not empty.
+             */
+            valid: boolean;
+            /**
+             * What a save would refuse the template for.
+             */
+            issues: /* One problem found in a flow template. */ FlowValidationIssue[];
+            /**
+             * Problems that do not block a save: limits a save without `enforce_limits` lets through, structural warnings, problems the stored flow already has, and save checks that are only logged for now and may refuse a save later. Empty when the template is refused.
+             */
+            warnings: /* One problem found in a flow template. */ FlowValidationIssue[];
+            /**
+             * What the save would change in the template before storing it: repairs of its structure and normalizations. Empty when the template is refused.
+             */
+            changes: /* One kind of change a save would make to a flow template before storing it. */ FlowValidationChange[];
         }
         export interface ImmediateSchedule {
             mode?: "immediate";
@@ -2059,7 +2211,7 @@ declare namespace Components {
              * Checklist items from the task's party descriptions, derived by the server from the checklist markup (`ul[__lexicallisttype="check"] > li[data-subtask-id]`, nearest list ancestor) on every create, update and load — a client-supplied array is replaced. Parties are read in the order description, ecp, installer, partner and the first occurrence of an id wins; an id occurring twice in one task is rejected. An item is required only when it is marked `data-subtask-required="true"` in the markup, the task kind has a person action (a manual task, a decision with `trigger_mode: manual`, or an automation or AI task whose `trigger_mode` is `manual` or absent) and it lives in the co-worker or partner description. Required items gate task completion while the flow is running.
              */
             subtasks?: /* One checklist item of a task, derived from the checklist markup in the party descriptions. Identity is the stable data-subtask-id the editor mints into the markup. */ Subtask[];
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -2191,7 +2343,7 @@ declare namespace Components {
              */
             due_date?: string;
             due_date_config?: /* Set due date for the task based on a dynamic condition. `START_DATE` counts from the task's own start date (AL-3678) and is valid only on a task that has a start date. */ DueDateConfig;
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -2216,6 +2368,24 @@ declare namespace Components {
             description?: string;
             /**
              * The revision the client believes is published. The publish is refused with 409 when it is another one.
+             */
+            expected_published_revision_id?: string;
+            /**
+             * Publish also when `expected_published_revision_id` is not the published revision.
+             */
+            force?: boolean;
+        }
+        /**
+         * Publishes the saved revision in the same request.
+         */
+        export interface PublishSavedRevisionReq {
+            /**
+             * When left out, a new revision is named after the time of the publish.
+             */
+            name?: string;
+            description?: string;
+            /**
+             * The revision the client believes is published. The save is refused with 409 when it is another one.
              */
             expected_published_revision_id?: string;
             /**
@@ -2255,10 +2425,39 @@ declare namespace Components {
              */
             rule_id: string;
         }
+        /**
+         * Starts the flow for a record of `entity_schema` on a date attribute of that record, or a number of days, weeks or months before or after it (AL-3800). Only the published version of a flow is scheduled: when a revision goes live its schedule triggers are registered with the execution service, and a record gets a run the first time its date is set or changed after that (no backfill). Creates no automation. Needs the `flows-schedule-trigger` feature and flow versioning for the organization.
+         *
+         */
+        export interface ScheduleTrigger {
+            id?: string;
+            type: "schedule";
+            /**
+             * Schema of the records the flow is started for. Must not contain `#`.
+             * example:
+             * contract
+             */
+            entity_schema: string; // ^[^#]+$
+            schedule: TriggerSchedule;
+        }
+        export interface ScheduledRunsSummary {
+            /**
+             * Planned runs that start when they are due
+             */
+            pending: number;
+            /**
+             * Planned runs held while the flow is disabled
+             */
+            paused: number;
+            /**
+             * When the next pending run starts, null when there is none
+             */
+            next_start_at: string | null; // date-time
+        }
         export interface SearchFlowTemplates {
             name?: string;
             definition_id?: string;
-            trigger_type?: "journey_submission" | "manual" | "automation";
+            trigger_type?: "journey_submission" | "manual" | "automation" | "schedule";
             enabled?: boolean;
             /**
              * Only flows that can be started by hand on entities of this schema:
@@ -2528,7 +2727,7 @@ declare namespace Components {
              * Checklist items from the task's party descriptions, derived by the server from the checklist markup (`ul[__lexicallisttype="check"] > li[data-subtask-id]`, nearest list ancestor) on every create, update and load — a client-supplied array is replaced. Parties are read in the order description, ecp, installer, partner and the first occurrence of an id wins; an id occurring twice in one task is rejected. An item is required only when it is marked `data-subtask-required="true"` in the markup, the task kind has a person action (a manual task, a decision with `trigger_mode: manual`, or an automation or AI task whose `trigger_mode` is `manual` or absent) and it lives in the co-worker or partner description. Required items gate task completion while the flow is running.
              */
             subtasks?: /* One checklist item of a task, derived from the checklist markup in the party descriptions. Identity is the stable data-subtask-id the editor mints into the markup. */ Subtask[];
-            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. */ VariableAssignment)[];
+            assigned_to?: (string | /* Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored. */ VariableAssignment)[];
             assignee_sync?: /**
              * `fill_empty` (also when absent) only resolves a variable that has no
              * value yet. `follow_attribute` re-resolves a variable whenever its
@@ -2577,8 +2776,36 @@ declare namespace Components {
          *   "automation_id": "g92j2-sg9ug92hjt1gh-9s9gajgs-a979gg"
          * }
          */
-        ManualTrigger | AutomationTrigger | JourneySubmissionTrigger | JourneyAutomationTrigger;
+        ManualTrigger | AutomationTrigger | JourneySubmissionTrigger | JourneyAutomationTrigger | /**
+         * Starts the flow for a record of `entity_schema` on a date attribute of that record, or a number of days, weeks or months before or after it (AL-3800). Only the published version of a flow is scheduled: when a revision goes live its schedule triggers are registered with the execution service, and a record gets a run the first time its date is set or changed after that (no backfill). Creates no automation. Needs the `flows-schedule-trigger` feature and flow versioning for the organization.
+         *
+         */
+        ScheduleTrigger;
         export type TriggerMode = "manual" | "automatic";
+        export interface TriggerSchedule {
+            /**
+             * A `date` or `datetime` attribute of the trigger's `entity_schema`. Checked against the schema when the flow is published. Must not contain `#`.
+             *
+             * example:
+             * end_date
+             */
+            attribute: string; // ^[^#]+$
+            offset: /* When the flow starts, relative to the date. `value` 0 starts it on the date. */ TriggerScheduleOffset;
+        }
+        /**
+         * When the flow starts, relative to the date. `value` 0 starts it on the date.
+         */
+        export interface TriggerScheduleOffset {
+            /**
+             * At most 3650 for days, 520 for weeks and 120 for months (about ten years). The limit of the unit is checked when a new or changed schedule trigger is saved (400).
+             *
+             * example:
+             * 3
+             */
+            value: number;
+            unit: "days" | "weeks" | "months";
+            direction: "before" | "after";
+        }
         export type TriggerType = "MANUAL" | "AUTOMATIC";
         export interface UpdateEntityAttributes {
             source: "workflow_status" | "current_section" | "current_step";
@@ -2596,7 +2823,7 @@ declare namespace Components {
             };
         }
         /**
-         * Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution.
+         * Represents a variable assignment with its expression and optional resolved value. Used for dynamic user assignments that get resolved during workflow execution. May carry a `filter` (AssigneeFilter) narrowing `placeholder_ecp_installers`, `placeholder_ecp_customers` or `{{<schema>._acl.view}}`; any other `filter` value is kept as sent and ignored.
          */
         export interface VariableAssignment {
             /**
@@ -2789,6 +3016,7 @@ declare namespace Paths {
             export type $404 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
             export type $409 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
             export type $413 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+            export type $503 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
         }
     }
     namespace CreateFlowTemplate {
@@ -2885,6 +3113,7 @@ declare namespace Paths {
             export type $401 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
             export type $404 = /* Error response returned when a workflow definition or flow template is not found. */ Components.Schemas.DefinitionNotFoundResp;
             export type $500 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+            export type $503 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
         }
     }
     namespace DuplicateFlowTemplate {
@@ -3031,6 +3260,25 @@ declare namespace Paths {
             export type $404 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
         }
     }
+    namespace GetFlowScheduledRunsSummary {
+        namespace Parameters {
+            export type FlowId = /**
+             * Short unique id (length 8) to identify the Flow Template.
+             * example:
+             * 7hj28akg
+             */
+            Components.Schemas.FlowTemplateId;
+        }
+        export interface PathParameters {
+            flowId: Parameters.FlowId;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.ScheduledRunsSummary;
+            export type $400 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+            export type $403 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+            export type $503 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+        }
+    }
     namespace GetFlowTemplate {
         namespace Parameters {
             export type FlowId = /**
@@ -3109,7 +3357,7 @@ declare namespace Paths {
         namespace Parameters {
             export type TriggerSchema = string;
             export type TriggerSourceId = string;
-            export type TriggerType = "automation" | "manual" | "journey_submission";
+            export type TriggerType = "automation" | "manual" | "journey_submission" | "schedule";
         }
         export interface QueryParameters {
             trigger_type?: Parameters.TriggerType;
@@ -3129,9 +3377,13 @@ declare namespace Paths {
              * 7hj28akg
              */
             Components.Schemas.FlowTemplateId;
+            export type ScheduledRuns = "keep" | "cancel";
         }
         export interface PathParameters {
             flowId: Parameters.FlowId;
+        }
+        export interface QueryParameters {
+            scheduled_runs?: Parameters.ScheduledRuns;
         }
         export type RequestBody = Components.Schemas.PublishFlowRevisionReq;
         namespace Responses {
@@ -3246,6 +3498,7 @@ declare namespace Paths {
              * 7hj28akg
              */
             Components.Schemas.FlowTemplateId;
+            export type ScheduledRuns = "keep" | "cancel";
         }
         export interface PathParameters {
             flowId: Parameters.FlowId;
@@ -3253,6 +3506,7 @@ declare namespace Paths {
         export interface QueryParameters {
             enforce_limits?: Parameters.EnforceLimits;
             client_supports_adv_loops?: Parameters.ClientSupportsAdvLoops;
+            scheduled_runs?: Parameters.ScheduledRuns;
         }
         export type RequestBody = /**
          * Base schema for V2 flow templates. A flow template defines the structure of a workflow
@@ -3292,6 +3546,39 @@ declare namespace Paths {
              * c9wq81x
              */
             Parameters.CategoryId;
+        }
+    }
+    namespace ValidateFlowTemplate {
+        namespace Parameters {
+            export type ClientSupportsAdvLoops = boolean;
+            export type EnforceLimits = boolean;
+            export type FlowId = /**
+             * Short unique id (length 8) to identify the Flow Template.
+             * example:
+             * 7hj28akg
+             */
+            Components.Schemas.FlowTemplateId;
+            export type ScheduledRuns = "keep" | "cancel";
+        }
+        export interface QueryParameters {
+            flow_id?: Parameters.FlowId;
+            enforce_limits?: Parameters.EnforceLimits;
+            client_supports_adv_loops?: Parameters.ClientSupportsAdvLoops;
+            scheduled_runs?: Parameters.ScheduledRuns;
+        }
+        export type RequestBody = /**
+         * Base schema for V2 flow templates. A flow template defines the structure of a workflow
+         * including phases, tasks, edges, triggers, and other configuration. Flow templates serve
+         * as blueprints that can be instantiated as flow executions.
+         *
+         */
+        Components.Schemas.FlowTemplate;
+        namespace Responses {
+            export type $200 = /* What a save of a flow template would do with it, from `validateFlowTemplate`. */ Components.Schemas.FlowValidationResult;
+            export type $401 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+            export type $403 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+            export type $404 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
+            export type $500 = /* Standard error response returned when an API request fails. */ Components.Schemas.ErrorResp;
         }
     }
 }
@@ -3360,6 +3647,30 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.CreateFlowTemplate.Responses.$201>
   /**
+   * validateFlowTemplate - validateFlowTemplate
+   * 
+   * Checks a flow template the way a save checks it, without saving anything.
+   * 
+   * Without `flow_id`, the body is checked as `createFlowTemplate` would check it. With `flow_id`, it is
+   * checked as `updateFlowTemplate` would check an update of that flow, against the flow as stored.
+   * The same query parameters apply as on those endpoints.
+   * 
+   * Every check a save makes before it writes runs, in the same order, including that every automation
+   * task names an automation that exists. Nothing is stored, no automation is created or changed, and no
+   * save metric is published. A save can still fail where this cannot look: while it writes, e.g. when
+   * automation-api refuses the configuration of an automation the save creates, or when another save
+   * changed the flow in between.
+   * 
+   * A refused body answers 200 with `valid: false` and the `issues` a save would refuse it with. A body that
+   * passes also gets the `warnings` that do not block a save, and the `changes` the save would make to it.
+   * 
+   */
+  'validateFlowTemplate'(
+    parameters?: Parameters<Paths.ValidateFlowTemplate.QueryParameters> | null,
+    data?: Paths.ValidateFlowTemplate.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ValidateFlowTemplate.Responses.$200>
+  /**
    * searchFlowTemplates - searchFlowTemplates
    * 
    * Search for flow templates by name, trigger type, enabled status, and more. A stored template that cannot be read is left out and logged.
@@ -3417,6 +3728,8 @@ export interface OperationMethods {
    * Save a flow as a new revision on top of its latest one. The published flow does not change.
    * The revision holds `enabled` and `keep_task_automations_in_sync` like every other field of the flow.
    * The body is checked like an update. A save that changes nothing returns the latest revision with 200.
+   * With `publish`, the revision is published in the same request, as `publishFlowRevision` publishes
+   * one. It is stored and published in one write: a publish that is refused stores no revision.
    * Answers 404 while flow versioning is off for the organization.
    * 
    */
@@ -3448,16 +3761,30 @@ export interface OperationMethods {
    * 
    */
   'publishFlowRevision'(
-    parameters?: Parameters<Paths.PublishFlowRevision.PathParameters> | null,
+    parameters?: Parameters<Paths.PublishFlowRevision.QueryParameters & Paths.PublishFlowRevision.PathParameters> | null,
     data?: Paths.PublishFlowRevision.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PublishFlowRevision.Responses.$200>
+  /**
+   * getFlowScheduledRunsSummary - getFlowScheduledRunsSummary
+   * 
+   * Scheduled flows (AL-3800): the planned runs of the flow's schedule triggers, for the Flow Builder's question on disable (keep or cancel them, `scheduled_runs` of `updateFlowTemplate`). Needs the permission of reading the flow. A flow without schedule triggers has none.
+   */
+  'getFlowScheduledRunsSummary'(
+    parameters?: Parameters<Paths.GetFlowScheduledRunsSummary.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetFlowScheduledRunsSummary.Responses.$200>
   /**
    * duplicateFlowTemplate - duplicateFlowTemplate
    * 
    * Create a copy of an existing flow template. The duplicated template will have a new
    * unique identifier and can be modified independently of the original. This is useful
    * for creating variations of existing workflows without starting from scratch.
+   * A copy of a flow with a schedule trigger is created disabled and schedules nothing until it is
+   * enabled (AL-3800). Its schedule triggers need flow versioning and the `flows-schedule-trigger` feature
+   * (400 otherwise, nothing copied), and their attributes must be date or datetime attributes of their
+   * schemas (400, or 503 when the schema cannot be read).
    * 
    */
   'duplicateFlowTemplate'(
@@ -3705,6 +4032,32 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.CreateFlowTemplate.Responses.$201>
   }
+  ['/v2/flows/templates:validate']: {
+    /**
+     * validateFlowTemplate - validateFlowTemplate
+     * 
+     * Checks a flow template the way a save checks it, without saving anything.
+     * 
+     * Without `flow_id`, the body is checked as `createFlowTemplate` would check it. With `flow_id`, it is
+     * checked as `updateFlowTemplate` would check an update of that flow, against the flow as stored.
+     * The same query parameters apply as on those endpoints.
+     * 
+     * Every check a save makes before it writes runs, in the same order, including that every automation
+     * task names an automation that exists. Nothing is stored, no automation is created or changed, and no
+     * save metric is published. A save can still fail where this cannot look: while it writes, e.g. when
+     * automation-api refuses the configuration of an automation the save creates, or when another save
+     * changed the flow in between.
+     * 
+     * A refused body answers 200 with `valid: false` and the `issues` a save would refuse it with. A body that
+     * passes also gets the `warnings` that do not block a save, and the `changes` the save would make to it.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.ValidateFlowTemplate.QueryParameters> | null,
+      data?: Paths.ValidateFlowTemplate.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ValidateFlowTemplate.Responses.$200>
+  }
   ['/v2/flows/templates:search']: {
     /**
      * searchFlowTemplates - searchFlowTemplates
@@ -3756,6 +4109,8 @@ export interface PathsDictionary {
      * Save a flow as a new revision on top of its latest one. The published flow does not change.
      * The revision holds `enabled` and `keep_task_automations_in_sync` like every other field of the flow.
      * The body is checked like an update. A save that changes nothing returns the latest revision with 200.
+     * With `publish`, the revision is published in the same request, as `publishFlowRevision` publishes
+     * one. It is stored and published in one write: a publish that is refused stores no revision.
      * Answers 404 while flow versioning is off for the organization.
      * 
      */
@@ -3803,10 +4158,22 @@ export interface PathsDictionary {
      * 
      */
     'post'(
-      parameters?: Parameters<Paths.PublishFlowRevision.PathParameters> | null,
+      parameters?: Parameters<Paths.PublishFlowRevision.QueryParameters & Paths.PublishFlowRevision.PathParameters> | null,
       data?: Paths.PublishFlowRevision.RequestBody,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PublishFlowRevision.Responses.$200>
+  }
+  ['/v2/flows/{flowId}/scheduled-runs/summary']: {
+    /**
+     * getFlowScheduledRunsSummary - getFlowScheduledRunsSummary
+     * 
+     * Scheduled flows (AL-3800): the planned runs of the flow's schedule triggers, for the Flow Builder's question on disable (keep or cancel them, `scheduled_runs` of `updateFlowTemplate`). Needs the permission of reading the flow. A flow without schedule triggers has none.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetFlowScheduledRunsSummary.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetFlowScheduledRunsSummary.Responses.$200>
   }
   ['/v2/flows/templates/{flowId}/duplicate']: {
     /**
@@ -3815,6 +4182,10 @@ export interface PathsDictionary {
      * Create a copy of an existing flow template. The duplicated template will have a new
      * unique identifier and can be modified independently of the original. This is useful
      * for creating variations of existing workflows without starting from scratch.
+     * A copy of a flow with a schedule trigger is created disabled and schedules nothing until it is
+     * enabled (AL-3800). Its schedule triggers need flow versioning and the `flows-schedule-trigger` feature
+     * (400 otherwise, nothing copied), and their attributes must be date or datetime attributes of their
+     * schemas (400, or 503 when the schema cannot be read).
      * 
      */
     'post'(
@@ -4018,6 +4389,8 @@ export type AiAgentTask = Components.Schemas.AiAgentTask;
 export type AiPrefillConfig = Components.Schemas.AiPrefillConfig;
 export type AiPrefillExtractionField = Components.Schemas.AiPrefillExtractionField;
 export type AiPrefillMapping = Components.Schemas.AiPrefillMapping;
+export type AssigneeFilter = Components.Schemas.AssigneeFilter;
+export type AssigneeFilterCondition = Components.Schemas.AssigneeFilterCondition;
 export type AssigneeSync = Components.Schemas.AssigneeSync;
 export type AutomationConfig = Components.Schemas.AutomationConfig;
 export type AutomationFailurePolicy = Components.Schemas.AutomationFailurePolicy;
@@ -4056,6 +4429,7 @@ export type EntitySync = Components.Schemas.EntitySync;
 export type ErrorResp = Components.Schemas.ErrorResp;
 export type EvaluationSource = Components.Schemas.EvaluationSource;
 export type FlowContextSettings = Components.Schemas.FlowContextSettings;
+export type FlowDisableDetails = Components.Schemas.FlowDisableDetails;
 export type FlowDisplayRule = Components.Schemas.FlowDisplayRule;
 export type FlowLimitWarning = Components.Schemas.FlowLimitWarning;
 export type FlowRevision = Components.Schemas.FlowRevision;
@@ -4067,6 +4441,9 @@ export type FlowTemplate = Components.Schemas.FlowTemplate;
 export type FlowTemplateBase = Components.Schemas.FlowTemplateBase;
 export type FlowTemplateId = Components.Schemas.FlowTemplateId;
 export type FlowTemplatesList = Components.Schemas.FlowTemplatesList;
+export type FlowValidationChange = Components.Schemas.FlowValidationChange;
+export type FlowValidationIssue = Components.Schemas.FlowValidationIssue;
+export type FlowValidationResult = Components.Schemas.FlowValidationResult;
 export type ImmediateSchedule = Components.Schemas.ImmediateSchedule;
 export type ItemType = Components.Schemas.ItemType;
 export type JourneyAutomationTrigger = Components.Schemas.JourneyAutomationTrigger;
@@ -4090,8 +4467,11 @@ export type Operator = Components.Schemas.Operator;
 export type PartnerDetails = Components.Schemas.PartnerDetails;
 export type Phase = Components.Schemas.Phase;
 export type PublishFlowRevisionReq = Components.Schemas.PublishFlowRevisionReq;
+export type PublishSavedRevisionReq = Components.Schemas.PublishSavedRevisionReq;
 export type RelativeSchedule = Components.Schemas.RelativeSchedule;
 export type RuleAnchor = Components.Schemas.RuleAnchor;
+export type ScheduleTrigger = Components.Schemas.ScheduleTrigger;
+export type ScheduledRunsSummary = Components.Schemas.ScheduledRunsSummary;
 export type SearchFlowTemplates = Components.Schemas.SearchFlowTemplates;
 export type Section = Components.Schemas.Section;
 export type Stage = Components.Schemas.Stage;
@@ -4110,6 +4490,8 @@ export type TaskType = Components.Schemas.TaskType;
 export type TimeUnit = Components.Schemas.TimeUnit;
 export type Trigger = Components.Schemas.Trigger;
 export type TriggerMode = Components.Schemas.TriggerMode;
+export type TriggerSchedule = Components.Schemas.TriggerSchedule;
+export type TriggerScheduleOffset = Components.Schemas.TriggerScheduleOffset;
 export type TriggerType = Components.Schemas.TriggerType;
 export type UpdateEntityAttributes = Components.Schemas.UpdateEntityAttributes;
 export type VariableAssignment = Components.Schemas.VariableAssignment;

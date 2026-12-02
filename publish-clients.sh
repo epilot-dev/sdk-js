@@ -29,6 +29,7 @@ CLIENTS=(
   "file-client"
   "identity-client"
   "journey-client"
+  "journey-datasources-client"
   "kanban-client"
   "message-client"
   "metering-client"
