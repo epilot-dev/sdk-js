@@ -32,6 +32,7 @@
   "integrationToolkit": "integration-toolkit",
   "journey": "journey",
   "journeyDatasources": "journey-datasources",
+  "journeySession": "journey-session",
   "kanban": "kanban",
   "message": "message",
   "metering": "metering",
