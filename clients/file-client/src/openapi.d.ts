@@ -310,13 +310,13 @@ declare namespace Components {
         /**
          * Request payload to create a ZIP job for bulk file download.
          * Provide either an explicit list of `file_entity_ids` (up to 1000) or an
-         * `entity_query` that resolves to file entities (up to 20000).
+         * `entity_query` that resolves to file entities (up to 100000).
          *
          */
         export type CreateZipJobPayload = /**
          * Request payload to create a ZIP job for bulk file download.
          * Provide either an explicit list of `file_entity_ids` (up to 1000) or an
-         * `entity_query` that resolves to file entities (up to 20000).
+         * `entity_query` that resolves to file entities (up to 100000).
          *
          */
         {
@@ -3230,6 +3230,75 @@ declare namespace Components {
             conditions: FileValidationConditionResult[];
         }
         /**
+         * An organization-wide file collection shell scoped to one entity schema
+         */
+        export interface GlobalFileCollection {
+            id: /* Generated uuid for a file collection */ FileCollectionId /* uuid */;
+            /**
+             * Full immutable taxonomy classification slug
+             * example:
+             * _system_files_collection_schema_opportunity:customer_documents
+             */
+            slug: string;
+            /**
+             * Display name of the collection
+             * example:
+             * Customer Documents
+             */
+            name: string;
+            /**
+             * Bare purpose classification UUIDs. An empty array enables the collection for all purposes.
+             */
+            enabled_purposes: string /* uuid */[];
+            created_at?: string; // date-time
+            updated_at?: string; // date-time
+        }
+        /**
+         * Request body for creating a global file collection shell
+         */
+        export interface GlobalFileCollectionCreateRequest {
+            /**
+             * Display name; leading and trailing whitespace is removed
+             */
+            name: string; // .*\S.*
+            /**
+             * Stable local slug. If omitted, one is derived from the normalized name.
+             */
+            collection_slug?: string; // ^[a-z0-9][a-z0-9_-]*$
+            /**
+             * Bare purpose classification UUIDs. An empty array enables the collection for all purposes.
+             */
+            enabled_purposes?: string /* uuid */[];
+        }
+        /**
+         * Entity API taxonomy bulk job deleting a global file collection
+         */
+        export interface GlobalFileCollectionDeleteJob {
+            /**
+             * Entity API taxonomy bulk job ID
+             */
+            job_id: string; // uuid
+            /**
+             * Job status as reported by Entity API
+             * example:
+             * PENDING
+             */
+            status?: string;
+        }
+        /**
+         * Merge-style request body for updating a global file collection shell
+         */
+        export interface GlobalFileCollectionUpdateRequest {
+            /**
+             * Display name; leading and trailing whitespace is removed. Omit to preserve the current name.
+             */
+            name?: string; // .*\S.*
+            /**
+             * Bare purpose classification UUIDs. Omit to preserve; pass an empty array to clear restrictions.
+             */
+            enabled_purposes?: string /* uuid */[];
+        }
+        /**
          * Another reading to offer instead of `value`. `decimal_shift`: a decimal shift of `value` that is
          * consistent with `last_value` (between it and twice it), offered when `value` itself is implausible and
          * exactly one shift (×0.01, ×0.1 or ×10) fits. `decimal_unverified`: `value` / 10, offered when there is
@@ -4065,6 +4134,73 @@ declare namespace Paths {
             Components.Responses.InternalServerError;
         }
     }
+    namespace CreateGlobalFileCollection {
+        namespace Parameters {
+            export type SchemaSlug = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            schemaSlug: Parameters.SchemaSlug /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export type RequestBody = /* Request body for creating a global file collection shell */ Components.Schemas.GlobalFileCollectionCreateRequest;
+        namespace Responses {
+            export type $200 = /* An organization-wide file collection shell scoped to one entity schema */ Components.Schemas.GlobalFileCollection;
+            export type $201 = /* An organization-wide file collection shell scoped to one entity schema */ Components.Schemas.GlobalFileCollection;
+            export type $400 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 400,
+             *   "error": "Bad Request: filename is required"
+             * }
+             */
+            Components.Responses.BadRequestError;
+            export type $401 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 401,
+             *   "error": "Unauthorized: Invalid or expired token"
+             * }
+             */
+            Components.Responses.UnauthorizedError;
+            export type $403 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 403,
+             *   "error": "Forbidden: You do not have permission to access this file"
+             * }
+             */
+            Components.Responses.ForbiddenError;
+            export type $404 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 404,
+             *   "error": "Not Found: File entity not found"
+             * }
+             */
+            Components.Responses.NotFoundError;
+            export type $409 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 409,
+             *   "error": "Extracted file content is still being prepared"
+             * }
+             */
+            Components.Responses.ConflictError;
+            export type $500 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 500,
+             *   "error": "Internal Server Error"
+             * }
+             */
+            Components.Responses.InternalServerError;
+        }
+    }
     namespace CreateMeterReadingSuggestionJob {
         export type RequestBody = Components.Schemas.CreateMeterReadingSuggestionJobRequest;
         namespace Responses {
@@ -4153,7 +4289,7 @@ declare namespace Paths {
         export type RequestBody = /**
          * Request payload to create a ZIP job for bulk file download.
          * Provide either an explicit list of `file_entity_ids` (up to 1000) or an
-         * `entity_query` that resolves to file entities (up to 20000).
+         * `entity_query` that resolves to file entities (up to 100000).
          *
          */
         Components.Schemas.CreateZipJobPayload;
@@ -4253,6 +4389,40 @@ declare namespace Paths {
              * }
              */
             Components.Responses.NotFoundError;
+            export type $500 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 500,
+             *   "error": "Internal Server Error"
+             * }
+             */
+            Components.Responses.InternalServerError;
+        }
+    }
+    namespace DeleteGlobalFileCollection {
+        namespace Responses {
+            export type $202 = /* Entity API taxonomy bulk job deleting a global file collection */ Components.Schemas.GlobalFileCollectionDeleteJob;
+            export interface $204 {
+            }
+            export type $401 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 401,
+             *   "error": "Unauthorized: Invalid or expired token"
+             * }
+             */
+            Components.Responses.UnauthorizedError;
+            export type $403 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 403,
+             *   "error": "Forbidden: You do not have permission to access this file"
+             * }
+             */
+            Components.Responses.ForbiddenError;
             export type $500 = /**
              * A generic error returned by the API
              * example:
@@ -5050,6 +5220,47 @@ declare namespace Paths {
             Components.Responses.InternalServerError;
         }
     }
+    namespace GetGlobalFileCollection {
+        namespace Responses {
+            export type $200 = /* An organization-wide file collection shell scoped to one entity schema */ Components.Schemas.GlobalFileCollection;
+            export type $401 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 401,
+             *   "error": "Unauthorized: Invalid or expired token"
+             * }
+             */
+            Components.Responses.UnauthorizedError;
+            export type $403 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 403,
+             *   "error": "Forbidden: You do not have permission to access this file"
+             * }
+             */
+            Components.Responses.ForbiddenError;
+            export type $404 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 404,
+             *   "error": "Not Found: File entity not found"
+             * }
+             */
+            Components.Responses.NotFoundError;
+            export type $500 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 500,
+             *   "error": "Internal Server Error"
+             * }
+             */
+            Components.Responses.InternalServerError;
+        }
+    }
     namespace GetGlobalFileCollections {
         namespace Parameters {
             export type SchemaSlug = string;
@@ -5830,6 +6041,57 @@ declare namespace Paths {
             Components.Responses.InternalServerError;
         }
     }
+    namespace UpdateGlobalFileCollection {
+        export type RequestBody = /* Merge-style request body for updating a global file collection shell */ Components.Schemas.GlobalFileCollectionUpdateRequest;
+        namespace Responses {
+            export type $200 = /* An organization-wide file collection shell scoped to one entity schema */ Components.Schemas.GlobalFileCollection;
+            export type $400 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 400,
+             *   "error": "Bad Request: filename is required"
+             * }
+             */
+            Components.Responses.BadRequestError;
+            export type $401 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 401,
+             *   "error": "Unauthorized: Invalid or expired token"
+             * }
+             */
+            Components.Responses.UnauthorizedError;
+            export type $403 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 403,
+             *   "error": "Forbidden: You do not have permission to access this file"
+             * }
+             */
+            Components.Responses.ForbiddenError;
+            export type $404 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 404,
+             *   "error": "Not Found: File entity not found"
+             * }
+             */
+            Components.Responses.NotFoundError;
+            export type $500 = /**
+             * A generic error returned by the API
+             * example:
+             * {
+             *   "status": 500,
+             *   "error": "Internal Server Error"
+             * }
+             */
+            Components.Responses.InternalServerError;
+        }
+    }
     namespace UpdateMeterReadingSuggestionStatus {
         namespace Parameters {
             export type FileId = string;
@@ -6104,6 +6366,16 @@ declare namespace Paths {
              * }
              */
             Components.Responses.InternalServerError;
+        }
+    }
+    namespace V1Collections$SchemaSlug$CollectionId {
+        namespace Parameters {
+            export type CollectionId = /* Generated uuid for a file collection */ Components.Schemas.FileCollectionId /* uuid */;
+            export type SchemaSlug = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            schemaSlug: Parameters.SchemaSlug /* ^[a-zA-Z0-9_-]+$ */;
+            collectionId: Parameters.CollectionId;
         }
     }
     namespace ValidateFile {
@@ -6821,6 +7093,60 @@ export interface OperationMethods {
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetGlobalFileCollections.Responses.$200>
+  /**
+   * createGlobalFileCollection - createGlobalFileCollection
+   * 
+   * Create an organization-wide file collection shell for a schema.
+   * 
+   * This endpoint creates only the collection classification; it does not copy, move, or delete files.
+   * Repeating an identical request for the same `collection_slug` returns the existing collection with 200.
+   * A request that reuses the slug with different values returns 409.
+   * 
+   */
+  'createGlobalFileCollection'(
+    parameters?: Parameters<Paths.CreateGlobalFileCollection.PathParameters> | null,
+    data?: Paths.CreateGlobalFileCollection.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateGlobalFileCollection.Responses.$200 | Paths.CreateGlobalFileCollection.Responses.$201>
+  /**
+   * getGlobalFileCollection - getGlobalFileCollection
+   * 
+   * Get one global file collection within the requested schema namespace.
+   */
+  'getGlobalFileCollection'(
+    parameters?: Parameters<Paths.V1Collections$SchemaSlug$CollectionId.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetGlobalFileCollection.Responses.$200>
+  /**
+   * updateGlobalFileCollection - updateGlobalFileCollection
+   * 
+   * Update a global file collection using merge semantics.
+   * 
+   * Omitted fields are preserved. Passing `enabled_purposes: []` explicitly clears purpose restrictions.
+   * The collection slug and schema namespace cannot be changed.
+   * 
+   */
+  'updateGlobalFileCollection'(
+    parameters?: Parameters<Paths.V1Collections$SchemaSlug$CollectionId.PathParameters> | null,
+    data?: Paths.UpdateGlobalFileCollection.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.UpdateGlobalFileCollection.Responses.$200>
+  /**
+   * deleteGlobalFileCollection - deleteGlobalFileCollection
+   * 
+   * Delete a global file collection. Files and file relationships are not deleted.
+   * 
+   * Deletion runs as an asynchronous Entity API taxonomy bulk job, which also removes the collection tag
+   * from every file in it. Returns 202 with the job, or 204 when the collection is already absent.
+   * Track the job with Entity API `GET /v1/entity/taxonomies/bulk-jobs/{job_id}`.
+   * 
+   */
+  'deleteGlobalFileCollection'(
+    parameters?: Parameters<Paths.V1Collections$SchemaSlug$CollectionId.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.DeleteGlobalFileCollection.Responses.$202 | Paths.DeleteGlobalFileCollection.Responses.$204>
 }
 
 export interface PathsDictionary {
@@ -7515,6 +7841,62 @@ export interface PathsDictionary {
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.GetGlobalFileCollections.Responses.$200>
+    /**
+     * createGlobalFileCollection - createGlobalFileCollection
+     * 
+     * Create an organization-wide file collection shell for a schema.
+     * 
+     * This endpoint creates only the collection classification; it does not copy, move, or delete files.
+     * Repeating an identical request for the same `collection_slug` returns the existing collection with 200.
+     * A request that reuses the slug with different values returns 409.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.CreateGlobalFileCollection.PathParameters> | null,
+      data?: Paths.CreateGlobalFileCollection.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateGlobalFileCollection.Responses.$200 | Paths.CreateGlobalFileCollection.Responses.$201>
+  }
+  ['/v1/collections/{schemaSlug}/{collectionId}']: {
+    /**
+     * getGlobalFileCollection - getGlobalFileCollection
+     * 
+     * Get one global file collection within the requested schema namespace.
+     */
+    'get'(
+      parameters?: Parameters<Paths.V1Collections$SchemaSlug$CollectionId.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetGlobalFileCollection.Responses.$200>
+    /**
+     * updateGlobalFileCollection - updateGlobalFileCollection
+     * 
+     * Update a global file collection using merge semantics.
+     * 
+     * Omitted fields are preserved. Passing `enabled_purposes: []` explicitly clears purpose restrictions.
+     * The collection slug and schema namespace cannot be changed.
+     * 
+     */
+    'put'(
+      parameters?: Parameters<Paths.V1Collections$SchemaSlug$CollectionId.PathParameters> | null,
+      data?: Paths.UpdateGlobalFileCollection.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.UpdateGlobalFileCollection.Responses.$200>
+    /**
+     * deleteGlobalFileCollection - deleteGlobalFileCollection
+     * 
+     * Delete a global file collection. Files and file relationships are not deleted.
+     * 
+     * Deletion runs as an asynchronous Entity API taxonomy bulk job, which also removes the collection tag
+     * from every file in it. Returns 202 with the job, or 204 when the collection is already absent.
+     * Track the job with Entity API `GET /v1/entity/taxonomies/bulk-jobs/{job_id}`.
+     * 
+     */
+    'delete'(
+      parameters?: Parameters<Paths.V1Collections$SchemaSlug$CollectionId.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.DeleteGlobalFileCollection.Responses.$202 | Paths.DeleteGlobalFileCollection.Responses.$204>
   }
 }
 
@@ -7570,6 +7952,10 @@ export type FileValidationJudgement = Components.Schemas.FileValidationJudgement
 export type FileValidationObservation = Components.Schemas.FileValidationObservation;
 export type FileValidationRequest = Components.Schemas.FileValidationRequest;
 export type FileValidationRuleResult = Components.Schemas.FileValidationRuleResult;
+export type GlobalFileCollection = Components.Schemas.GlobalFileCollection;
+export type GlobalFileCollectionCreateRequest = Components.Schemas.GlobalFileCollectionCreateRequest;
+export type GlobalFileCollectionDeleteJob = Components.Schemas.GlobalFileCollectionDeleteJob;
+export type GlobalFileCollectionUpdateRequest = Components.Schemas.GlobalFileCollectionUpdateRequest;
 export type MeterReadingSuggestedAlternative = Components.Schemas.MeterReadingSuggestedAlternative;
 export type MeterReadingSuggestion = Components.Schemas.MeterReadingSuggestion;
 export type MeterReadingSuggestionError = Components.Schemas.MeterReadingSuggestionError;
