@@ -179,6 +179,7 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`verifyDns`](#verifydns)
 - [`getMobileConfig`](#getmobileconfig)
 - [`putMobileConfig`](#putmobileconfig)
+- [`getGeneratedBlockAttributeUsages`](#getgeneratedblockattributeusages)
 
 **Balance**
 - [`getCustomerBalance`](#getcustomerbalance)
@@ -190,9 +191,30 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`ssoLoginV3`](#ssologinv3)
 
 **Schemas**
+- [`GeneratedBlock`](#generatedblock)
+- [`GeneratedBlockCheck`](#generatedblockcheck)
+- [`GeneratedBlockVersion`](#generatedblockversion)
+- [`GeneratedBlockSource`](#generatedblocksource)
+- [`GeneratedBlockVersionWithSource`](#generatedblockversionwithsource)
+- [`GeneratedBlockConversationTurn`](#generatedblockconversationturn)
+- [`GeneratedBlockConversation`](#generatedblockconversation)
+- [`CreateGeneratedBlockRequest`](#creategeneratedblockrequest)
+- [`UpdateGeneratedBlockRequest`](#updategeneratedblockrequest)
+- [`AppendGeneratedBlockConversationRequest`](#appendgeneratedblockconversationrequest)
+- [`SaveGeneratedBlockDraftRequest`](#savegeneratedblockdraftrequest)
+- [`GeneratedBlockAttributeRead`](#generatedblockattributeread)
+- [`GeneratedBlockAttributeUsage`](#generatedblockattributeusage)
+- [`GeneratedBlockLimits`](#generatedblocklimits)
+- [`GeneratedBlockQuota`](#generatedblockquota)
+- [`GeneratedBlockLimitError`](#generatedblocklimiterror)
+- [`GeneratedBlockVersionRef`](#generatedblockversionref)
+- [`GeneratedBlockUsage`](#generatedblockusage)
+- [`GeneratedBlockUsages`](#generatedblockusages)
+- [`GeneratedBlockBuildUpload`](#generatedblockbuildupload)
 - [`PortalUserPasskey`](#portaluserpasskey)
 - [`MeterReadingCounterDetails`](#meterreadingcounterdetails)
 - [`PortalNotification`](#portalnotification)
+- [`PortalNotificationJourneyCallToAction`](#portalnotificationjourneycalltoaction)
 - [`PortalUserNotificationPreferences`](#portalusernotificationpreferences)
 - [`MobileBuildStatus`](#mobilebuildstatus)
 - [`MobileBranding`](#mobilebranding)
@@ -281,6 +303,7 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`ActionLabel`](#actionlabel)
 - [`Rule`](#rule)
 - [`JourneyActions`](#journeyactions)
+- [`PortalContactConsent`](#portalcontactconsent)
 - [`JourneyContextUsagesRequest`](#journeycontextusagesrequest)
 - [`JourneyContextUsagesResponse`](#journeycontextusagesresponse)
 - [`ExternalLink`](#externallink)
@@ -448,6 +471,7 @@ const { data } = await client.createUserV3(
     first_name: 'John',
     last_name: 'Doe',
     contactId: '5da0a718-c822-403d-9f5d-20d4584e0528',
+    invitation_token: 'string',
     orgId: 728,
     password: '124n$aAJs*d41h4',
     contactIdentifiers: {},
@@ -3170,6 +3194,12 @@ const { data } = await client.getContact()
         }
       ]
     }
+  ],
+  "consents": [
+    {
+      "definition_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "status": "active"
+    }
   ]
 }
 ```
@@ -5012,7 +5042,8 @@ const { data } = await client.canTriggerPortalFlow(
         shared_with_end_customer: true,
         _tags: ['example', 'mock']
       }
-    }
+    },
+    file_ids: ['string']
   },
 )
 ```
@@ -5022,7 +5053,8 @@ const { data } = await client.canTriggerPortalFlow(
 
 ```json
 {
-  "can_trigger": true
+  "can_trigger": true,
+  "file_id": "string"
 }
 ```
 
@@ -5167,7 +5199,9 @@ Get outstanding workflow tasks for the portal user
 `GET /v2/portal/engagement/tasks`
 
 ```ts
-const { data } = await client.getOutstandingTasks()
+const { data } = await client.getOutstandingTasks({
+  block_id: 'example',
+})
 ```
 
 <details>
@@ -5186,6 +5220,8 @@ const { data } = await client.getOutstandingTasks()
       "step_name": "string",
       "journey_id": "string",
       "complete_task_automatically": true,
+      "journey_mode": "fill",
+      "create_submission": true,
       "title": "string",
       "subtitle": "string"
     }
@@ -5274,7 +5310,10 @@ const { data } = await client.getEntityPortalWorkflows({
             "journeyId": "string",
             "name": "string",
             "portal_button_label": "string",
-            "complete_task_automatically": true
+            "complete_task_automatically": true,
+            "run_by": "person",
+            "mode": "fill",
+            "create_submission": true
           },
           "assigned_to": ["string"],
           "phase_id": "string",
@@ -5401,7 +5440,10 @@ const { data } = await client.getEntityPortalWorkflowsBatch(
                 "journeyId": "string",
                 "name": "string",
                 "portal_button_label": "string",
-                "complete_task_automatically": true
+                "complete_task_automatically": true,
+                "run_by": "person",
+                "mode": "fill",
+                "create_submission": true
               },
               "assigned_to": ["string"],
               "phase_id": "string",
@@ -6127,6 +6169,13 @@ const { data } = await client.getPortalPage({
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6178,6 +6227,13 @@ const { data } = await client.updatePortalPage(
     is_detail: false,
     detail_schema: 'contact',
     show_in_navigation: false,
+    icon_name: 'bolt',
+    custom_icon: {
+      file_id: 'string',
+      url: 'string',
+      name: 'string',
+      keep_original_colors: true
+    },
     is_public: true,
     parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
     is_entry_route: false,
@@ -6212,6 +6268,13 @@ const { data } = await client.updatePortalPage(
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6282,6 +6345,13 @@ const { data } = await client.detachPortalPage({
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6391,6 +6461,13 @@ const { data } = await client.getPortalPages({
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -6443,6 +6520,13 @@ const { data } = await client.createPortalPage(
     is_detail: false,
     detail_schema: 'contact',
     show_in_navigation: false,
+    icon_name: 'bolt',
+    custom_icon: {
+      file_id: 'string',
+      url: 'string',
+      name: 'string',
+      keep_original_colors: true
+    },
     is_public: true,
     parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
     is_entry_route: false,
@@ -6477,6 +6561,13 @@ const { data } = await client.createPortalPage(
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6536,6 +6627,13 @@ const { data } = await client.getPublicPages({
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -6588,6 +6686,13 @@ const { data } = await client.interpolatePortalPages(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: {
+          file_id: 'string',
+          url: 'string',
+          name: 'string',
+          keep_original_colors: true
+        },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -6639,6 +6744,13 @@ const { data } = await client.interpolatePortalPages(
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -6731,6 +6843,13 @@ const { data } = await client.getDefaultPages()
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -7144,6 +7263,7 @@ Lists the 360 notifications addressed to the authenticated portal user, newest f
 const { data } = await client.listPortalNotifications({
   cursor: 'example',
   limit: 1,
+  block_id: 'example',
 })
 ```
 
@@ -7169,7 +7289,27 @@ const { data } = await client.listPortalNotifications({
       },
       "created_at": "1970-01-01T00:00:00.000Z",
       "read": false,
-      "redirect_url": "string"
+      "trigger_key": "entity_added:contract:0d3a1f2b-9b4e-4c53-8a35-0c5f1a7d2e61",
+      "redirect_url": "string",
+      "call_to_action": {
+        "type": "journey",
+        "journey_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "label": "Zählerstand melden",
+        "context_params": [
+          {
+            "key": "wf_execution_id",
+            "value": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f"
+          }
+        ],
+        "task": {
+          "flow_execution_id": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f",
+          "task_id": "2mukrc46bqq",
+          "entity_id": "string",
+          "entity_schema": "contract",
+          "mode": "fill",
+          "create_submission": true
+        }
+      }
     }
   ]
 }
@@ -7630,6 +7770,8 @@ const { data } = await client.createPortalConfig(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: { /* ... */ },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -7976,6 +8118,8 @@ const { data } = await client.createPortalConfig(
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -8350,6 +8494,8 @@ const { data } = await client.getPortalConfigV3({
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -8716,6 +8862,8 @@ const { data } = await client.putPortalConfig(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: { /* ... */ },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -9069,6 +9217,8 @@ const { data } = await client.putPortalConfig(
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -9641,6 +9791,8 @@ const { data } = await client.getPortalRevision({
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -10181,6 +10333,8 @@ const { data } = await client.validatePortalConfig(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: { /* ... */ },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -10791,6 +10945,8 @@ const { data } = await client.clonePortalConfig(
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -11326,7 +11482,343 @@ const { data } = await client.putMobileConfig(
 
 ---
 
+### `getGeneratedBlockAttributeUsages`
+
+The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with the blocks that read it. Deleted blocks and drafts are left out; hidden blocks cou
+
+`GET /v3/portal/generated-blocks:attribute-usages`
+
+```ts
+const { data } = await client.getGeneratedBlockAttributeUsages({
+  slug: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "attribute": "tariff_label",
+      "blocks": [
+        {
+          "block_id": "string",
+          "description": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ## Schemas
+
+### `GeneratedBlock`
+
+A custom block generated from an admin's description. It has at most one draft and one approved version. Pages place it as a `custom_block` with `props.__customPortalBlock.generatedBlockId`.
+
+
+```ts
+type GeneratedBlock = {
+  block_id: string // uuid
+  org_id: string
+  description: string
+  approved_version_id?: string
+  draft_version_id?: string
+  hidden_at?: string // date-time
+  deleted_at?: string // date-time
+  created_at: string // date-time
+  created_by?: string
+  updated_at: string // date-time
+  rev: number
+}
+```
+
+### `GeneratedBlockCheck`
+
+```ts
+type GeneratedBlockCheck = {
+  id: string
+  status: "passed" | "failed" | "skipped"
+  detail?: string
+}
+```
+
+### `GeneratedBlockVersion`
+
+```ts
+type GeneratedBlockVersion = {
+  version_id: string
+  block_id: string
+  org_id: string
+  state?: "draft" | "approved" | "previous"
+  kind: "generation" | "rebuild" | "repair"
+  spark_image_tag?: string
+  checks: Array<{
+    id: string
+    status: "passed" | "failed" | "skipped"
+    detail?: string
+  }>
+  reads: string[]
+  attribute_reads?: Array<{
+    slug?: string
+    attribute: string
+  }>
+  opens: string[]
+  made_by?: string
+  created_at: string // date-time
+  updated_at: string // date-time
+  build_uploaded_at?: string // date-time
+  approved_at?: string // date-time
+  superseded_at?: string // date-time
+  generation_month?: string
+  model_turns?: number
+}
+```
+
+### `GeneratedBlockSource`
+
+```ts
+type GeneratedBlockSource = {
+  files: Record<string, string>
+}
+```
+
+### `GeneratedBlockVersionWithSource`
+
+```ts
+type GeneratedBlockVersionWithSource = {
+  version_id: string
+  block_id: string
+  org_id: string
+  state?: "draft" | "approved" | "previous"
+  kind: "generation" | "rebuild" | "repair"
+  spark_image_tag?: string
+  checks: Array<{
+    id: string
+    status: "passed" | "failed" | "skipped"
+    detail?: string
+  }>
+  reads: string[]
+  attribute_reads?: Array<{
+    slug?: string
+    attribute: string
+  }>
+  opens: string[]
+  made_by?: string
+  created_at: string // date-time
+  updated_at: string // date-time
+  build_uploaded_at?: string // date-time
+  approved_at?: string // date-time
+  superseded_at?: string // date-time
+  generation_month?: string
+  model_turns?: number
+  build_url?: string
+  source?: {
+    files: Record<string, string>
+  }
+}
+```
+
+### `GeneratedBlockConversationTurn`
+
+```ts
+type GeneratedBlockConversationTurn = {
+  role: "admin" | "assistant" | "system"
+  content: string
+  created_at?: string // date-time
+}
+```
+
+### `GeneratedBlockConversation`
+
+```ts
+type GeneratedBlockConversation = {
+  version_id?: string
+  turns: Array<{
+    role: "admin" | "assistant" | "system"
+    content: string
+    created_at?: string // date-time
+  }>
+}
+```
+
+### `CreateGeneratedBlockRequest`
+
+```ts
+type CreateGeneratedBlockRequest = {
+  description: string
+}
+```
+
+### `UpdateGeneratedBlockRequest`
+
+```ts
+type UpdateGeneratedBlockRequest = {
+  description?: string
+  hidden?: boolean
+}
+```
+
+### `AppendGeneratedBlockConversationRequest`
+
+```ts
+type AppendGeneratedBlockConversationRequest = {
+  turns: Array<{
+    role: "admin" | "assistant" | "system"
+    content: string
+    created_at?: string // date-time
+  }>
+  kind?: "generation" | "rebuild" | "repair"
+}
+```
+
+### `SaveGeneratedBlockDraftRequest`
+
+```ts
+type SaveGeneratedBlockDraftRequest = {
+  source: {
+    files: Record<string, string>
+  }
+  kind?: "generation" | "rebuild" | "repair"
+  spark_image_tag?: string
+  checks?: Array<{
+    id: string
+    status: "passed" | "failed" | "skipped"
+    detail?: string
+  }>
+  reads?: string[]
+  attribute_reads?: Array<{
+    slug?: string
+    attribute: string
+  }>
+  opens?: string[]
+  made_by?: string
+}
+```
+
+### `GeneratedBlockAttributeRead`
+
+```ts
+type GeneratedBlockAttributeRead = {
+  slug?: string
+  attribute: string
+}
+```
+
+### `GeneratedBlockAttributeUsage`
+
+```ts
+type GeneratedBlockAttributeUsage = {
+  attribute: string
+  blocks: Array<{
+    block_id: string
+    description: string
+  }>
+}
+```
+
+### `GeneratedBlockLimits`
+
+```ts
+type GeneratedBlockLimits = {
+  approved_blocks: number
+  generations_per_month: number
+  model_turns_per_generation: number
+}
+```
+
+### `GeneratedBlockQuota`
+
+```ts
+type GeneratedBlockQuota = {
+  month: string
+  limits: {
+    approved_blocks: number
+    generations_per_month: number
+    model_turns_per_generation: number
+  }
+  approved_blocks: number
+  generations: number
+}
+```
+
+### `GeneratedBlockLimitError`
+
+```ts
+type GeneratedBlockLimitError = {
+  message?: string
+  reason?: string
+  limit?: number
+}
+```
+
+### `GeneratedBlockVersionRef`
+
+```ts
+type GeneratedBlockVersionRef = {
+  version_id: string
+}
+```
+
+### `GeneratedBlockUsage`
+
+```ts
+type GeneratedBlockUsage = {
+  source: "global_blocks" | "page" | "revision"
+  portal: {
+    id: string
+    name?: string
+  }
+  revision_id?: string
+  page?: {
+    id: string
+    slug?: string
+    name?: string
+  }
+  block_id: string
+}
+```
+
+### `GeneratedBlockUsages`
+
+```ts
+type GeneratedBlockUsages = {
+  usages: Array<{
+    source: "global_blocks" | "page" | "revision"
+    portal: {
+      id: { ... }
+      name?: { ... }
+    }
+    revision_id?: string
+    page?: {
+      id: { ... }
+      slug?: { ... }
+      name?: { ... }
+    }
+    block_id: string
+  }>
+  live_page_count: number
+  status: "ok" | "partial"
+  scanned: number
+}
+```
+
+### `GeneratedBlockBuildUpload`
+
+```ts
+type GeneratedBlockBuildUpload = {
+  version_id: string
+  upload_url: string
+  build_url: string
+}
+```
 
 ### `PortalUserPasskey`
 
@@ -11375,7 +11867,49 @@ type PortalNotification = {
   }
   created_at?: string // date-time
   read: boolean
+  trigger_key?: string
   redirect_url?: string
+  call_to_action?: {
+    type: "journey"
+    journey_id: string
+    label?: string
+    context_params: Array<{
+      key: { ... }
+      value: { ... }
+    }>
+    task?: {
+      flow_execution_id: { ... }
+      task_id: { ... }
+      entity_id?: { ... }
+      entity_schema?: { ... }
+      mode?: { ... }
+      create_submission?: { ... }
+    }
+  }
+}
+```
+
+### `PortalNotificationJourneyCallToAction`
+
+Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`.
+
+```ts
+type PortalNotificationJourneyCallToAction = {
+  type: "journey"
+  journey_id: string
+  label?: string
+  context_params: Array<{
+    key: string
+    value: string
+  }>
+  task?: {
+    flow_execution_id: string
+    task_id: string
+    entity_id?: string
+    entity_schema?: string
+    mode?: "fill" | "review"
+    create_submission?: boolean
+  }
 }
 ```
 
@@ -11913,7 +12447,7 @@ type CommonConfigAttributes = {
 
 ### `EngagementCenterTaskTemplates`
 
-Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step
+Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-s
 
 ```ts
 type EngagementCenterTaskTemplates = {
@@ -11926,7 +12460,7 @@ type EngagementCenterTaskTemplates = {
 
 ```ts
 type NotificationTriggerConfig = {
-  trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_overdue"
+  trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_assigned" | "workflow_step_overdue"
   entity_schema?: string
   enabled?: boolean
   template_id?: string // uuid
@@ -12664,6 +13198,7 @@ type UserRequest = {
   first_name?: string
   last_name?: string
   contactId?: string // uuid
+  invitation_token?: string
 }
 ```
 
@@ -12675,6 +13210,7 @@ type CreateUserRequest = {
   first_name?: string
   last_name?: string
   contactId?: string // uuid
+  invitation_token?: string
   orgId?: string
   password?: string
   contactIdentifiers?: Record<string, string>
@@ -13435,6 +13971,17 @@ type JourneyActions = {
 }
 ```
 
+### `PortalContactConsent`
+
+The current state of one of the contact's consents, given for a consent definition.
+
+```ts
+type PortalContactConsent = {
+  definition_id: string
+  status: "active" | "pending" | "declined" | "unknown"
+}
+```
+
 ### `JourneyContextUsagesRequest`
 
 ```ts
@@ -13506,6 +14053,8 @@ type OutstandingTask = {
   step_name: string
   journey_id: string
   complete_task_automatically?: boolean
+  journey_mode?: "fill" | "review"
+  create_submission?: boolean
   title?: string
   subtitle?: string
 }
@@ -13573,6 +14122,9 @@ type PortalWorkflow = {
       name?: { ... }
       portal_button_label?: { ... }
       complete_task_automatically?: { ... }
+      run_by?: { ... }
+      mode?: { ... }
+      create_submission?: { ... }
     }
     assigned_to?: string[]
     phase_id?: string
@@ -13701,6 +14253,9 @@ type PortalWorkflowTask = {
     name?: string
     portal_button_label?: string
     complete_task_automatically?: boolean
+    run_by?: "person" | "automated"
+    mode?: "fill" | "review"
+    create_submission?: boolean
   }
   assigned_to?: string[]
   phase_id?: string
@@ -14064,6 +14619,7 @@ type TriggerPortalFlow = {
       _tags?: { ... }
     }
   }
+  file_ids?: string[]
 }
 ```
 
@@ -15544,6 +16100,13 @@ type PageRequest = {
   is_detail?: boolean
   detail_schema?: string
   show_in_navigation?: boolean
+  icon_name?: string
+  custom_icon?: {
+    file_id: string
+    url: string
+    name?: string
+    keep_original_colors?: boolean
+  }
   is_public?: boolean
   parentId?: string
   is_entry_route?: boolean
@@ -15589,6 +16152,13 @@ type Page = {
   is_detail?: boolean
   detail_schema?: string
   show_in_navigation?: boolean
+  icon_name?: string
+  custom_icon?: {
+    file_id: string
+    url: string
+    name?: string
+    keep_original_colors?: boolean
+  }
   is_public?: boolean
   parentId?: string
   is_entry_route?: boolean

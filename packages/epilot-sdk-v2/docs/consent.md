@@ -571,6 +571,7 @@ const { data } = await client.listContactConsentChanges({
       "old_identifier": "string",
       "source": "journey",
       "source_id": "string",
+      "shown_text": "<p>I agree that ACME Energy may send me the PV newsletter by email.</p>",
       "actor": {
         "type": "user",
         "id": "string"
@@ -934,6 +935,7 @@ type ConsentChange = {
   old_identifier?: string
   source: string
   source_id?: string
+  shown_text?: string
   actor?: {
     type?: string
     id?: string
@@ -960,6 +962,7 @@ type ConsentChangeListResponse = {
     old_identifier?: string
     source: string
     source_id?: string
+    shown_text?: string
     actor?: {
       type?: { ... }
       id?: { ... }
