@@ -1504,6 +1504,11 @@
             "type": "string",
             "description": "A reference within the source, e.g. the submission or the import job"
           },
+          "shown_text": {
+            "type": "string",
+            "description": "For an answer given in a journey: the consent text as the customer saw it, with environment variables\nfilled in, copied from the journey submission named by `source_id`. Plain text, as the journey app\nsubmits it: lines separated by `\\n`, list items starting with `- `, links as their URL in brackets. Kept\nunchanged as evidence; a forged submission can hold anything, so show it as text, never as HTML. Missing\nfor answers that did not come from a journey, and for journey answers whose text could not be found.\n",
+            "example": "<p>I agree that ACME Energy may send me the PV newsletter by email.</p>"
+          },
           "actor": {
             "type": "object",
             "description": "Who made the write, from the entity event",

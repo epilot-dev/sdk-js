@@ -20,6 +20,10 @@
       "description": "Journey V2 operations"
     },
     {
+      "name": "Journeys V4",
+      "description": "Journey operations in config v4"
+    },
+    {
       "name": "journey_schema",
       "x-displayName": "Journey",
       "description": "<SchemaDefinition schemaRef=\"#/components/schemas/Journey\" />\n"
@@ -30,7 +34,8 @@
       "name": "APIs",
       "tags": [
         "Journeys",
-        "Journeys V2"
+        "Journeys V2",
+        "Journeys V4"
       ]
     },
     {
@@ -204,7 +209,7 @@
           }
         ],
         "summary": "removeJourney",
-        "description": "Remove journey by id",
+        "description": "Remove journey by id.\n\nDeletes the journey configuration and its linked journey entity. The entity is soft\ndeleted (moved to the trash) by default; pass `purge=true` to delete it permanently.\nA linked entity that no longer exists does not fail the delete: the configuration is\nremoved and the operation succeeds.\n",
         "tags": [
           "Journeys"
         ],
@@ -218,6 +223,16 @@
               "type": "string",
               "format": "uuid",
               "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+            }
+          },
+          {
+            "name": "purge",
+            "in": "query",
+            "description": "Permanently deletes the linked journey entity and its activity history when set to `true`, instead of moving it to the trash. Cannot be undone.\n",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -264,6 +279,99 @@
         }
       }
     },
+    "/v1/journey/partials:extract": {
+      "post": {
+        "operationId": "extractPartial",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:create",
+            "resource": "journey"
+          },
+          {
+            "action": "entity:edit",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "extractPartial",
+        "description": "Creates a partial journey from consecutive steps of a journey, as the journey is saved, including changes not published yet. The partial gets copies of the selected steps with new IDs, together with the logic, data sources and context parameters those steps use. The source journey is not changed. Mapping rules of a journey on new mappings that read only the selected blocks are stored with the partial as suggested mappings; a journey on legacy mappings gives none. When the partial has no errors, it is published as version 1. Otherwise its first revision is saved, not published, and `issues` says why. Requires the permission to create journeys and to edit the source journey. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sourceJourneyId",
+                  "stepIds",
+                  "name"
+                ],
+                "properties": {
+                  "sourceJourneyId": {
+                    "type": "string",
+                    "description": "The journey to copy the steps from.",
+                    "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+                  },
+                  "stepIds": {
+                    "type": "array",
+                    "description": "The steps to copy, consecutive in the journey. Steps that belong to a partial cannot be selected.\n",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Name of the new partial. Must not be blank.",
+                    "example": "Customer details"
+                  },
+                  "description": {
+                    "type": "string",
+                    "description": "Description of the new partial, shown to the journeys that use it."
+                  },
+                  "sourceRevisionId": {
+                    "type": "string",
+                    "description": "For a journey with saved revisions: the revision the steps were picked in. When the journey has been saved since, the request is answered with `409` and nothing is created. Leave it out for a journey without saved revisions.\n",
+                    "example": "4"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The partial was created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExtractedPartialResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The steps cannot become a partial, with `details.error_code` `EXTRACTION_REFUSED` and `details.reason`: `EMPTY` (no steps), `UNKNOWN_STEP` (a step is not in the journey), `NOT_CONSECUTIVE`, `STEP_IN_PARTIAL` (a step belongs to a partial), `LEGACY_LOGIC` (the journey's logic has to be migrated first), `IS_PARTIAL` (the journey is a partial itself), `IS_LAUNCHER` (the journey is a journey launcher) or `HAS_PAYMENT` (a step has a payment block). Also returned, with `details.partial_issues`, when the copied steps would make an invalid partial, and when `name` is blank.\n"
+          },
+          "403": {
+            "description": "No permission to create journeys or to edit the source journey"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or source journey not found"
+          },
+          "409": {
+            "description": "The source journey was saved after the revision given in `sourceRevisionId`, with `details.error_code` `JOURNEY_CHANGED`.\n"
+          }
+        }
+      }
+    },
     "/v1/journey/partials/{id}/usages": {
       "get": {
         "operationId": "getPartialUsages",
@@ -274,7 +382,7 @@
           }
         ],
         "summary": "getPartialUsages",
-        "description": "Lists the journeys of the organization that use the partial journey, with the IDs of their partial instances. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "description": "Lists the journeys of the organization that use the partial journey, with the IDs of their partial instances, whether the caller may edit each, and the last roll-out result applied to each. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
         "tags": [
           "Journeys"
         ],
@@ -316,6 +424,515 @@
         }
       }
     },
+    "/v1/journey/partials/{id}/versions": {
+      "get": {
+        "operationId": "listPartialVersions",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:view",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "listPartialVersions",
+        "description": "Lists the published versions of a partial, newest first. Every publish of a partial journey creates a new version, including publishing an older revision again. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Partial journey ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The published versions of the partial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialVersionList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to view journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or partial not found"
+          }
+        }
+      }
+    },
+    "/v1/journey/partials/{id}/versions/{version}": {
+      "get": {
+        "operationId": "getPartialVersion",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:view",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "getPartialVersion",
+        "description": "Returns one published version of a partial with its datasources, as they were when the version was published. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Partial journey ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "description": "Version number of the partial",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "example": 3
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The version of the partial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialVersion"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to view journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or partial or version not found"
+          }
+        }
+      }
+    },
+    "/v1/journey/partials/{id}/rollouts": {
+      "post": {
+        "operationId": "startPartialRollout",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:edit",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "startPartialRollout",
+        "description": "Starts testing the selected journeys that use a partial, each with its own published target version, which may be older than the version it uses (a rollback). Journeys already on their target, and journeys the caller may not edit, are skipped. Nothing changes until the tested journeys are rolled out. `version` instead of `items` is deprecated and starts the test for every journey that uses the partial. Send exactly one of `items` and `version`. Returns `202` with the roll-out. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Partial journey ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "Send exactly one of `items` and `version`.",
+                "properties": {
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "The journeys to test, each with its target version. A journey may be listed only once.\n",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "journey_id",
+                        "target_version"
+                      ],
+                      "properties": {
+                        "journey_id": {
+                          "type": "string",
+                          "description": "A journey that uses the partial."
+                        },
+                        "target_version": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "description": "The published version of the partial to test in this journey. May be older than the version the journey uses.\n",
+                          "example": 3
+                        }
+                      }
+                    }
+                  },
+                  "version": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "deprecated": true,
+                    "description": "Deprecated, use `items`. The published version of the partial to test in every journey that uses it.\n",
+                    "example": 3
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The roll-out was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialRollout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid body: both or neither of `items` and `version`, an empty or duplicate `items` list, or an invalid version. When a journey in `items` does not use the partial, `details.journey_ids` lists those journeys."
+          },
+          "403": {
+            "description": "No permission to edit journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or a target version is not published"
+          },
+          "409": {
+            "description": "Another roll-out of the partial is still in progress, with `details.error_code` `ROLLOUT_IN_PROGRESS`"
+          }
+        }
+      }
+    },
+    "/v1/journey/partials/{id}/rollouts:latest": {
+      "get": {
+        "operationId": "getLatestPartialRollout",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:edit",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "getLatestPartialRollout",
+        "description": "Returns the most recent roll-out of the partial with the state of each journey. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Partial journey ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The most recent roll-out of the partial",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialRollout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to edit journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or the partial has no roll-out"
+          }
+        }
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}": {
+      "get": {
+        "operationId": "getPartialRollout",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:edit",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "getPartialRollout",
+        "description": "Returns a roll-out with the state of each journey. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rolloutId",
+            "in": "path",
+            "description": "Roll-out ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The roll-out",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialRollout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to edit journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or roll-out not found"
+          }
+        }
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}:apply": {
+      "post": {
+        "operationId": "applyPartialRollout",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:edit",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "applyPartialRollout",
+        "description": "Rolls out the partial version to the selected journeys of a tested roll-out. Each journey is tested again against its current published version. Journeys without problems are published with the new version; a draft in progress stays the journey's draft. Journeys with problems and no draft in progress get the new version as an unpublished revision; journeys with problems and a draft in progress are skipped. The other journeys of the roll-out are skipped. Returns `202` with the roll-out, which runs in the background. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rolloutId",
+            "in": "path",
+            "description": "Roll-out ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "journey_ids"
+                ],
+                "properties": {
+                  "journey_ids": {
+                    "type": "array",
+                    "minItems": 1,
+                    "description": "The journeys to roll out to, from the journeys the roll-out tested.",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The roll-out was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialRollout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No journeys selected, or a selected journey was not tested by this roll-out"
+          },
+          "403": {
+            "description": "No permission to edit journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or roll-out not found"
+          },
+          "409": {
+            "description": "The roll-out has not finished testing or was already started (`details.error_code` `ROLLOUT_NOT_TESTED`), or another roll-out of the partial is in progress (`ROLLOUT_IN_PROGRESS`)"
+          }
+        }
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}:cancel": {
+      "post": {
+        "operationId": "cancelPartialRollout",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:edit",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "cancelPartialRollout",
+        "description": "Stops a roll-out. Journeys it has not reached yet are skipped; journeys it already saved or published stay as they are. A roll-out that has finished testing and was not started is cancelled at once; a finished roll-out is returned unchanged. Returns `202` with the roll-out. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rolloutId",
+            "in": "path",
+            "description": "Roll-out ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The roll-out is stopping, or has stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialRollout"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No permission to edit journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or roll-out not found"
+          }
+        }
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}:retry": {
+      "post": {
+        "operationId": "retryPartialRollout",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:edit",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "retryPartialRollout",
+        "description": "Starts a new roll-out of the same partial version to the journeys that failed in a finished roll-out, beginning with a test, as when a roll-out is started. Journeys that no longer use the partial are left out. Returns `202` with the new roll-out, which refers to the one it retries. Only available for organizations with journey partials enabled; returns `404` otherwise.\n",
+        "tags": [
+          "Journeys"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "rolloutId",
+            "in": "path",
+            "description": "Roll-out ID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "The new roll-out was started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialRollout"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No journey failed in the roll-out"
+          },
+          "403": {
+            "description": "No permission to edit journeys"
+          },
+          "404": {
+            "description": "Journey partials not enabled for the organization, or roll-out or partial version not found"
+          },
+          "409": {
+            "description": "The roll-out, or another roll-out of the partial, is still in progress, with `details.error_code` `ROLLOUT_IN_PROGRESS`"
+          }
+        }
+      }
+    },
     "/v1/journey/configuration/{id}/revisions": {
       "post": {
         "operationId": "createJourneyRevision",
@@ -326,7 +943,7 @@
           }
         ],
         "summary": "createJourneyRevision",
-        "description": "Creates a revision: an immutable copy of the complete journey configuration, identified by `revision_id`. Nothing customers receive changes; the revision only becomes the published version when it is published. The payload is complete and is not merged against the journey record or the previous revision. The entity datasource set of the revision is stored separately through the datasources API under the same `revision_id`.\n\nOnly available for organizations with journey versioning enabled; returns `404` otherwise.\n",
+        "description": "Creates a revision: an immutable copy of the complete journey configuration, identified by `revision_id`. Nothing customers receive changes; the revision only becomes the published version when it is published. The payload is complete and is not merged against the journey record or the previous revision. The entity datasource set of the revision is stored separately through the datasources API under the same `revision_id`.\n\nPartial instances that cannot be expanded do not prevent the save: their errors are returned in `partial_warnings`, and the revision cannot be published until a later revision resolves them. The same holds for a partial that refers to steps or blocks it does not contain (`PARTIAL_LINKS_OUTSIDE`, `PARTIAL_REFERENCES_OUTSIDE`); a partial's other errors reject the save with `400`.\n\nOnly available for organizations with journey versioning enabled; returns `404` otherwise.\n",
         "tags": [
           "Journeys"
         ],
@@ -669,7 +1286,14 @@
             "description": "Journey versioning not enabled for the organization, or journey or revision not found"
           },
           "409": {
-            "description": "The journey record changed between read and publish, please try again"
+            "description": "The journey record changed between read and publish, please try again. Also returned when the revision cannot be published because of its partials, with `details.error_code`: `PARTIAL_HAS_ERRORS` when the revision was saved with partial errors (`details.partial_error_count`), or `PARTIAL_VERSION_DIFFERS_FROM_LIVE` when a partial instance uses another version than the published journey, older or newer, although this revision did not choose it and the author did not keep it on purpose (`details.stale_instances`).\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublishRevisionConflict"
+                }
+              }
+            }
           }
         }
       }
@@ -806,7 +1430,7 @@
           }
         ],
         "summary": "resolveJourneyExternalValues",
-        "description": "Resolve the External Values hooks this journey's validation rules compare against.\n\nThe journey runtime never calls external-values-api itself. A request names a datasource\nid declared by the saved journey config; the app and hook it resolves are read from that\nconfig, so a visitor cannot aim an installed app's integration at an arbitrary hook.\n\nRequires a portal token: a hook call reaches the organization's third-party system, so it\nstays behind the identified-customer boundary. Public journeys skip these conditions.\n\nAnswers 200 whenever the request itself was valid, including when a hook failed — per\ndatasource, so one unreachable system never fails the rules that did resolve.\n",
+        "description": "Resolve the External Values hooks this journey's validation rules compare against.\n\nThe journey runtime never calls external-values-api itself. A request names a datasource\nid declared by the saved journey config; the app and hook it resolves are read from that\nconfig, so a visitor cannot aim an installed app's integration at an arbitrary hook.\n\nRequires a portal token, or the contact identification token of a contact identified by\nregistration identifiers: a hook call reaches the organization's third-party system, so it\nstays behind the identified-customer boundary. Anonymous visitors skip these conditions.\n\nAnswers 200 whenever the request itself was valid, including when a hook failed — per\ndatasource, so one unreachable system never fails the rules that did resolve.\n",
         "security": [
           {
             "PortalAuth": []
@@ -860,7 +1484,7 @@
             "description": "Malformed request body"
           },
           "403": {
-            "description": "Not an identified portal user, or not permitted to read this journey"
+            "description": "Not a portal token or contact identification token, or not permitted to read this journey"
           }
         }
       }
@@ -1095,7 +1719,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Journey"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Journey"
+                    },
+                    {
+                      "$ref": "#/components/schemas/JourneyFindings"
+                    }
+                  ]
                 }
               }
             }
@@ -1202,7 +1833,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JourneyResponse"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/JourneyResponse"
+                    },
+                    {
+                      "$ref": "#/components/schemas/JourneyFindings"
+                    }
+                  ]
                 }
               }
             }
@@ -1327,7 +1965,7 @@
           }
         ],
         "summary": "createJourneyV2",
-        "description": "Create a Journey",
+        "description": "Create a Journey. With `dryRun=true`, runs every check of the create and answers `200` with a `JourneyDryRunResult` instead, creating nothing (see the `dryRun` parameter).\n",
         "tags": [
           "Journeys V2"
         ],
@@ -1342,6 +1980,9 @@
           "description": "Payload"
         },
         "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyDryRun"
+          },
           {
             "name": "skipAutomation",
             "in": "query",
@@ -1360,7 +2001,14 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JourneyCreationRequestV2"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/JourneyCreationRequestV2"
+                    },
+                    {
+                      "$ref": "#/components/schemas/JourneyFindings"
+                    }
+                  ]
                 }
               }
             }
@@ -1386,7 +2034,7 @@
           }
         ],
         "summary": "updateJourneyV2",
-        "description": "Update a Journey",
+        "description": "Update a Journey. With `dryRun=true`, runs every check of the update against the stored journey and answers `200` with a `JourneyDryRunResult` instead, writing nothing (see the `dryRun` parameter).\n",
         "tags": [
           "Journeys V2"
         ],
@@ -1400,7 +2048,11 @@
           },
           "description": "Payload"
         },
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyDryRun"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -1413,6 +2065,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PartialWarnings"
+                    },
+                    {
+                      "$ref": "#/components/schemas/JourneyFindings"
                     }
                   ]
                 }
@@ -1491,6 +2146,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/PartialWarnings"
+                    },
+                    {
+                      "$ref": "#/components/schemas/JourneyFindings"
                     }
                   ]
                 }
@@ -1587,7 +2245,7 @@
           }
         ],
         "summary": "removeJourneyV2",
-        "description": "Remove journey by id",
+        "description": "Remove journey by id.\n\nDeletes the journey configuration and its linked journey entity. The entity is soft\ndeleted (moved to the trash) by default; pass `purge=true` to delete it permanently.\nA linked entity that no longer exists does not fail the delete: the configuration is\nremoved and the operation succeeds.\n",
         "tags": [
           "Journeys V2"
         ],
@@ -1601,6 +2259,16 @@
               "type": "string",
               "format": "uuid",
               "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+            }
+          },
+          {
+            "name": "purge",
+            "in": "query",
+            "description": "Permanently deletes the linked journey entity and its activity history when set to `true`, instead of moving it to the trash. Cannot be undone.\n",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
             }
           }
         ],
@@ -1794,6 +2462,168 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v4/journey/configuration/{journey_id}": {
+      "get": {
+        "operationId": "getJourneyConfigV4",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:view",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "getJourneyConfigV4",
+        "description": "The published journey of the caller's organization in config v4: the fields journey-api owns, and under `config` exactly what a write accepts. Nothing is added at read time and nothing is written. Answers `404` for a journey of another organization, and for a journey that has no config v4 yet.\n",
+        "tags": [
+          "Journeys V4"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyIdV4"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The journey",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyV4"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedV4"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenV4"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundV4"
+          }
+        }
+      }
+    },
+    "/v4/journey/configuration/{journey_id}/revisions/{revision_id}": {
+      "get": {
+        "operationId": "getJourneyConfigRevisionV4",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:view",
+            "resource": "journey:*"
+          }
+        ],
+        "summary": "getJourneyConfigRevisionV4",
+        "description": "One revision of a journey of the caller's organization in config v4. A revision that was never published is only served to callers who may edit the journey. The fields outside `config` are the journey's own and current; `config` is the revision's.\n",
+        "tags": [
+          "Journeys V4"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyIdV4"
+          },
+          {
+            "$ref": "#/components/parameters/RevisionIdV4"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The journey at that revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JourneyV4"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/UnauthorizedV4"
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenV4"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundV4"
+          }
+        }
+      }
+    },
+    "/v4/journey/public/configuration/{journey_id}": {
+      "get": {
+        "operationId": "getPublicJourneyConfigV4",
+        "x-epilot-permissions": [
+          {
+            "anyOf": [
+              {
+                "action": "entity:view",
+                "resource": "journey:*"
+              },
+              {
+                "access": "portal"
+              }
+            ]
+          }
+        ],
+        "summary": "getPublicJourneyConfigV4",
+        "description": "The journey as a customer runs it, in config v4. Needs no token for a public journey; a private journey needs a portal token of its organization or a user token that may view it. `revision_id` serves a revision other than the published one, so a session can stay on the revision it started on; a revision that was never published is only served to callers who may edit the journey.\n",
+        "tags": [
+          "Journeys V4"
+        ],
+        "security": [
+          {},
+          {
+            "EpilotAuth": []
+          },
+          {
+            "PortalAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyIdV4"
+          },
+          {
+            "name": "revision_id",
+            "in": "query",
+            "description": "Revision to serve in place of the published one",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "42"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The journey",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicJourneyV4"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/ForbiddenV4"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFoundV4"
           }
         }
       }
@@ -2211,11 +3041,88 @@
         }
       },
       "JourneyTemplatingContext": {
-        "description": "What the journey's Handlebars templates need from the organization, derived from the served configuration only. Present when the journey contains templates and templating is enabled for the organization. Read-only: like `featureFlags`, it is dropped from any write, so a client that sends the configuration back never stores it.\n",
+        "description": "What the journey's Handlebars templates need from the organization, derived from the served configuration only. Present when the journey contains templates and templating is enabled for the organization, or when a consent definition's text reads an environment variable (then only those variables, whatever the templating flag says). Read-only: like `featureFlags`, it is dropped from any write, so a client that sends the configuration back never stores it.\n",
         "type": "object",
         "properties": {
           "templating": {
             "$ref": "#/components/schemas/JourneyTemplating"
+          }
+        }
+      },
+      "JourneyConsentDefinitionsContext": {
+        "description": "The current texts of the consent definitions the journey's Consents blocks use (`definitionId` on an entry of a ConsentsControl's `uischema.options.configs`), looked up from consent-api each time the journey is served. Present when the journey has such items. Read-only: like `templating`, it is dropped from any write, so a client that sends the configuration back never stores it.\n",
+        "type": "object",
+        "properties": {
+          "consentDefinitions": {
+            "type": "object",
+            "description": "Keyed by consent definition id; every id the journey uses has an entry",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JourneyConsentDefinition"
+            }
+          }
+        }
+      },
+      "JourneyConsentDefinition": {
+        "description": "`published`: offered, with its current text. `not_offered`: archived, a draft or unknown, so the customer does not see it. `unavailable`: it could not be loaded now (consent-api failed or timed out, or an environment variable its text uses could not be resolved), so the checkbox is shown disabled.\n",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/JourneyPublishedConsentDefinition"
+          },
+          {
+            "$ref": "#/components/schemas/JourneyUnresolvedConsentDefinition"
+          }
+        ]
+      },
+      "JourneyPublishedConsentDefinition": {
+        "type": "object",
+        "required": [
+          "status",
+          "name",
+          "topic",
+          "channel",
+          "legal_text"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "published"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "The label customers see"
+          },
+          "topic": {
+            "type": "string"
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "email",
+              "sms",
+              "phone",
+              "print"
+            ]
+          },
+          "legal_text": {
+            "type": "string",
+            "description": "Rich text (HTML) as stored in consent-api, not sanitised by journey-api. Its `{{env.*}}` variables are left in place; their values are in `templating.env`. The journey app fills them in and sanitises the result before showing it.\n"
+          }
+        }
+      },
+      "JourneyUnresolvedConsentDefinition": {
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_offered",
+              "unavailable"
+            ]
           }
         }
       },
@@ -2606,6 +3513,11 @@
           "afterStepId": {
             "type": "string"
           },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The published version of the partial this instance uses. Set to the partial's latest version when omitted."
+          },
           "exits": {
             "type": "object",
             "deprecated": true,
@@ -2622,6 +3534,101 @@
             "description": "Journey-owned overrides of partial block prefill, keyed by the partial's block id.",
             "additionalProperties": {
               "$ref": "#/components/schemas/PartialBlockException"
+            }
+          },
+          "keptVersion": {
+            "type": "object",
+            "description": "Set when the journey's author keeps this version on purpose although the live journey uses `liveVersion`; publishing then does not ask to apply the live version.",
+            "required": [
+              "version",
+              "liveVersion"
+            ],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "liveVersion": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "keptAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the version was kept."
+              }
+            }
+          },
+          "brokenReferences": {
+            "type": "array",
+            "description": "References in this journey that the instance's partial version broke, by removing or renaming the block they point to. Publishing is refused while any are listed. An entry clears once the journey no longer refers to the block, or a later partial version has it again.",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "by",
+                "key",
+                "site",
+                "blockId"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "enum": [
+                    "PARTIAL_BLOCK_REFERENCE_REMOVED",
+                    "PARTIAL_BLOCK_REFERENCE_RENAMED"
+                  ],
+                  "description": "Whether the referenced block was removed, or renamed or moved to another step."
+                },
+                "by": {
+                  "type": "string",
+                  "enum": [
+                    "id",
+                    "name"
+                  ],
+                  "description": "Whether the reference names the block by its id or by its name."
+                },
+                "key": {
+                  "type": "string",
+                  "description": "The block id, or `<stepId>/<blockName>` for a reference by name."
+                },
+                "field": {
+                  "type": "string",
+                  "description": "The field of the block the reference reads, when it reads one."
+                },
+                "option": {
+                  "type": "string",
+                  "description": "The option of the block the reference reads, when it reads one."
+                },
+                "site": {
+                  "type": "string",
+                  "description": "Where in the referring element the reference is made, such as `options.defaultValue`."
+                },
+                "stepId": {
+                  "type": "string",
+                  "description": "The journey step that holds the reference."
+                },
+                "sourceBlockId": {
+                  "type": "string",
+                  "description": "The journey block that holds the reference, or the block a prefill override belongs to."
+                },
+                "logicId": {
+                  "type": "string",
+                  "description": "The logic that holds the reference, when it is made in a logic."
+                },
+                "blockId": {
+                  "type": "string",
+                  "description": "The partial block the reference points to."
+                },
+                "blockName": {
+                  "type": "string",
+                  "description": "The name the partial block had when the reference was made."
+                },
+                "controlName": {
+                  "type": "string",
+                  "description": "The control the partial block bound when the reference was made."
+                }
+              }
             }
           }
         }
@@ -2669,6 +3676,218 @@
                   "items": {
                     "type": "string"
                   }
+                },
+                "pinnedVersion": {
+                  "type": "integer",
+                  "description": "The partial version this journey's published version uses. Missing when the journey doesn't pin a version."
+                },
+                "mixedVersions": {
+                  "type": "boolean",
+                  "description": "Whether the journey's instances of the partial use different versions; `pinnedVersion` is then the lowest."
+                },
+                "canEdit": {
+                  "type": "boolean",
+                  "description": "Whether the caller may edit this journey, and so include it in a roll-out."
+                },
+                "published": {
+                  "type": "object",
+                  "description": "The journey's published revision and when it was published. Absent when the journey was never published.",
+                  "required": [
+                    "revisionId",
+                    "publishedAt"
+                  ],
+                  "properties": {
+                    "revisionId": {
+                      "type": "string",
+                      "description": "The journey's published revision."
+                    },
+                    "publishedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the journey was last published."
+                    }
+                  }
+                },
+                "lastRollout": {
+                  "type": "object",
+                  "description": "The last roll-out result applied to this journey: published, saved as an unpublished revision, skipped because of a draft in progress, or failed.",
+                  "required": [
+                    "status",
+                    "targetVersion",
+                    "rolloutId",
+                    "finishedAt"
+                  ],
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "published",
+                        "revision_saved",
+                        "draft_in_progress",
+                        "failed"
+                      ]
+                    },
+                    "targetVersion": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "description": "The partial version the roll-out applied to this journey."
+                    },
+                    "isRollback": {
+                      "type": "boolean",
+                      "description": "Whether that version was older than the one the journey used when the roll-out started."
+                    },
+                    "revisionId": {
+                      "type": "string",
+                      "description": "The revision the roll-out created or published for this journey."
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "Why the roll-out failed for this journey; the same codes as `error_code` on a roll-out item.",
+                      "enum": [
+                        "PARTIALS_NOT_ENABLED",
+                        "JOURNEY_NOT_FOUND",
+                        "NOT_TESTED",
+                        "JOURNEY_CHANGED",
+                        "NOT_PUBLISHED",
+                        "NOT_APPLIED",
+                        "NOT_QUEUED",
+                        "NOT_PROCESSED"
+                      ]
+                    },
+                    "rolloutId": {
+                      "type": "string",
+                      "description": "The roll-out that applied this result."
+                    },
+                    "finishedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "When the roll-out finished with this journey."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "PartialVersionList": {
+        "type": "object",
+        "required": [
+          "versions"
+        ],
+        "properties": {
+          "versions": {
+            "type": "array",
+            "description": "Newest version first.",
+            "items": {
+              "type": "object",
+              "required": [
+                "version",
+                "revision_id",
+                "published_at"
+              ],
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "example": 3
+                },
+                "revision_id": {
+                  "type": "string",
+                  "description": "The revision of the partial published as this version.",
+                  "example": "42"
+                },
+                "published_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "description": "The last time the revision was published. A revision published several times carries the time of its latest publish on each of its versions.\n"
+                },
+                "published_by": {
+                  "type": "string",
+                  "description": "User id of whoever last published the revision."
+                }
+              }
+            }
+          }
+        }
+      },
+      "PartialVersion": {
+        "type": "object",
+        "required": [
+          "version",
+          "journey",
+          "datasources"
+        ],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "example": 3
+          },
+          "journey": {
+            "$ref": "#/components/schemas/Journey"
+          },
+          "datasources": {
+            "type": "array",
+            "description": "The entity datasources of the partial as they were when this version was published.",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "StaleInstance": {
+        "type": "object",
+        "required": [
+          "instanceId",
+          "partialId",
+          "draftVersion",
+          "liveVersion"
+        ],
+        "properties": {
+          "instanceId": {
+            "type": "string"
+          },
+          "partialId": {
+            "type": "string"
+          },
+          "draftVersion": {
+            "type": "integer",
+            "description": "The partial version the revision uses."
+          },
+          "liveVersion": {
+            "type": "integer",
+            "description": "The partial version the published journey uses."
+          }
+        }
+      },
+      "PublishRevisionConflict": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "details": {
+            "type": "object",
+            "properties": {
+              "error_code": {
+                "type": "string",
+                "description": "`PARTIAL_VERSION_BEHIND_LIVE`: No longer returned; replaced by `PARTIAL_VERSION_DIFFERS_FROM_LIVE`.\n",
+                "enum": [
+                  "PARTIAL_HAS_ERRORS",
+                  "PARTIAL_VERSION_DIFFERS_FROM_LIVE",
+                  "PARTIAL_VERSION_BEHIND_LIVE"
+                ]
+              },
+              "partial_error_count": {
+                "type": "integer",
+                "description": "The number of partial errors the revision was saved with."
+              },
+              "stale_instances": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/StaleInstance"
                 }
               }
             }
@@ -2680,6 +3899,315 @@
         "properties": {
           "partial_warnings": {
             "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartialIssue"
+            }
+          }
+        }
+      },
+      "JourneyFinding": {
+        "type": "object",
+        "description": "An advisory note on a saved journey. A finding never blocks or rejects the save; it tells the client what to do differently next time.\n",
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "What the finding is about.\n\n- `DEPRECATED_BLOCK`: the journey uses a block of a deprecated type. The block still saves and runs; `replacedBy` and `hint` say what to use instead.\n- `DATASOURCE_NOT_FOUND`: a block references a datasource (`datasourceId`) that the journey does not have when it is saved, so the block gets no data. Datasources are not part of the journey: create it with the datasources API, as `hint` says, or remove the reference. A client that creates the datasource after saving the journey gets this finding too.\n- `VALIDATION_RULE_NOT_FOUND`: the journey references a validation rule (`validationRuleId`) that does not exist in the organization, so the input is not validated. The reference is an entry of `validationRules` (keyed by block id; `blockId` is that key) or a `validation-rule` reference on the block. Reuse an existing rule or create one with the validation rules API, as `hint` says, or remove the reference.",
+            "example": "DEPRECATED_BLOCK"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "warning"
+            ]
+          },
+          "message": {
+            "type": "string",
+            "description": "The finding as text. It names the block it is about and ends with the hint."
+          },
+          "blockId": {
+            "type": "string",
+            "description": "Id of the block the finding is about. Absent when the block has none."
+          },
+          "blockName": {
+            "type": "string",
+            "description": "Name of the block the finding is about. Absent when the block has none."
+          },
+          "blockType": {
+            "type": "string",
+            "description": "Type of the block the finding is about. Only with `DEPRECATED_BLOCK`.",
+            "example": "personal-information"
+          },
+          "stepId": {
+            "type": "string",
+            "description": "Id of the step that holds the block."
+          },
+          "stepName": {
+            "type": "string",
+            "description": "Name of the step that holds the block."
+          },
+          "datasourceId": {
+            "type": "string",
+            "description": "Id of the datasource the block references. Only with `DATASOURCE_NOT_FOUND`."
+          },
+          "validationRuleId": {
+            "type": "string",
+            "description": "Id of the validation rule the block references. Only with `VALIDATION_RULE_NOT_FOUND`."
+          },
+          "replacedBy": {
+            "type": "array",
+            "description": "The block types to use instead. Empty when the replacement is a feature rather than a block; `hint` then says which. Only with `DEPRECATED_BLOCK`.\n",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "contact",
+              "account"
+            ]
+          },
+          "hint": {
+            "type": "string",
+            "description": "What to do about it, in English, for an AI agent or a developer."
+          }
+        }
+      },
+      "JourneyFindings": {
+        "type": "object",
+        "properties": {
+          "findings": {
+            "type": "array",
+            "description": "Advisory findings this save introduced: on create every finding of the journey, on update only those the stored journey did not already have. Never blocks the save. Absent when the save introduced none. Not a journey field: it is not stored, and it is ignored when sent back in a save.\n",
+            "items": {
+              "$ref": "#/components/schemas/JourneyFinding"
+            }
+          }
+        }
+      },
+      "PartialRollout": {
+        "type": "object",
+        "required": [
+          "rollout",
+          "items"
+        ],
+        "properties": {
+          "rollout": {
+            "type": "object",
+            "required": [
+              "rollout_id",
+              "partial_id",
+              "created_by",
+              "created_at",
+              "status",
+              "counts"
+            ],
+            "properties": {
+              "rollout_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "partial_id": {
+                "type": "string",
+                "description": "The partial journey being rolled out."
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "deprecated": true,
+                "description": "Deprecated: set only on roll-outs where every journey had the same target. Read `target_version` per item."
+              },
+              "target_versions": {
+                "type": "array",
+                "description": "The partial versions this roll-out tests or rolls out.",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              },
+              "created_by": {
+                "type": "string",
+                "description": "User id of whoever started the roll-out."
+              },
+              "created_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "status": {
+                "type": "string",
+                "description": "Where the roll-out is. `testing` while the journeys are being tested, `tested` once all tests are done, `running` while the version is applied, then `completed`, `completed_with_errors` or `cancelled`.",
+                "enum": [
+                  "testing",
+                  "tested",
+                  "running",
+                  "completed",
+                  "completed_with_errors",
+                  "cancelled"
+                ]
+              },
+              "counts": {
+                "type": "object",
+                "description": "Number of journeys per item status.",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              },
+              "cancel_requested": {
+                "type": "boolean",
+                "description": "Whether cancelling the roll-out was requested."
+              },
+              "retry_of": {
+                "type": "string",
+                "format": "uuid",
+                "description": "The roll-out this one retries."
+              },
+              "finished_at": {
+                "type": "string",
+                "format": "date-time"
+              }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PartialRolloutItem"
+            }
+          }
+        }
+      },
+      "PartialRolloutItem": {
+        "type": "object",
+        "required": [
+          "journey_id",
+          "name",
+          "can_edit",
+          "status"
+        ],
+        "properties": {
+          "journey_id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "pinned_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The partial version the journey uses in its published version. Absent when the journey does not pin a version."
+          },
+          "target_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The partial version this journey is tested and rolled out with."
+          },
+          "is_rollback": {
+            "type": "boolean",
+            "description": "Whether the target is older than the version the journey used when the roll-out started."
+          },
+          "can_edit": {
+            "type": "boolean",
+            "description": "Whether the caller who started the roll-out may edit the journey."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "testing",
+              "tested",
+              "applying",
+              "published",
+              "revision_saved",
+              "skipped",
+              "failed"
+            ]
+          },
+          "level": {
+            "type": "string",
+            "description": "The worst finding of the test.",
+            "enum": [
+              "ok",
+              "warn",
+              "err"
+            ]
+          },
+          "findings": {
+            "type": "array",
+            "description": "The issues the test found in the journey.",
+            "items": {
+              "$ref": "#/components/schemas/PartialIssue"
+            }
+          },
+          "tested_revision_id": {
+            "type": "string",
+            "description": "The revision that was tested."
+          },
+          "skip_reason": {
+            "type": "string",
+            "description": "Why the journey was skipped.",
+            "enum": [
+              "up_to_date",
+              "no_permission",
+              "draft_in_progress",
+              "cancelled",
+              "not_selected"
+            ]
+          },
+          "revision_id": {
+            "type": "string",
+            "description": "The revision created or published for the journey."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why the journey failed, as English text. Prefer `error_code` for programmatic handling."
+          },
+          "error_code": {
+            "type": "string",
+            "description": "Machine-readable reason the journey failed. Absent on items that failed before codes were introduced. `PARTIALS_NOT_ENABLED`: journey partials are not enabled for the organization. `JOURNEY_NOT_FOUND`: the journey has no published version. `NOT_TESTED`: the journey could not be tested. `JOURNEY_CHANGED`: the journey was changed while the roll-out ran. `NOT_PUBLISHED`: the update was saved as a revision but could not be published. `NOT_APPLIED`: the update could not be applied. `NOT_QUEUED`: the journey could not be queued for processing. `NOT_PROCESSED`: processing the journey did not complete.",
+            "enum": [
+              "PARTIALS_NOT_ENABLED",
+              "JOURNEY_NOT_FOUND",
+              "NOT_TESTED",
+              "JOURNEY_CHANGED",
+              "NOT_PUBLISHED",
+              "NOT_APPLIED",
+              "NOT_QUEUED",
+              "NOT_PROCESSED"
+            ]
+          }
+        }
+      },
+      "ExtractedPartialResult": {
+        "type": "object",
+        "required": [
+          "partialId",
+          "revisionId",
+          "published",
+          "issues"
+        ],
+        "properties": {
+          "partialId": {
+            "type": "string",
+            "description": "ID of the new partial journey."
+          },
+          "revisionId": {
+            "type": "string",
+            "description": "The partial's first revision.",
+            "example": "1"
+          },
+          "published": {
+            "type": "boolean",
+            "description": "Whether the partial was published as version 1."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The published version, when `published` is true.",
+            "example": 1
+          },
+          "issues": {
+            "type": "array",
+            "description": "The partial's issues. Any issue with severity `error` kept the partial from being published; the author fixes it in the partial. Besides the partial's own codes, `SUGGESTED_MAPPINGS_NOT_COPIED` (severity `warning`) says the source journey's mappings could not be read, so the partial has no suggested mappings, and `PARTIAL_NOT_PUBLISHED` (severity `warning`) says the partial had no errors but its data sources could not be saved or publishing it failed; its revision is saved and can be published later.\n",
             "items": {
               "$ref": "#/components/schemas/PartialIssue"
             }
@@ -2702,7 +4230,8 @@
             ]
           },
           "code": {
-            "type": "string"
+            "type": "string",
+            "description": "What the issue is about. Besides the codes that report a partial that cannot be used in the journey, these report journey references that a partial version breaks:\n\n- `PARTIAL_BLOCK_REFERENCE_REMOVED`, `PARTIAL_BLOCK_REFERENCE_RENAMED` and `PARTIAL_BLOCK_REFERENCE_TYPE_CHANGED` (severity `error`): the journey refers to a partial block the version removed, renamed or gave another type. The journey saves, but the revision cannot be published until the reference is fixed.\n- `PARTIAL_BLOCK_OPTION_REMOVED` (severity `warning`): the journey refers to an option or field the version removed.\n- `PARTIAL_CONTEXT_PARAMETER_REQUIRED` (severity `warning`): the version now requires a context parameter the journey does not pass.\n- `PARTIAL_CONTEXT_PARAMETER_REMOVED` (severity `warning`): the version dropped a context parameter the journey uses.\n\nThese report a partial that refers to content outside itself:\n\n- `PARTIAL_LINKS_OUTSIDE` and `PARTIAL_REFERENCES_OUTSIDE` (severity `error`): a block or logic of the partial leads to a step, or refers to a block, the partial does not contain. A revision of the partial saves, but cannot be published until the reference is removed. Creating or updating the journey directly rejects such a partial with `400`."
           },
           "message": {
             "type": "string"
@@ -2717,7 +4246,12 @@
             "type": "string"
           },
           "blockId": {
-            "type": "string"
+            "type": "string",
+            "description": "The partial block the issue is about."
+          },
+          "sourceBlockId": {
+            "type": "string",
+            "description": "The journey block that holds the broken reference, or the block a prefill override belongs to."
           },
           "logicId": {
             "type": "string"
@@ -2754,6 +4288,21 @@
                 "showStepName": {
                   "type": "boolean",
                   "nullable": true
+                },
+                "displayName": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "type": "object",
+                      "description": "Text per language code",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ]
                 },
                 "title": {
                   "oneOf": [
@@ -3279,6 +4828,20 @@
                   }
                 }
               },
+              "sessionAttachment": {
+                "type": "object",
+                "description": "The entity context parameter whose entity the journey's sessions are attached to; absent attaches them to the contact",
+                "required": [
+                  "contextParameter"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "contextParameter": {
+                    "type": "string",
+                    "description": "The paramKey of an entity context parameter"
+                  }
+                }
+              },
               "isPublished": {
                 "type": "boolean"
               },
@@ -3409,6 +4972,21 @@
                 "showStepName": {
                   "type": "boolean",
                   "nullable": true
+                },
+                "displayName": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    {
+                      "type": "object",
+                      "description": "Text per language code",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  ]
                 },
                 "title": {
                   "oneOf": [
@@ -3918,6 +5496,20 @@
                   }
                 }
               },
+              "sessionAttachment": {
+                "type": "object",
+                "description": "The entity context parameter whose entity the journey's sessions are attached to; absent attaches them to the contact",
+                "required": [
+                  "contextParameter"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "contextParameter": {
+                    "type": "string",
+                    "description": "The paramKey of an entity context parameter"
+                  }
+                }
+              },
               "enableDarkMode": {
                 "type": "boolean",
                 "description": "If true, the journey shows an icon to toggle dark mode"
@@ -4157,6 +5749,9 @@
           },
           {
             "$ref": "#/components/schemas/JourneyTemplatingContext"
+          },
+          {
+            "$ref": "#/components/schemas/JourneyConsentDefinitionsContext"
           }
         ]
       },
@@ -4354,6 +5949,17 @@
             "description": "Version of the entity-mapping config stored alongside this revision.",
             "example": 12
           },
+          "base_published_revision_id": {
+            "type": "string",
+            "description": "The published revision this revision's changes started from. Absent for revisions saved before it was recorded.\n",
+            "example": "40"
+          },
+          "partial_error_count": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of errors in this revision's partials; a revision with errors cannot be published until it is saved without them. Absent when the revision has none.\n",
+            "example": 2
+          },
           "partial_warnings": {
             "type": "array",
             "items": {
@@ -4436,6 +6042,12 @@
             "description": "An explicit `null` means the journey has not adopted versioning yet: it exists, customers receive its journey record, and no revision is the published version.\n",
             "example": "42"
           },
+          "latest_revision_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The revision the editor works on: the newest saved revision of the journey's own revision chain, and the one a new save must name as its `parent_revision_id`. It is not always the highest revision number in the history: a partial journey roll-out can publish a revision past a draft in progress without replacing the draft. `null` until the journey adopts versioning.\n",
+            "example": "41"
+          },
           "published_at": {
             "type": "string",
             "format": "date-time"
@@ -4475,6 +6087,74 @@
             "description": "Names any best-effort side effect that failed after the publish itself succeeded, e.g. the journey entity sync, so a caller can say \"published, but the entity did not update\".\n",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "JourneyDryRunResult": {
+        "type": "object",
+        "description": "What a save would report, from a dry run (`dryRun=true`). Nothing was written. The checks that reject a save before writing (permissions, id rules, context parameters, partials) still answer with their error. Not checked: the write itself (e.g. a concurrent save), creating or updating the journey entity, storing the generated mappings and the automation, and datasources created after the dry run.\n",
+        "required": [
+          "dryRun",
+          "valid",
+          "errors",
+          "findings"
+        ],
+        "properties": {
+          "dryRun": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "journeyId": {
+            "type": "string",
+            "description": "The journey checked. On create only when the request set one."
+          },
+          "valid": {
+            "type": "boolean",
+            "description": "False when validation in STRICT mode would reject the save with `errors`. In the default WARN mode the save still succeeds and only logs them.\n"
+          },
+          "errors": {
+            "type": "array",
+            "description": "The details a STRICT mode save is rejected with (see `JourneyValidationError`).",
+            "items": {
+              "type": "object",
+              "required": [
+                "pattern",
+                "message",
+                "introduced"
+              ],
+              "properties": {
+                "pattern": {
+                  "type": "string",
+                  "example": "DUPLICATE_IDS"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                },
+                "introduced": {
+                  "type": "boolean",
+                  "description": "Whether the save introduces it: always true on create; on update, false when the stored journey already has it.\n"
+                }
+              }
+            }
+          },
+          "findings": {
+            "type": "array",
+            "description": "The advisory findings the save would return (see `JourneyFindings`): on create every finding, on update only those the stored journey does not already have. Empty when there are none.\n",
+            "items": {
+              "$ref": "#/components/schemas/JourneyFinding"
+            }
+          },
+          "partial_warnings": {
+            "type": "array",
+            "description": "On update, the partial warnings the save would return.",
+            "items": {
+              "$ref": "#/components/schemas/PartialIssue"
             }
           }
         }
@@ -4930,6 +6610,566 @@
             "rule456",
             "rule789"
           ]
+        }
+      },
+      "JourneyV4": {
+        "type": "object",
+        "description": "A journey in config v4. Everything outside `config` is owned by journey-api and read-only; `config` is what a person configures, and the only part a write carries.\n",
+        "required": [
+          "id",
+          "organization_id",
+          "created_at",
+          "updated_at",
+          "is_active",
+          "access_mode",
+          "tags",
+          "config"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "organization_id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "entity_id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The journey's entity, once it exists"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "created_by": {
+            "type": "string",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_by": {
+            "type": "string",
+            "readOnly": true
+          },
+          "revision_id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The revision `config` is; absent until the journey has revisions",
+            "example": "42"
+          },
+          "published_revision_id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The revision customers receive",
+            "example": "42"
+          },
+          "latest_revision_id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The newest revision, published or not",
+            "example": "43"
+          },
+          "is_active": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether customers can use the journey"
+          },
+          "access_mode": {
+            "type": "string",
+            "enum": [
+              "public",
+              "private"
+            ],
+            "readOnly": true,
+            "description": "How the journey can be reached right now. For a revision read this is the journey's current setting, not the revision's.\n"
+          },
+          "public_token": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Token the running journey calls other APIs with"
+          },
+          "tags": {
+            "type": "array",
+            "readOnly": true,
+            "items": {
+              "type": "string"
+            }
+          },
+          "config": {
+            "$ref": "#/components/schemas/JourneyConfigV4"
+          }
+        }
+      },
+      "PublicJourneyV4": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/JourneyV4"
+          },
+          {
+            "type": "object",
+            "required": [
+              "feature_flags"
+            ],
+            "properties": {
+              "feature_flags": {
+                "type": "object",
+                "readOnly": true,
+                "description": "Feature flags of the journey's organization that the running journey reads",
+                "additionalProperties": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "JourneyConfigV4": {
+        "type": "object",
+        "description": "Config v4 as it is stored: steps, blocks, logics and context parameters keyed by their ids, and the settings a person configures. Property names inside are camelCase, as in the builder and the journey app. The settings of each block type are not described here.\n",
+        "additionalProperties": false,
+        "required": [
+          "__schemaVersion",
+          "type",
+          "status",
+          "name",
+          "settings"
+        ],
+        "properties": {
+          "__schemaVersion": {
+            "type": "string",
+            "enum": [
+              "v4"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "regular",
+              "launcher",
+              "post-qualification"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "published",
+              "draft"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "protected": {
+            "type": "boolean"
+          },
+          "protectedEditable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "settings": {
+            "type": "object",
+            "description": "Journey settings; never holds the public token, the entity tags or the active flag",
+            "additionalProperties": true,
+            "required": [
+              "language"
+            ],
+            "properties": {
+              "language": {
+                "type": "string"
+              }
+            }
+          },
+          "firstStepId": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JourneyStepV4"
+            }
+          },
+          "blocks": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JourneyBlockV4"
+            }
+          },
+          "logics": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JourneyLogicV4"
+            }
+          },
+          "contextParameters": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/JourneyContextParameterV4"
+            }
+          },
+          "journeys": {
+            "type": "object",
+            "description": "The journeys a launcher offers, keyed by journey id",
+            "additionalProperties": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": [
+                "journeyId",
+                "orderIndex"
+              ],
+              "properties": {
+                "journeyId": {
+                  "type": "string"
+                },
+                "orderIndex": {
+                  "type": "integer",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "datasources": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "JourneyStepV4": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "name",
+          "orderIndex",
+          "settings",
+          "layout"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Position among the steps; the only source of step order"
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "layout": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "type",
+              "content"
+            ],
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "content": {
+                "$ref": "#/components/schemas/JourneyLayoutZoneV4"
+              },
+              "header": {
+                "$ref": "#/components/schemas/JourneyLayoutZoneV4"
+              },
+              "sidebar": {
+                "$ref": "#/components/schemas/JourneyLayoutZoneV4"
+              },
+              "footer": {
+                "$ref": "#/components/schemas/JourneyLayoutZoneV4"
+              }
+            }
+          }
+        }
+      },
+      "JourneyLayoutZoneV4": {
+        "type": "object",
+        "required": [
+          "children"
+        ],
+        "properties": {
+          "children": {
+            "type": "array",
+            "description": "Ids of the blocks shown in this zone, in order",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "JourneyBlockV4": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "stepId",
+          "type",
+          "name",
+          "orderIndex"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "stepId": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "parent": {
+            "type": "string",
+            "description": "The group block this block sits in"
+          },
+          "settings": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "JourneyLogicV4": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "action"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "orderIndex": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "JourneyContextParameterV4": {
+        "type": "object",
+        "additionalProperties": true,
+        "required": [
+          "id",
+          "type",
+          "paramKey"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "paramKey": {
+            "type": "string"
+          }
+        }
+      },
+      "JourneyV4CreateRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "config"
+        ],
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/JourneyConfigV4"
+          },
+          "options": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "What to set up besides the journey; everything is off unless asked for",
+            "properties": {
+              "create_automation": {
+                "type": "boolean",
+                "default": false,
+                "description": "Also create the automation that processes the journey's submissions"
+              },
+              "use_default_design": {
+                "type": "boolean",
+                "default": false,
+                "description": "Use the organization's default design when `config.settings.designId` is absent"
+              }
+            }
+          }
+        }
+      },
+      "JourneyV4ReplaceRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "config"
+        ],
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/JourneyConfigV4"
+          },
+          "parent_revision_id": {
+            "type": "string",
+            "description": "The revision the change was made on; when given, the write only succeeds if it is still the latest",
+            "example": "42"
+          }
+        }
+      },
+      "ErrorV4": {
+        "type": "object",
+        "required": [
+          "status",
+          "error"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "description": "The HTTP status code",
+            "example": 404
+          },
+          "error": {
+            "description": "What went wrong; for an invalid request, the list of validation errors",
+            "oneOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            ],
+            "example": "journey not found"
+          }
+        }
+      }
+    },
+    "parameters": {
+      "JourneyDryRun": {
+        "name": "dryRun",
+        "in": "query",
+        "description": "Run every check of the save and answer with what it would report, writing nothing: no journey, entity, mapping config, access token, automation, design link or new version. It needs the same permission as the save. Yn format (\"true, yes, 1, y\").\nThe answer is `200` with a `JourneyDryRunResult` (`#/components/schemas/JourneyDryRunResult`), always with `dryRun: true`. It is not listed among the operation's responses, so that the response type generated for a save stays the saved journey; a client that sends `dryRun` reads the body as `JourneyDryRunResult` and checks `dryRun: true`. A server that does not know the parameter ignores it and saves: the answer then has no `dryRun`.\n",
+        "required": false,
+        "schema": {
+          "type": "string",
+          "format": "Yn",
+          "example": "true"
+        }
+      },
+      "DryRunV4": {
+        "name": "dry_run",
+        "in": "query",
+        "description": "Not enabled yet, like the write itself. Run every check of the write and answer with what it would report, writing nothing.\n",
+        "required": false,
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "JourneyIdV4": {
+        "name": "journey_id",
+        "in": "path",
+        "description": "Journey ID",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid",
+          "example": "509cdffe-424f-457a-95c2-9708c304ce77"
+        }
+      },
+      "RevisionIdV4": {
+        "name": "revision_id",
+        "in": "path",
+        "description": "Revision ID",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "example": "42"
+        }
+      }
+    },
+    "responses": {
+      "InvalidRequestV4": {
+        "description": "The request does not match the contract",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorV4"
+            }
+          }
+        }
+      },
+      "UnauthorizedV4": {
+        "description": "No valid token",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorV4"
+            }
+          }
+        }
+      },
+      "ForbiddenV4": {
+        "description": "The caller may not do this",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorV4"
+            }
+          }
+        }
+      },
+      "NotFoundV4": {
+        "description": "No such journey or revision for the caller, or it has no config v4 yet",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorV4"
+            }
+          }
+        }
+      },
+      "ConflictV4": {
+        "description": "The journey was saved since `parent_revision_id`",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorV4"
+            }
+          }
+        }
+      },
+      "NotEnabledV4": {
+        "description": "The operation is specified but not enabled yet",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorV4"
+            }
+          }
         }
       }
     },

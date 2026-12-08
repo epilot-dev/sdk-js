@@ -7,6 +7,12 @@ import type {
 } from 'openapi-client-axios';
 
 declare namespace Components {
+    namespace Parameters {
+        export type GeneratedBlockIdPathParam = string; // uuid
+    }
+    export interface PathParameters {
+        GeneratedBlockIdPathParam?: Parameters.GeneratedBlockIdPathParam /* uuid */;
+    }
     namespace Responses {
         export type BadGateway = Schemas.ErrorResp;
         export interface ConfirmUserInvalidRequest {
@@ -33,6 +39,15 @@ declare namespace Components {
         export type Forbidden = Schemas.ErrorResp;
         export type ForbiddenByRule = Schemas.ErrorResp | Schemas.FailedRuleErrorResp;
         export type GatewayTimeout = Schemas.ErrorResp;
+        export type GeneratedBlockConflict = Schemas.GeneratedBlockLimitError;
+        export type GeneratedBlockConversationResponse = Schemas.GeneratedBlockConversation;
+        export type GeneratedBlockLimitReached = Schemas.GeneratedBlockLimitError;
+        export type GeneratedBlockResponse = /**
+         * A custom block generated from an admin's description. It has at most one draft and one approved version. Pages place it as a `custom_block` with `props.__customPortalBlock.generatedBlockId`.
+         *
+         */
+        Schemas.GeneratedBlock;
+        export type GeneratedBlocksNotFound = Schemas.ErrorResp;
         export type InternalServerError = Schemas.ErrorResp;
         export type InvalidPortalConfigWrite = Schemas.ErrorResp | /**
          * A write refused by the portal config validation (`reason: PORTAL_VALIDATION_FAILED`); nothing was saved.
@@ -391,6 +406,17 @@ declare namespace Components {
             cad?: string[];
             calendar?: string[];
             other?: string[];
+        }
+        export interface AppendGeneratedBlockConversationRequest {
+            turns: [
+                GeneratedBlockConversationTurn,
+                ...GeneratedBlockConversationTurn[]
+            ];
+            /**
+             * The kind of draft to start when there is none. Rebuilds and repairs count toward no limit. Must match the open draft's kind when there is one.
+             *
+             */
+            kind?: "generation" | "rebuild" | "repair";
         }
         /**
          * Dictionary of epilot user attributes to claims
@@ -1136,7 +1162,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -1742,14 +1769,14 @@ declare namespace Components {
                 [name: string]: Block;
             };
             /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+             * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
              */
             notification_triggers?: NotificationTriggerConfig[];
             /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+             * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
              */
             engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
+            engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
             /**
              * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
              * example:
@@ -1809,7 +1836,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -2900,6 +2928,9 @@ declare namespace Components {
              */
             validation_rule_id?: string;
         }
+        export interface CreateGeneratedBlockRequest {
+            description: string;
+        }
         export interface CreateSupportRequest {
             report_type: SupportReportType;
             description: string;
@@ -2953,6 +2984,12 @@ declare namespace Components {
              * 5da0a718-c822-403d-9f5d-20d4584e0528
              */
             EntityId /* uuid */;
+            /**
+             * The `invitation_token` query parameter of a registration link issued by the portal. Proves the
+             * `contactId` and `email` of that link.
+             *
+             */
+            invitation_token?: string;
             /**
              * ID of the organization
              * example:
@@ -3220,7 +3257,7 @@ declare namespace Components {
             EntityId /* uuid */;
         }
         /**
-         * Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config.
+         * Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config.
          */
         export interface EngagementCenterTaskTemplates {
             /**
@@ -5355,6 +5392,273 @@ declare namespace Components {
              */
             download_url?: string; // uri
         }
+        /**
+         * A custom block generated from an admin's description. It has at most one draft and one approved version. Pages place it as a `custom_block` with `props.__customPortalBlock.generatedBlockId`.
+         *
+         */
+        export interface GeneratedBlock {
+            block_id: string; // uuid
+            org_id: string;
+            description: string;
+            /**
+             * The version end customers see. Absent until the first approval.
+             */
+            approved_version_id?: string;
+            /**
+             * The version being worked on. Never served to end customers.
+             */
+            draft_version_id?: string;
+            /**
+             * Set while the block is hidden. Hidden blocks are removed from every page end customers load.
+             */
+            hidden_at?: string; // date-time
+            /**
+             * Set while the block is deleted. It can be restored for 30 days.
+             */
+            deleted_at?: string; // date-time
+            created_at: string; // date-time
+            created_by?: string;
+            updated_at: string; // date-time
+            /**
+             * Increases with every change.
+             */
+            rev: number;
+        }
+        export interface GeneratedBlockAttributeRead {
+            /**
+             * Slug of the entity schema the attribute belongs to. Missing when the schema is not known.
+             * example:
+             * contract
+             */
+            slug?: string;
+            /**
+             * example:
+             * tariff_label
+             */
+            attribute: string;
+        }
+        export interface GeneratedBlockAttributeUsage {
+            /**
+             * example:
+             * tariff_label
+             */
+            attribute: string;
+            blocks: {
+                block_id: string;
+                description: string;
+            }[];
+        }
+        export interface GeneratedBlockBuildUpload {
+            version_id: string;
+            /**
+             * Presigned S3 URL, valid for 15 minutes.
+             */
+            upload_url: string;
+            /**
+             * The draft's `index.html` on the generated blocks CDN.
+             */
+            build_url: string;
+        }
+        export interface GeneratedBlockCheck {
+            /**
+             * example:
+             * accessibility
+             */
+            id: string;
+            status: "passed" | "failed" | "skipped";
+            detail?: string;
+        }
+        export interface GeneratedBlockConversation {
+            version_id?: string;
+            turns: GeneratedBlockConversationTurn[];
+        }
+        export interface GeneratedBlockConversationTurn {
+            role: "admin" | "assistant" | "system";
+            content: string;
+            created_at?: string; // date-time
+        }
+        export interface GeneratedBlockLimitError {
+            /**
+             * Error message
+             */
+            message?: string;
+            /**
+             * `GENERATED_BLOCK_APPROVED_LIMIT` (409), `GENERATED_BLOCK_GENERATION_LIMIT` (429) or `GENERATED_BLOCK_TURN_LIMIT` (429) for a limit; other generated block conflicts name their own.
+             *
+             */
+            reason?: string;
+            /**
+             * The organization's value of the limit that was reached.
+             */
+            limit?: number;
+        }
+        export interface GeneratedBlockLimits {
+            /**
+             * example:
+             * 20
+             */
+            approved_blocks: number;
+            /**
+             * example:
+             * 100
+             */
+            generations_per_month: number;
+            /**
+             * example:
+             * 30
+             */
+            model_turns_per_generation: number;
+        }
+        export interface GeneratedBlockQuota {
+            /**
+             * example:
+             * 2026-11
+             */
+            month: string;
+            limits: GeneratedBlockLimits;
+            approved_blocks: number;
+            generations: number;
+        }
+        export interface GeneratedBlockSource {
+            /**
+             * File path to file content.
+             */
+            files: {
+                [name: string]: string;
+            };
+        }
+        export interface GeneratedBlockUsage {
+            source: "global_blocks" | "page" | "revision";
+            portal: {
+                id: string;
+                name?: string;
+            };
+            /**
+             * Set for placements in a revision.
+             */
+            revision_id?: string;
+            page?: {
+                id: string;
+                slug?: string;
+                name?: string;
+            };
+            /**
+             * The id of the placed block on the page.
+             */
+            block_id: string;
+        }
+        export interface GeneratedBlockUsages {
+            usages: GeneratedBlockUsage[];
+            live_page_count: number;
+            status: "ok" | "partial";
+            /**
+             * Number of portals scanned.
+             */
+            scanned: number;
+        }
+        export interface GeneratedBlockVersion {
+            version_id: string;
+            block_id: string;
+            org_id: string;
+            state?: "draft" | "approved" | "previous";
+            /**
+             * What produced the version.
+             */
+            kind: "generation" | "rebuild" | "repair";
+            /**
+             * Tag of the Spark toolchain image that built and checked the version.
+             */
+            spark_image_tag?: string;
+            checks: GeneratedBlockCheck[];
+            /**
+             * The data the block reads, from its source.
+             */
+            reads: string[];
+            /**
+             * The entity attributes the block reads, from its source, with the schema when it is known.
+             */
+            attribute_reads?: GeneratedBlockAttributeRead[];
+            /**
+             * The journeys and pages the block links to, from its source.
+             */
+            opens: string[];
+            /**
+             * The admin who made the version.
+             */
+            made_by?: string;
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            build_uploaded_at?: string; // date-time
+            approved_at?: string; // date-time
+            /**
+             * When the version stopped being the approved one. Removed with its files 12 months later.
+             */
+            superseded_at?: string; // date-time
+            /**
+             * The month, German time, whose generation limit this draft was counted against. Unset for rebuilds and repairs.
+             * example:
+             * 2026-11
+             */
+            generation_month?: string;
+            /**
+             * Model (`assistant`) turns appended to this generation so far.
+             */
+            model_turns?: number;
+        }
+        export interface GeneratedBlockVersionRef {
+            version_id: string;
+        }
+        export interface GeneratedBlockVersionWithSource {
+            version_id: string;
+            block_id: string;
+            org_id: string;
+            state?: "draft" | "approved" | "previous";
+            /**
+             * What produced the version.
+             */
+            kind: "generation" | "rebuild" | "repair";
+            /**
+             * Tag of the Spark toolchain image that built and checked the version.
+             */
+            spark_image_tag?: string;
+            checks: GeneratedBlockCheck[];
+            /**
+             * The data the block reads, from its source.
+             */
+            reads: string[];
+            /**
+             * The entity attributes the block reads, from its source, with the schema when it is known.
+             */
+            attribute_reads?: GeneratedBlockAttributeRead[];
+            /**
+             * The journeys and pages the block links to, from its source.
+             */
+            opens: string[];
+            /**
+             * The admin who made the version.
+             */
+            made_by?: string;
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            build_uploaded_at?: string; // date-time
+            approved_at?: string; // date-time
+            /**
+             * When the version stopped being the approved one. Removed with its files 12 months later.
+             */
+            superseded_at?: string; // date-time
+            /**
+             * The month, German time, whose generation limit this draft was counted against. Unset for rebuilds and repairs.
+             * example:
+             * 2026-11
+             */
+            generation_month?: string;
+            /**
+             * Model (`assistant`) turns appended to this generation so far.
+             */
+            model_turns?: number;
+            build_url?: string;
+            source?: GeneratedBlockSource;
+        }
         export interface Grant {
             /**
              * Action for granting permission
@@ -6148,9 +6452,9 @@ declare namespace Components {
         }
         export interface NotificationTriggerConfig {
             /**
-             * The 360 event that fires this notification trigger. `entity_added` is the unified trigger written by the Portal Builder: it fires for both the entity-created and the entity-assigned event of its `entity_schema`. `entity_created` / `entity_assigned` are the legacy per-event triggers and keep working; when a portal has both a legacy row and an `entity_added` row for the same schema, the legacy row wins for its event.
+             * The 360 event that fires this notification trigger. `entity_added` is the unified trigger written by the Portal Builder: it fires for both the entity-created and the entity-assigned event of its `entity_schema`. `entity_created` / `entity_assigned` are the legacy per-event triggers and keep working; when a portal has both a legacy row and an `entity_added` row for the same schema, the legacy row wins for its event. `workflow_step_assigned` fires when a workflow step is assigned to the portal user, `workflow_step_overdue` when a step assigned to them becomes overdue.
              */
-            trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_overdue";
+            trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_assigned" | "workflow_step_overdue";
             /**
              * For `entity_added` / `entity_created` / `entity_assigned` triggers, the entity schema slug (e.g. `opportunity`, `order`) whose creation or assignment fires this trigger. Ignored for other trigger types.
              * example:
@@ -6609,6 +6913,14 @@ declare namespace Components {
              */
             complete_task_automatically?: boolean;
             /**
+             * `mode` of the task's journey (absent means fill). `review` makes the to-do a session task: the portal opens it through the Journey Session API.
+             */
+            journey_mode?: "fill" | "review";
+            /**
+             * `create_submission` of the task's journey (absent means true). `false` makes the to-do a session task: the portal opens it through the Journey Session API.
+             */
+            create_submission?: boolean;
+            /**
              * Row title rendered from the portal's `engagement_center_task_templates.title`. Absent when the portal has no title template or it rendered blank for this task; the client then shows `step_name`.
              */
             title?: string;
@@ -6719,6 +7031,21 @@ declare namespace Components {
              * false
              */
             show_in_navigation?: boolean;
+            /**
+             * Built-in icon of the page in the portal navigation
+             * example:
+             * bolt
+             */
+            icon_name?: string;
+            /**
+             * Uploaded icon of the page in the portal navigation; takes precedence over icon_name
+             */
+            custom_icon?: {
+                file_id: string;
+                url: string;
+                name?: string;
+                keep_original_colors?: boolean;
+            };
             /**
              * Whether the page is public
              * example:
@@ -6890,6 +7217,21 @@ declare namespace Components {
              */
             show_in_navigation?: boolean;
             /**
+             * Built-in icon of the page in the portal navigation
+             * example:
+             * bolt
+             */
+            icon_name?: string;
+            /**
+             * Uploaded icon of the page in the portal navigation; takes precedence over icon_name
+             */
+            custom_icon?: {
+                file_id: string;
+                url: string;
+                name?: string;
+                keep_original_colors?: boolean;
+            };
+            /**
              * Whether the page is public
              * example:
              * true
@@ -6971,7 +7313,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -7577,14 +7920,14 @@ declare namespace Components {
                 [name: string]: Block;
             };
             /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+             * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
              */
             notification_triggers?: NotificationTriggerConfig[];
             /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+             * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
              */
             engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
+            engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
             /**
              * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
              * example:
@@ -7974,7 +8317,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -8700,7 +9044,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -9383,7 +9728,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -9989,14 +10335,14 @@ declare namespace Components {
                 [name: string]: Block;
             };
             /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+             * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
              */
             notification_triggers?: NotificationTriggerConfig[];
             /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+             * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
              */
             engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
+            engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
             /**
              * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
              * example:
@@ -10110,6 +10456,21 @@ declare namespace Components {
                  */
                 findings: /* One thing the portal config validation found. */ PortalValidationFinding[];
             };
+        }
+        /**
+         * The current state of one of the contact's consents, given for a consent definition.
+         */
+        export interface PortalContactConsent {
+            /**
+             * ID of the consent definition (one topic on one channel)
+             * example:
+             * 5da0a718-c822-403d-9f5d-20d4584e0528
+             */
+            definition_id: string;
+            /**
+             * `pending` waits for the double opt-in confirmation.
+             */
+            status: "active" | "pending" | "declined" | "unknown";
         }
         /**
          * Contact attributes a portal user can change. Other attributes are ignored.
@@ -10482,9 +10843,74 @@ declare namespace Components {
              */
             read: boolean;
             /**
+             * Identity of the notification trigger that created the notification (`<trigger_type>:<entity_schema>:<template_id>`). Absent for notifications that no trigger created.
+             * example:
+             * entity_added:contract:0d3a1f2b-9b4e-4c53-8a35-0c5f1a7d2e61
+             */
+            trigger_key?: string;
+            /**
              * Optional URL the notification points to.
              */
             redirect_url?: string;
+            call_to_action?: /* Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`. */ PortalNotificationJourneyCallToAction;
+        }
+        /**
+         * Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`.
+         */
+        export interface PortalNotificationJourneyCallToAction {
+            type: "journey";
+            /**
+             * example:
+             * 3fa85f64-5717-4562-b3fc-2c963f66afa6
+             */
+            journey_id: string;
+            /**
+             * Button label the flow author set for the task's journey (`portal_button_label`).
+             * example:
+             * Zählerstand melden
+             */
+            label?: string;
+            /**
+             * Context parameters to open the journey with: the task's own, the context entity (`<schema>_id`), and `wf_execution_id` / `wf_task_id` so the Workflows API completes the task on submission.
+             */
+            context_params: {
+                /**
+                 * example:
+                 * wf_execution_id
+                 */
+                key: string;
+                /**
+                 * example:
+                 * 7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f
+                 */
+                value: string;
+            }[];
+            /**
+             * The task the journey belongs to, with its journey session settings. A task that reviews a journey session (`mode: review`) or hands over without a submission (`create_submission: false`) is opened through the Journey Session API (`open_for_task`), not as a fresh journey.
+             */
+            task?: {
+                /**
+                 * example:
+                 * 7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f
+                 */
+                flow_execution_id: string;
+                /**
+                 * example:
+                 * 2mukrc46bqq
+                 */
+                task_id: string;
+                /**
+                 * The execution's context entity the journey is opened for.
+                 */
+                entity_id?: string;
+                /**
+                 * example:
+                 * contract
+                 */
+                entity_schema?: string;
+                mode?: "fill" | "review";
+                create_submission?: boolean;
+            };
         }
         export interface PortalRevision {
             /**
@@ -10848,7 +11274,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -12048,6 +12475,18 @@ declare namespace Components {
                  * If true, the task is auto completed when the journey is completed
                  */
                 complete_task_automatically?: boolean;
+                /**
+                 * Who runs the journey session of the task, relayed from the Workflows API (absent means person). The Workflows API hides automated tasks from portals.
+                 */
+                run_by?: "person" | "automated";
+                /**
+                 * How the journey session opens for the task, relayed from the Workflows API (absent means fill). `review` makes the task a session task: the portal opens it through the Journey Session API.
+                 */
+                mode?: "fill" | "review";
+                /**
+                 * Whether finishing the journey creates a submission, relayed from the Workflows API (absent means true). `false` makes the task a session task: the portal opens it through the Journey Session API.
+                 */
+                create_submission?: boolean;
             };
             assigned_to?: string[];
             /**
@@ -13037,6 +13476,21 @@ declare namespace Components {
              */
             show_in_navigation?: boolean;
             /**
+             * Built-in icon of the page in the portal navigation
+             * example:
+             * bolt
+             */
+            icon_name?: string;
+            /**
+             * Uploaded icon of the page in the portal navigation; takes precedence over icon_name
+             */
+            custom_icon?: {
+                file_id: string;
+                url: string;
+                name?: string;
+                keep_original_colors?: boolean;
+            };
+            /**
              * Whether the page is public
              * example:
              * true
@@ -13373,6 +13827,19 @@ declare namespace Components {
                 };
             }[];
         }
+        export interface SaveGeneratedBlockDraftRequest {
+            source: GeneratedBlockSource;
+            kind?: "generation" | "rebuild" | "repair";
+            spark_image_tag?: string;
+            checks?: GeneratedBlockCheck[];
+            reads?: string[];
+            /**
+             * The entity attributes the block reads, from its source, with the schema when it is known.
+             */
+            attribute_reads?: GeneratedBlockAttributeRead[];
+            opens?: string[];
+            made_by?: string;
+        }
         export interface SavePortalFile {
             /**
              * Origin of the portal
@@ -13599,6 +14066,14 @@ declare namespace Components {
                     _tags?: string[];
                 };
             };
+            /**
+             * Files the triggering entity change is about (the file itself, or files added to the entity's `_files`). Used only when the activity does not name a file.
+             */
+            file_ids?: string[];
+        }
+        export interface UpdateGeneratedBlockRequest {
+            description?: string;
+            hidden?: boolean;
         }
         export interface UpdateOnlyPortalConfigAttributes {
             /**
@@ -13792,7 +14267,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -14398,14 +14874,14 @@ declare namespace Components {
                 [name: string]: Block;
             };
             /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+             * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
              */
             notification_triggers?: NotificationTriggerConfig[];
             /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+             * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
              */
             engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
+            engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
             /**
              * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
              * example:
@@ -14529,7 +15005,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -15146,7 +15623,11 @@ declare namespace Components {
              */
             last_name?: string;
             /**
-             * ID of the contact
+             * ID of the contact to map the new portal user to. Honoured only when the request proves it: a matching
+             * `invitation_token`, an `email` that is one of the contact's e-mails, or the portal's registration
+             * identifiers resolving to this contact. Otherwise it is ignored and the request is handled as a
+             * self-registration.
+             *
              */
             contactId?: /**
              * Entity ID
@@ -15154,6 +15635,12 @@ declare namespace Components {
              * 5da0a718-c822-403d-9f5d-20d4584e0528
              */
             EntityId /* uuid */;
+            /**
+             * The `invitation_token` query parameter of a registration link issued by the portal. Proves the
+             * `contactId` and `email` of that link.
+             *
+             */
+            invitation_token?: string;
         }
         /**
          * Earliest / latest timestamps for which data is available in the current context.
@@ -15417,6 +15904,10 @@ declare namespace Paths {
                  * true
                  */
                 can_trigger?: boolean;
+                /**
+                 * The file the flow was matched for, when resolved.
+                 */
+                file_id?: string;
             }
         }
     }
@@ -16949,6 +17440,14 @@ declare namespace Paths {
                 files?: /* The file entity */ Components.Schemas.File[];
                 relations?: Components.Schemas.EntityItem[];
                 journey_actions?: Components.Schemas.JourneyActions[];
+                /**
+                 * The contact's own consent states, one per consent definition, read with the
+                 * organization's rights so they do not depend on the portal role's attribute grants
+                 * (`entity` stays as the role sees it). Empty when the contact has none. Not returned
+                 * for a contact identification token.
+                 *
+                 */
+                consents?: /* The current state of one of the contact's consents, given for a consent definition. */ Components.Schemas.PortalContactConsent[];
             }
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
@@ -18254,6 +18753,23 @@ declare namespace Paths {
             export type $500 = Components.Responses.InternalServerError;
         }
     }
+    namespace GetGeneratedBlockAttributeUsages {
+        namespace Parameters {
+            export type Slug = string;
+        }
+        export interface QueryParameters {
+            slug: Parameters.Slug;
+        }
+        namespace Responses {
+            export interface $200 {
+                results: Components.Schemas.GeneratedBlockAttributeUsage[];
+            }
+            export type $400 = Components.Responses.InvalidRequest;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $500 = Components.Responses.InternalServerError;
+        }
+    }
     namespace GetMeter {
         namespace Parameters {
             export type MeterId = string;
@@ -18606,7 +19122,8 @@ declare namespace Paths {
                  */
                 Components.Schemas.PortalHeader;
                 /**
-                 * Allowed portal entities for the portal
+                 * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+                 *
                  * example:
                  * [
                  *   "contact",
@@ -19212,14 +19729,14 @@ declare namespace Paths {
                     [name: string]: Components.Schemas.Block;
                 };
                 /**
-                 * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+                 * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
                  */
                 notification_triggers?: Components.Schemas.NotificationTriggerConfig[];
                 /**
-                 * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+                 * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
                  */
                 engagement_center_enabled?: boolean;
-                engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
+                engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
                 /**
                  * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
                  * example:
@@ -19412,7 +19929,8 @@ declare namespace Paths {
                  */
                 Components.Schemas.PortalHeader;
                 /**
-                 * Allowed portal entities for the portal
+                 * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+                 *
                  * example:
                  * [
                  *   "contact",
@@ -20018,14 +20536,14 @@ declare namespace Paths {
                     [name: string]: Components.Schemas.Block;
                 };
                 /**
-                 * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+                 * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
                  */
                 notification_triggers?: Components.Schemas.NotificationTriggerConfig[];
                 /**
-                 * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+                 * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
                  */
                 engagement_center_enabled?: boolean;
-                engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
+                engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
                 /**
                  * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
                  * example:
@@ -20198,6 +20716,12 @@ declare namespace Paths {
         }
     }
     namespace GetOutstandingTasks {
+        namespace Parameters {
+            export type BlockId = string;
+        }
+        export interface QueryParameters {
+            block_id?: Parameters.BlockId;
+        }
         namespace Responses {
             export interface $200 {
                 tasks: Components.Schemas.OutstandingTask[];
@@ -20837,7 +21361,8 @@ declare namespace Paths {
                  */
                 Components.Schemas.PortalHeader;
                 /**
-                 * Allowed portal entities for the portal
+                 * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+                 *
                  * example:
                  * [
                  *   "contact",
@@ -21443,14 +21968,14 @@ declare namespace Paths {
                     [name: string]: Components.Schemas.Block;
                 };
                 /**
-                 * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+                 * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
                  */
                 notification_triggers?: Components.Schemas.NotificationTriggerConfig[];
                 /**
-                 * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+                 * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
                  */
                 engagement_center_enabled?: boolean;
-                engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
+                engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
                 /**
                  * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
                  * example:
@@ -22292,12 +22817,14 @@ declare namespace Paths {
     }
     namespace ListPortalNotifications {
         namespace Parameters {
+            export type BlockId = string;
             export type Cursor = string;
             export type Limit = number;
         }
         export interface QueryParameters {
             cursor?: Parameters.Cursor;
             limit?: Parameters.Limit;
+            block_id?: Parameters.BlockId;
         }
         namespace Responses {
             export interface $200 {
@@ -25621,9 +26148,10 @@ export interface OperationMethods {
    * getOutstandingTasks - Get outstanding workflow tasks for the portal user
    * 
    * Returns all outstanding workflow journey tasks for the authenticated portal user, across their opportunity, order and contract entities. Each task is an active workflow step that exposes a journey the customer still needs to fill out. A step whose start date still lies in the future is left out until that date.
+   * Each task carries its rendered `title` / `subtitle` when row templates are configured: the `task_templates` of the to-do block given as `block_id`, else those of the engagement center's own to-do block (legacy portals: `engagement_center_task_templates`). Without `block_id` the list is empty while the portal's engagement center is off.
    */
   'getOutstandingTasks'(
-    parameters?: Parameters<UnknownParamsObject> | null,
+    parameters?: Parameters<Paths.GetOutstandingTasks.QueryParameters> | null,
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetOutstandingTasks.Responses.$200>
@@ -26528,6 +27056,17 @@ export interface OperationMethods {
     data?: Paths.PutMobileConfig.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PutMobileConfig.Responses.$200>
+  /**
+   * getGeneratedBlockAttributeUsages - getGeneratedBlockAttributeUsages
+   * 
+   * The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with the blocks that read it. Deleted blocks and drafts are left out; hidden blocks count. A read recorded without a schema counts for every schema. The schema editor warns with it before an attribute is removed or renamed.
+   * 
+   */
+  'getGeneratedBlockAttributeUsages'(
+    parameters?: Parameters<Paths.GetGeneratedBlockAttributeUsages.QueryParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetGeneratedBlockAttributeUsages.Responses.$200>
 }
 
 export interface PathsDictionary {
@@ -27950,9 +28489,10 @@ export interface PathsDictionary {
      * getOutstandingTasks - Get outstanding workflow tasks for the portal user
      * 
      * Returns all outstanding workflow journey tasks for the authenticated portal user, across their opportunity, order and contract entities. Each task is an active workflow step that exposes a journey the customer still needs to fill out. A step whose start date still lies in the future is left out until that date.
+     * Each task carries its rendered `title` / `subtitle` when row templates are configured: the `task_templates` of the to-do block given as `block_id`, else those of the engagement center's own to-do block (legacy portals: `engagement_center_task_templates`). Without `block_id` the list is empty while the portal's engagement center is off.
      */
     'get'(
-      parameters?: Parameters<UnknownParamsObject> | null,
+      parameters?: Parameters<Paths.GetOutstandingTasks.QueryParameters> | null,
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.GetOutstandingTasks.Responses.$200>
@@ -28982,6 +29522,19 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PutMobileConfig.Responses.$200>
   }
+  ['/v3/portal/generated-blocks:attribute-usages']: {
+    /**
+     * getGeneratedBlockAttributeUsages - getGeneratedBlockAttributeUsages
+     * 
+     * The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with the blocks that read it. Deleted blocks and drafts are left out; hidden blocks count. A read recorded without a schema counts for every schema. The schema editor warns with it before an attribute is removed or renamed.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetGeneratedBlockAttributeUsages.QueryParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetGeneratedBlockAttributeUsages.Responses.$200>
+  }
 }
 
 export type Client = OpenAPIClient<OperationMethods, PathsDictionary>
@@ -28998,6 +29551,7 @@ export type ActivityItem = Components.Schemas.ActivityItem;
 export type AdditionalContactAttribute = Components.Schemas.AdditionalContactAttribute;
 export type AdminUser = Components.Schemas.AdminUser;
 export type AllowedFileExtensions = Components.Schemas.AllowedFileExtensions;
+export type AppendGeneratedBlockConversationRequest = Components.Schemas.AppendGeneratedBlockConversationRequest;
 export type AttributeMappingConfig = Components.Schemas.AttributeMappingConfig;
 export type AuthConfig = Components.Schemas.AuthConfig;
 export type Balance = Components.Schemas.Balance;
@@ -29025,6 +29579,7 @@ export type ContextEntities = Components.Schemas.ContextEntities;
 export type ContextEntity = Components.Schemas.ContextEntity;
 export type Contract = Components.Schemas.Contract;
 export type ContractIdentifier = Components.Schemas.ContractIdentifier;
+export type CreateGeneratedBlockRequest = Components.Schemas.CreateGeneratedBlockRequest;
 export type CreateSupportRequest = Components.Schemas.CreateSupportRequest;
 export type CreateUserRequest = Components.Schemas.CreateUserRequest;
 export type Currency = Components.Schemas.Currency;
@@ -29074,6 +29629,22 @@ export type FailedRuleErrorResp = Components.Schemas.FailedRuleErrorResp;
 export type File = Components.Schemas.File;
 export type FileItem = Components.Schemas.FileItem;
 export type FilePreviewResult = Components.Schemas.FilePreviewResult;
+export type GeneratedBlock = Components.Schemas.GeneratedBlock;
+export type GeneratedBlockAttributeRead = Components.Schemas.GeneratedBlockAttributeRead;
+export type GeneratedBlockAttributeUsage = Components.Schemas.GeneratedBlockAttributeUsage;
+export type GeneratedBlockBuildUpload = Components.Schemas.GeneratedBlockBuildUpload;
+export type GeneratedBlockCheck = Components.Schemas.GeneratedBlockCheck;
+export type GeneratedBlockConversation = Components.Schemas.GeneratedBlockConversation;
+export type GeneratedBlockConversationTurn = Components.Schemas.GeneratedBlockConversationTurn;
+export type GeneratedBlockLimitError = Components.Schemas.GeneratedBlockLimitError;
+export type GeneratedBlockLimits = Components.Schemas.GeneratedBlockLimits;
+export type GeneratedBlockQuota = Components.Schemas.GeneratedBlockQuota;
+export type GeneratedBlockSource = Components.Schemas.GeneratedBlockSource;
+export type GeneratedBlockUsage = Components.Schemas.GeneratedBlockUsage;
+export type GeneratedBlockUsages = Components.Schemas.GeneratedBlockUsages;
+export type GeneratedBlockVersion = Components.Schemas.GeneratedBlockVersion;
+export type GeneratedBlockVersionRef = Components.Schemas.GeneratedBlockVersionRef;
+export type GeneratedBlockVersionWithSource = Components.Schemas.GeneratedBlockVersionWithSource;
 export type Grant = Components.Schemas.Grant;
 export type HeldBackNode = Components.Schemas.HeldBackNode;
 export type IdentifierAttribute = Components.Schemas.IdentifierAttribute;
@@ -29113,6 +29684,7 @@ export type PortalConfigSummaryV3 = Components.Schemas.PortalConfigSummaryV3;
 export type PortalConfigV3 = Components.Schemas.PortalConfigV3;
 export type PortalConfigV3WriteResult = Components.Schemas.PortalConfigV3WriteResult;
 export type PortalConfigWriteResult = Components.Schemas.PortalConfigWriteResult;
+export type PortalContactConsent = Components.Schemas.PortalContactConsent;
 export type PortalContactUpdate = Components.Schemas.PortalContactUpdate;
 export type PortalContractUpdate = Components.Schemas.PortalContractUpdate;
 export type PortalCopilotVisibility = Components.Schemas.PortalCopilotVisibility;
@@ -29125,6 +29697,7 @@ export type PortalId = Components.Schemas.PortalId;
 export type PortalMeterReading = Components.Schemas.PortalMeterReading;
 export type PortalNameOverrides = Components.Schemas.PortalNameOverrides;
 export type PortalNotification = Components.Schemas.PortalNotification;
+export type PortalNotificationJourneyCallToAction = Components.Schemas.PortalNotificationJourneyCallToAction;
 export type PortalRevision = Components.Schemas.PortalRevision;
 export type PortalRevisionActor = Components.Schemas.PortalRevisionActor;
 export type PortalRevisionCreated = Components.Schemas.PortalRevisionCreated;
@@ -29195,6 +29768,7 @@ export type SSODebugInfo = Components.Schemas.SSODebugInfo;
 export type SSOErrorResp = Components.Schemas.SSOErrorResp;
 export type SSOLoginToken = Components.Schemas.SSOLoginToken;
 export type SaveEntityFile = Components.Schemas.SaveEntityFile;
+export type SaveGeneratedBlockDraftRequest = Components.Schemas.SaveGeneratedBlockDraftRequest;
 export type SavePortalFile = Components.Schemas.SavePortalFile;
 export type Schema = Components.Schemas.Schema;
 export type SearchIncludes = Components.Schemas.SearchIncludes;
@@ -29211,6 +29785,7 @@ export type TariffType = Components.Schemas.TariffType;
 export type TeaserWidget = Components.Schemas.TeaserWidget;
 export type TemplatesRef = Components.Schemas.TemplatesRef;
 export type TriggerPortalFlow = Components.Schemas.TriggerPortalFlow;
+export type UpdateGeneratedBlockRequest = Components.Schemas.UpdateGeneratedBlockRequest;
 export type UpdateOnlyPortalConfigAttributes = Components.Schemas.UpdateOnlyPortalConfigAttributes;
 export type UpdatePortalRevisionRequest = Components.Schemas.UpdatePortalRevisionRequest;
 export type UpsertPortalConfig = Components.Schemas.UpsertPortalConfig;

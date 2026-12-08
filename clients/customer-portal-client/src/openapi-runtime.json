@@ -1798,6 +1798,13 @@
     "/v2/portal/engagement/tasks": {
       "get": {
         "operationId": "getOutstandingTasks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "block_id",
+            "required": false
+          }
+        ],
         "responses": {}
       }
     },
@@ -2442,6 +2449,11 @@
             "in": "query",
             "name": "limit",
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "block_id",
+            "required": false
           }
         ],
         "responses": {}
@@ -2932,10 +2944,48 @@
         },
         "responses": {}
       }
+    },
+    "/v3/portal/generated-blocks:attribute-usages": {
+      "get": {
+        "operationId": "getGeneratedBlockAttributeUsages",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "slug",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
     }
   },
   "components": {
     "responses": {
+      "GeneratedBlocksNotFound": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "GeneratedBlockLimitReached": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "GeneratedBlockConflict": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "GeneratedBlockResponse": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "GeneratedBlockConversationResponse": {
+        "content": {
+          "application/json": {}
+        }
+      },
       "InvalidRequest": {
         "content": {
           "application/json": {}
@@ -3025,6 +3075,13 @@
         "content": {
           "application/json": {}
         }
+      }
+    },
+    "parameters": {
+      "GeneratedBlockIdPathParam": {
+        "in": "path",
+        "name": "block_id",
+        "required": true
       }
     }
   },
