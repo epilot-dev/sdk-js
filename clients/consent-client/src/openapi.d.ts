@@ -57,6 +57,17 @@ declare namespace Components {
              */
             source_id?: string;
             /**
+             * For an answer given in a journey: the consent text as the customer saw it, with environment variables
+             * filled in, copied from the journey submission named by `source_id`. Plain text, as the journey app
+             * submits it: lines separated by `\n`, list items starting with `- `, links as their URL in brackets. Kept
+             * unchanged as evidence; a forged submission can hold anything, so show it as text, never as HTML. Missing
+             * for answers that did not come from a journey, and for journey answers whose text could not be found.
+             *
+             * example:
+             * <p>I agree that ACME Energy may send me the PV newsletter by email.</p>
+             */
+            shown_text?: string;
+            /**
              * Who made the write, from the entity event
              */
             actor?: {

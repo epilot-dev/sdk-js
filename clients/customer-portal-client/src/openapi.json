@@ -3720,6 +3720,13 @@
                       "items": {
                         "$ref": "#/components/schemas/JourneyActions"
                       }
+                    },
+                    "consents": {
+                      "type": "array",
+                      "description": "The contact's own consent states, one per consent definition, read with the\norganization's rights so they do not depend on the portal role's attribute grants\n(`entity` stays as the role sees it). Empty when the contact has none. Not returned\nfor a contact identification token.\n",
+                      "items": {
+                        "$ref": "#/components/schemas/PortalContactConsent"
+                      }
                     }
                   }
                 }
@@ -7531,6 +7538,10 @@
                       "type": "boolean",
                       "description": "Whether the flow can be triggered",
                       "example": true
+                    },
+                    "file_id": {
+                      "type": "string",
+                      "description": "The file the flow was matched for, when resolved."
                     }
                   }
                 }
@@ -7721,13 +7732,24 @@
       "get": {
         "operationId": "getOutstandingTasks",
         "summary": "Get outstanding workflow tasks for the portal user",
-        "description": "Returns all outstanding workflow journey tasks for the authenticated portal user, across their opportunity, order and contract entities. Each task is an active workflow step that exposes a journey the customer still needs to fill out. A step whose start date still lies in the future is left out until that date.",
+        "description": "Returns all outstanding workflow journey tasks for the authenticated portal user, across their opportunity, order and contract entities. Each task is an active workflow step that exposes a journey the customer still needs to fill out. A step whose start date still lies in the future is left out until that date.\nEach task carries its rendered `title` / `subtitle` when row templates are configured: the `task_templates` of the to-do block given as `block_id`, else those of the engagement center's own to-do block (legacy portals: `engagement_center_task_templates`). Without `block_id` the list is empty while the portal's engagement center is off.",
         "tags": [
           "ECP"
         ],
         "security": [
           {
             "PortalAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "block_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the `todo` block the tasks are listed in. Its `task_templates` render the rows; an unknown or switched-off block yields an empty list."
           }
         ],
         "responses": {
@@ -10494,6 +10516,15 @@
               "type": "integer"
             },
             "description": "The maximum number of notifications to return."
+          },
+          {
+            "in": "query",
+            "name": "block_id",
+            "required": false,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Id of the `notifications` block the notifications are listed in. Only the notifications of the events that block's own `notification_triggers` react to are returned (matched on the `trigger_type:entity_schema` part of `trigger_key`, so a changed template keeps the earlier notifications listed); the first notifications block of the engagement center also returns notifications without a trigger key. A page is topped up from the following pages of the unfiltered list (whole pages, so it may hold up to twice `limit` items) and may still hold fewer than `limit` items while `cursor` points at the next page. An unknown, hidden or switched-off block, or one on a hidden page, yields an empty list. `total_unread` is the user's unread count across all notifications."
           }
         ],
         "responses": {
@@ -12826,10 +12857,134 @@
           }
         }
       }
+    },
+    "/v3/portal/generated-blocks:attribute-usages": {
+      "get": {
+        "operationId": "getGeneratedBlockAttributeUsages",
+        "x-epilot-permissions": [
+          {
+            "anyOf": [
+              {
+                "action": "portal:view"
+              },
+              {
+                "action": "customer_portal:view"
+              }
+            ]
+          }
+        ],
+        "summary": "getGeneratedBlockAttributeUsages",
+        "description": "The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with the blocks that read it. Deleted blocks and drafts are left out; hidden blocks count. A read recorded without a schema counts for every schema. The schema editor warns with it before an attribute is removed or renamed.\n",
+        "tags": [
+          "ECP Admin"
+        ],
+        "security": [
+          {
+            "EpilotAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "slug",
+            "required": true,
+            "description": "Slug of the entity schema.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "contract"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The schema's attributes that generated blocks read.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/GeneratedBlockAttributeUsage"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
     }
   },
   "components": {
     "responses": {
+      "GeneratedBlocksNotFound": {
+        "description": "Not found. `reason` is `GENERATED_BLOCKS_NOT_ENABLED` while the `generated-custom-blocks` flag is off for the organization.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResp"
+            }
+          }
+        }
+      },
+      "GeneratedBlockLimitReached": {
+        "description": "An organization limit on generated blocks is reached; `reason` names it.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/GeneratedBlockLimitError"
+            }
+          }
+        }
+      },
+      "GeneratedBlockConflict": {
+        "description": "The request conflicts with the block's state, or `reason` is `GENERATED_BLOCK_APPROVED_LIMIT` and `limit` is the organization's number of approved blocks.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/GeneratedBlockLimitError"
+            }
+          }
+        }
+      },
+      "GeneratedBlockResponse": {
+        "description": "The generated block.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/GeneratedBlock"
+            }
+          }
+        }
+      },
+      "GeneratedBlockConversationResponse": {
+        "description": "The conversation of one version.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/GeneratedBlockConversation"
+            }
+          }
+        }
+      },
       "InvalidRequest": {
         "description": "The request could not be validated",
         "content": {
@@ -13192,6 +13347,18 @@
         }
       }
     },
+    "parameters": {
+      "GeneratedBlockIdPathParam": {
+        "in": "path",
+        "name": "block_id",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "description": "Generated block ID"
+      }
+    },
     "securitySchemes": {
       "PortalAuth": {
         "type": "http",
@@ -13222,6 +13389,604 @@
       }
     },
     "schemas": {
+      "GeneratedBlock": {
+        "type": "object",
+        "description": "A custom block generated from an admin's description. It has at most one draft and one approved version. Pages place it as a `custom_block` with `props.__customPortalBlock.generatedBlockId`.\n",
+        "required": [
+          "block_id",
+          "org_id",
+          "description",
+          "created_at",
+          "updated_at",
+          "rev"
+        ],
+        "properties": {
+          "block_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "approved_version_id": {
+            "type": "string",
+            "description": "The version end customers see. Absent until the first approval."
+          },
+          "draft_version_id": {
+            "type": "string",
+            "description": "The version being worked on. Never served to end customers."
+          },
+          "hidden_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set while the block is hidden. Hidden blocks are removed from every page end customers load."
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Set while the block is deleted. It can be restored for 30 days."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rev": {
+            "type": "integer",
+            "description": "Increases with every change."
+          }
+        }
+      },
+      "GeneratedBlockCheck": {
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "accessibility"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "passed",
+              "failed",
+              "skipped"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
+      "GeneratedBlockVersion": {
+        "type": "object",
+        "required": [
+          "version_id",
+          "block_id",
+          "org_id",
+          "kind",
+          "checks",
+          "reads",
+          "opens",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "version_id": {
+            "type": "string"
+          },
+          "block_id": {
+            "type": "string"
+          },
+          "org_id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "approved",
+              "previous"
+            ]
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "generation",
+              "rebuild",
+              "repair"
+            ],
+            "description": "What produced the version."
+          },
+          "spark_image_tag": {
+            "type": "string",
+            "description": "Tag of the Spark toolchain image that built and checked the version."
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedBlockCheck"
+            }
+          },
+          "reads": {
+            "type": "array",
+            "description": "The data the block reads, from its source.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attribute_reads": {
+            "type": "array",
+            "description": "The entity attributes the block reads, from its source, with the schema when it is known.",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedBlockAttributeRead"
+            }
+          },
+          "opens": {
+            "type": "array",
+            "description": "The journeys and pages the block links to, from its source.",
+            "items": {
+              "type": "string"
+            }
+          },
+          "made_by": {
+            "type": "string",
+            "description": "The admin who made the version."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "build_uploaded_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "superseded_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the version stopped being the approved one. Removed with its files 12 months later."
+          },
+          "generation_month": {
+            "type": "string",
+            "example": "2026-11",
+            "description": "The month, German time, whose generation limit this draft was counted against. Unset for rebuilds and repairs."
+          },
+          "model_turns": {
+            "type": "integer",
+            "description": "Model (`assistant`) turns appended to this generation so far."
+          }
+        }
+      },
+      "GeneratedBlockSource": {
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "properties": {
+          "files": {
+            "type": "object",
+            "description": "File path to file content.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "GeneratedBlockVersionWithSource": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/GeneratedBlockVersion"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "build_url": {
+                "type": "string"
+              },
+              "source": {
+                "$ref": "#/components/schemas/GeneratedBlockSource"
+              }
+            }
+          }
+        ]
+      },
+      "GeneratedBlockConversationTurn": {
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "admin",
+              "assistant",
+              "system"
+            ]
+          },
+          "content": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        }
+      },
+      "GeneratedBlockConversation": {
+        "type": "object",
+        "required": [
+          "turns"
+        ],
+        "properties": {
+          "version_id": {
+            "type": "string"
+          },
+          "turns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedBlockConversationTurn"
+            }
+          }
+        }
+      },
+      "CreateGeneratedBlockRequest": {
+        "type": "object",
+        "required": [
+          "description"
+        ],
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          }
+        }
+      },
+      "UpdateGeneratedBlockRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000
+          },
+          "hidden": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AppendGeneratedBlockConversationRequest": {
+        "type": "object",
+        "required": [
+          "turns"
+        ],
+        "properties": {
+          "turns": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/components/schemas/GeneratedBlockConversationTurn"
+            }
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "generation",
+              "rebuild",
+              "repair"
+            ],
+            "description": "The kind of draft to start when there is none. Rebuilds and repairs count toward no limit. Must match the open draft's kind when there is one.\n"
+          }
+        }
+      },
+      "SaveGeneratedBlockDraftRequest": {
+        "type": "object",
+        "required": [
+          "source"
+        ],
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/GeneratedBlockSource"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "generation",
+              "rebuild",
+              "repair"
+            ]
+          },
+          "spark_image_tag": {
+            "type": "string"
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedBlockCheck"
+            }
+          },
+          "reads": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "attribute_reads": {
+            "type": "array",
+            "description": "The entity attributes the block reads, from its source, with the schema when it is known.",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedBlockAttributeRead"
+            }
+          },
+          "opens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "made_by": {
+            "type": "string"
+          }
+        }
+      },
+      "GeneratedBlockAttributeRead": {
+        "type": "object",
+        "required": [
+          "attribute"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Slug of the entity schema the attribute belongs to. Missing when the schema is not known.",
+            "example": "contract"
+          },
+          "attribute": {
+            "type": "string",
+            "example": "tariff_label"
+          }
+        }
+      },
+      "GeneratedBlockAttributeUsage": {
+        "type": "object",
+        "required": [
+          "attribute",
+          "blocks"
+        ],
+        "properties": {
+          "attribute": {
+            "type": "string",
+            "example": "tariff_label"
+          },
+          "blocks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "block_id",
+                "description"
+              ],
+              "properties": {
+                "block_id": {
+                  "type": "string"
+                },
+                "description": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "GeneratedBlockLimits": {
+        "type": "object",
+        "required": [
+          "approved_blocks",
+          "generations_per_month",
+          "model_turns_per_generation"
+        ],
+        "properties": {
+          "approved_blocks": {
+            "type": "integer",
+            "example": 20
+          },
+          "generations_per_month": {
+            "type": "integer",
+            "example": 100
+          },
+          "model_turns_per_generation": {
+            "type": "integer",
+            "example": 30
+          }
+        }
+      },
+      "GeneratedBlockQuota": {
+        "type": "object",
+        "required": [
+          "month",
+          "limits",
+          "approved_blocks",
+          "generations"
+        ],
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/GeneratedBlockLimits"
+          },
+          "approved_blocks": {
+            "type": "integer"
+          },
+          "generations": {
+            "type": "integer"
+          }
+        }
+      },
+      "GeneratedBlockLimitError": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ErrorResp"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "reason": {
+                "type": "string",
+                "description": "`GENERATED_BLOCK_APPROVED_LIMIT` (409), `GENERATED_BLOCK_GENERATION_LIMIT` (429) or `GENERATED_BLOCK_TURN_LIMIT` (429) for a limit; other generated block conflicts name their own.\n"
+              },
+              "limit": {
+                "type": "integer",
+                "description": "The organization's value of the limit that was reached."
+              }
+            }
+          }
+        ]
+      },
+      "GeneratedBlockVersionRef": {
+        "type": "object",
+        "required": [
+          "version_id"
+        ],
+        "properties": {
+          "version_id": {
+            "type": "string"
+          }
+        }
+      },
+      "GeneratedBlockUsage": {
+        "type": "object",
+        "required": [
+          "source",
+          "portal",
+          "block_id"
+        ],
+        "properties": {
+          "source": {
+            "type": "string",
+            "enum": [
+              "global_blocks",
+              "page",
+              "revision"
+            ]
+          },
+          "portal": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "revision_id": {
+            "type": "string",
+            "description": "Set for placements in a revision."
+          },
+          "page": {
+            "type": "object",
+            "required": [
+              "id"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "slug": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "block_id": {
+            "type": "string",
+            "description": "The id of the placed block on the page."
+          }
+        }
+      },
+      "GeneratedBlockUsages": {
+        "type": "object",
+        "required": [
+          "usages",
+          "live_page_count",
+          "status",
+          "scanned"
+        ],
+        "properties": {
+          "usages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GeneratedBlockUsage"
+            }
+          },
+          "live_page_count": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "partial"
+            ]
+          },
+          "scanned": {
+            "type": "integer",
+            "description": "Number of portals scanned."
+          }
+        }
+      },
+      "GeneratedBlockBuildUpload": {
+        "type": "object",
+        "required": [
+          "version_id",
+          "upload_url",
+          "build_url"
+        ],
+        "properties": {
+          "version_id": {
+            "type": "string"
+          },
+          "upload_url": {
+            "type": "string",
+            "description": "Presigned S3 URL, valid for 15 minutes."
+          },
+          "build_url": {
+            "type": "string",
+            "description": "The draft's `index.html` on the generated blocks CDN."
+          }
+        }
+      },
       "PortalUserPasskey": {
         "type": "object",
         "required": [
@@ -13350,9 +14115,100 @@
             "description": "Whether the notification has been read by the user.",
             "example": false
           },
+          "trigger_key": {
+            "type": "string",
+            "description": "Identity of the notification trigger that created the notification (`<trigger_type>:<entity_schema>:<template_id>`). Absent for notifications that no trigger created.",
+            "example": "entity_added:contract:0d3a1f2b-9b4e-4c53-8a35-0c5f1a7d2e61"
+          },
           "redirect_url": {
             "type": "string",
             "description": "Optional URL the notification points to."
+          },
+          "call_to_action": {
+            "$ref": "#/components/schemas/PortalNotificationJourneyCallToAction"
+          }
+        }
+      },
+      "PortalNotificationJourneyCallToAction": {
+        "type": "object",
+        "description": "Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`.",
+        "required": [
+          "type",
+          "journey_id",
+          "context_params"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "journey"
+            ]
+          },
+          "journey_id": {
+            "type": "string",
+            "example": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+          },
+          "label": {
+            "type": "string",
+            "description": "Button label the flow author set for the task's journey (`portal_button_label`).",
+            "example": "Zählerstand melden"
+          },
+          "context_params": {
+            "type": "array",
+            "description": "Context parameters to open the journey with: the task's own, the context entity (`<schema>_id`), and `wf_execution_id` / `wf_task_id` so the Workflows API completes the task on submission.",
+            "items": {
+              "type": "object",
+              "required": [
+                "key",
+                "value"
+              ],
+              "properties": {
+                "key": {
+                  "type": "string",
+                  "example": "wf_execution_id"
+                },
+                "value": {
+                  "type": "string",
+                  "example": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f"
+                }
+              }
+            }
+          },
+          "task": {
+            "type": "object",
+            "description": "The task the journey belongs to, with its journey session settings. A task that reviews a journey session (`mode: review`) or hands over without a submission (`create_submission: false`) is opened through the Journey Session API (`open_for_task`), not as a fresh journey.",
+            "required": [
+              "flow_execution_id",
+              "task_id"
+            ],
+            "properties": {
+              "flow_execution_id": {
+                "type": "string",
+                "example": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f"
+              },
+              "task_id": {
+                "type": "string",
+                "example": "2mukrc46bqq"
+              },
+              "entity_id": {
+                "type": "string",
+                "description": "The execution's context entity the journey is opened for."
+              },
+              "entity_schema": {
+                "type": "string",
+                "example": "contract"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "fill",
+                  "review"
+                ]
+              },
+              "create_submission": {
+                "type": "boolean"
+              }
+            }
           }
         }
       },
@@ -14252,7 +15108,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Allowed portal entities for the portal",
+            "description": "Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.\n",
             "example": [
               "contact",
               "contract"
@@ -14831,14 +15687,14 @@
           },
           "notification_triggers": {
             "type": "array",
-            "description": "Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.",
+            "description": "Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.",
             "items": {
               "$ref": "#/components/schemas/NotificationTriggerConfig"
             }
           },
           "engagement_center_enabled": {
             "type": "boolean",
-            "description": "Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it."
+            "description": "Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over."
           },
           "engagement_center_task_templates": {
             "$ref": "#/components/schemas/EngagementCenterTaskTemplates"
@@ -14858,7 +15714,7 @@
       },
       "EngagementCenterTaskTemplates": {
         "type": "object",
-        "description": "Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config.",
+        "description": "Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config.",
         "properties": {
           "title": {
             "type": "string",
@@ -14880,11 +15736,12 @@
         "properties": {
           "trigger_type": {
             "type": "string",
-            "description": "The 360 event that fires this notification trigger. `entity_added` is the unified trigger written by the Portal Builder: it fires for both the entity-created and the entity-assigned event of its `entity_schema`. `entity_created` / `entity_assigned` are the legacy per-event triggers and keep working; when a portal has both a legacy row and an `entity_added` row for the same schema, the legacy row wins for its event.",
+            "description": "The 360 event that fires this notification trigger. `entity_added` is the unified trigger written by the Portal Builder: it fires for both the entity-created and the entity-assigned event of its `entity_schema`. `entity_created` / `entity_assigned` are the legacy per-event triggers and keep working; when a portal has both a legacy row and an `entity_added` row for the same schema, the legacy row wins for its event. `workflow_step_assigned` fires when a workflow step is assigned to the portal user, `workflow_step_overdue` when a step assigned to them becomes overdue.",
             "enum": [
               "entity_added",
               "entity_created",
               "entity_assigned",
+              "workflow_step_assigned",
               "workflow_step_overdue"
             ]
           },
@@ -15572,7 +16429,11 @@
           },
           "contactId": {
             "$ref": "#/components/schemas/EntityId",
-            "description": "ID of the contact"
+            "description": "ID of the contact to map the new portal user to. Honoured only when the request proves it: a matching\n`invitation_token`, an `email` that is one of the contact's e-mails, or the portal's registration\nidentifiers resolving to this contact. Otherwise it is ignored and the request is handled as a\nself-registration.\n"
+          },
+          "invitation_token": {
+            "type": "string",
+            "description": "The `invitation_token` query parameter of a registration link issued by the portal. Proves the\n`contactId` and `email` of that link.\n"
           }
         }
       },
@@ -17193,6 +18054,31 @@
           }
         }
       },
+      "PortalContactConsent": {
+        "type": "object",
+        "description": "The current state of one of the contact's consents, given for a consent definition.",
+        "required": [
+          "definition_id",
+          "status"
+        ],
+        "properties": {
+          "definition_id": {
+            "type": "string",
+            "description": "ID of the consent definition (one topic on one channel)",
+            "example": "5da0a718-c822-403d-9f5d-20d4584e0528"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending",
+              "declined",
+              "unknown"
+            ],
+            "description": "`pending` waits for the double opt-in confirmation."
+          }
+        }
+      },
       "JourneyContextUsagesRequest": {
         "type": "object",
         "required": [
@@ -17466,6 +18352,18 @@
           "complete_task_automatically": {
             "type": "boolean",
             "description": "Whether submitting the journey from the portal should auto-complete the task. When false, an internal user completes it."
+          },
+          "journey_mode": {
+            "type": "string",
+            "enum": [
+              "fill",
+              "review"
+            ],
+            "description": "`mode` of the task's journey (absent means fill). `review` makes the to-do a session task: the portal opens it through the Journey Session API."
+          },
+          "create_submission": {
+            "type": "boolean",
+            "description": "`create_submission` of the task's journey (absent means true). `false` makes the to-do a session task: the portal opens it through the Journey Session API."
           },
           "title": {
             "type": "string",
@@ -17787,6 +18685,26 @@
               "complete_task_automatically": {
                 "type": "boolean",
                 "description": "If true, the task is auto completed when the journey is completed"
+              },
+              "run_by": {
+                "type": "string",
+                "enum": [
+                  "person",
+                  "automated"
+                ],
+                "description": "Who runs the journey session of the task, relayed from the Workflows API (absent means person). The Workflows API hides automated tasks from portals."
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "fill",
+                  "review"
+                ],
+                "description": "How the journey session opens for the task, relayed from the Workflows API (absent means fill). `review` makes the task a session task: the portal opens it through the Journey Session API."
+              },
+              "create_submission": {
+                "type": "boolean",
+                "description": "Whether finishing the journey creates a submission, relayed from the Workflows API (absent means true). `false` makes the task a session task: the portal opens it through the Journey Session API."
               }
             }
           },
@@ -18645,6 +19563,13 @@
                 }
               }
             }
+          },
+          "file_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Files the triggering entity change is about (the file itself, or files added to the entity's `_files`). Used only when the activity does not name a file."
           }
         }
       },
@@ -21630,6 +22555,33 @@
             "description": "Whether the detail page should appear in the main navigation",
             "example": false
           },
+          "icon_name": {
+            "type": "string",
+            "description": "Built-in icon of the page in the portal navigation",
+            "example": "bolt"
+          },
+          "custom_icon": {
+            "type": "object",
+            "description": "Uploaded icon of the page in the portal navigation; takes precedence over icon_name",
+            "properties": {
+              "file_id": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "keep_original_colors": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "file_id",
+              "url"
+            ]
+          },
           "is_public": {
             "type": "boolean",
             "description": "Whether the page is public",
@@ -21856,7 +22808,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Allowed portal entities for the portal",
+            "description": "Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.\n",
             "example": [
               "contact",
               "contract"

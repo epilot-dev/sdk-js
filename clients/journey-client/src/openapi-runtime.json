@@ -62,8 +62,25 @@
             "name": "id",
             "in": "path",
             "required": true
+          },
+          {
+            "name": "purge",
+            "in": "query",
+            "required": false
           }
         ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials:extract": {
+      "post": {
+        "operationId": "extractPartial",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
         "responses": {}
       }
     },
@@ -73,6 +90,127 @@
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/{id}/versions": {
+      "get": {
+        "operationId": "listPartialVersions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/{id}/versions/{version}": {
+      "get": {
+        "operationId": "getPartialVersion",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/{id}/rollouts": {
+      "post": {
+        "operationId": "startPartialRollout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/{id}/rollouts:latest": {
+      "get": {
+        "operationId": "getLatestPartialRollout",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}": {
+      "get": {
+        "operationId": "getPartialRollout",
+        "parameters": [
+          {
+            "name": "rolloutId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}:apply": {
+      "post": {
+        "operationId": "applyPartialRollout",
+        "parameters": [
+          {
+            "name": "rolloutId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}:cancel": {
+      "post": {
+        "operationId": "cancelPartialRollout",
+        "parameters": [
+          {
+            "name": "rolloutId",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/journey/partials/rollouts/{rolloutId}:retry": {
+      "post": {
+        "operationId": "retryPartialRollout",
+        "parameters": [
+          {
+            "name": "rolloutId",
             "in": "path",
             "required": true
           }
@@ -345,6 +483,9 @@
         },
         "parameters": [
           {
+            "$ref": "#/components/parameters/JourneyDryRun"
+          },
+          {
             "name": "skipAutomation",
             "in": "query",
             "required": false
@@ -359,7 +500,11 @@
             "application/json": {}
           }
         },
-        "parameters": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyDryRun"
+          }
+        ],
         "responses": {}
       },
       "patch": {
@@ -397,6 +542,11 @@
             "name": "id",
             "in": "path",
             "required": true
+          },
+          {
+            "name": "purge",
+            "in": "query",
+            "required": false
           }
         ],
         "responses": {}
@@ -427,9 +577,105 @@
         ],
         "responses": {}
       }
+    },
+    "/v4/journey/configuration/{journey_id}": {
+      "get": {
+        "operationId": "getJourneyConfigV4",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyIdV4"
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v4/journey/configuration/{journey_id}/revisions/{revision_id}": {
+      "get": {
+        "operationId": "getJourneyConfigRevisionV4",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyIdV4"
+          },
+          {
+            "$ref": "#/components/parameters/RevisionIdV4"
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v4/journey/public/configuration/{journey_id}": {
+      "get": {
+        "operationId": "getPublicJourneyConfigV4",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/JourneyIdV4"
+          },
+          {
+            "name": "revision_id",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
     }
   },
-  "components": {},
+  "components": {
+    "parameters": {
+      "JourneyDryRun": {
+        "name": "dryRun",
+        "in": "query",
+        "required": false
+      },
+      "DryRunV4": {
+        "name": "dry_run",
+        "in": "query",
+        "required": false
+      },
+      "JourneyIdV4": {
+        "name": "journey_id",
+        "in": "path",
+        "required": true
+      },
+      "RevisionIdV4": {
+        "name": "revision_id",
+        "in": "path",
+        "required": true
+      }
+    },
+    "responses": {
+      "InvalidRequestV4": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "UnauthorizedV4": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "ForbiddenV4": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "NotFoundV4": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "ConflictV4": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "NotEnabledV4": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
   "servers": [
     {
       "url": "https://journey-config.sls.epilot.io"
