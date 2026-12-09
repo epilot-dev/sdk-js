@@ -193,6 +193,8 @@ const { data } = await integrationToolkitClient.acknowledgeTracking(...)
 - [`TriggerWebhookResp`](#triggerwebhookresp)
 - [`IntegrationEditableFields`](#integrationeditablefields)
 - [`IntegrationConfigPush`](#integrationconfigpush)
+- [`ConfigPushEnvironment`](#configpushenvironment)
+- [`LifecycleTarget`](#lifecycletarget)
 - [`ConnectorConfig`](#connectorconfig)
 - [`ManagedCallAuth`](#managedcallauth)
 - [`Integration`](#integration)
@@ -398,7 +400,7 @@ const { data } = await integrationToolkitClient.acknowledgeTracking(...)
 
 ### `acknowledgeTracking`
 
-Acknowledges an ERP tracking record by removing it from the tracking table, requires public authentication
+Acknowledges an ERP tracking record by removing it from the tracking table.
 
 `POST /v1/erp/tracking/acknowledgement`
 
@@ -426,7 +428,7 @@ const { data } = await client.acknowledgeTracking(
 
 ### `triggerErp`
 
-Triggers the ERP integration process
+Triggers the ERP integration process.
 
 `POST /v1/erp/trigger`
 
@@ -1041,6 +1043,7 @@ const { data } = await client.listIntegrations()
       "protected": true,
       "config_push": {},
       "api_key_role": "string",
+      "config_push_environment": "string",
       "_manifest": ["string"]
     }
   ]
@@ -1126,9 +1129,12 @@ const { data } = await client.createIntegration(
     protected: true,
     config_push: {
       enabled: true,
-      webhook_url: 'https://example.com/path'
+      environments: [
+        { /* ... */ }
+      ]
     },
     api_key_role: 'string',
+    config_push_environment: 'string',
     _manifest: ['string']
   },
 )
@@ -1208,9 +1214,12 @@ const { data } = await client.createIntegration(
   "protected": true,
   "config_push": {
     "enabled": true,
-    "webhook_url": "https://example.com/path"
+    "environments": [
+      {}
+    ]
   },
   "api_key_role": "string",
+  "config_push_environment": "string",
   "_manifest": ["string"]
 }
 ```
@@ -1305,9 +1314,12 @@ const { data } = await client.getIntegration({
   "protected": true,
   "config_push": {
     "enabled": true,
-    "webhook_url": "https://example.com/path"
+    "environments": [
+      {}
+    ]
   },
   "api_key_role": "string",
+  "config_push_environment": "string",
   "_manifest": ["string"]
 }
 ```
@@ -1405,9 +1417,12 @@ const { data } = await client.updateIntegration(
   "protected": true,
   "config_push": {
     "enabled": true,
-    "webhook_url": "https://example.com/path"
+    "environments": [
+      {}
+    ]
   },
   "api_key_role": "string",
+  "config_push_environment": "string",
   "_manifest": ["string"]
 }
 ```
@@ -2053,6 +2068,7 @@ const { data } = await client.listIntegrationsV2()
       "protected": true,
       "config_push": {},
       "api_key_role": "string",
+      "config_push_environment": "string",
       "_manifest": ["string"],
       "use_cases": []
     }
@@ -2139,9 +2155,12 @@ const { data } = await client.createIntegrationV2(
     protected: true,
     config_push: {
       enabled: true,
-      webhook_url: 'https://example.com/path'
+      environments: [
+        { /* ... */ }
+      ]
     },
     api_key_role: 'string',
+    config_push_environment: 'string',
     _manifest: ['string'],
     use_cases: [
       {
@@ -2232,9 +2251,12 @@ const { data } = await client.createIntegrationV2(
   "protected": true,
   "config_push": {
     "enabled": true,
-    "webhook_url": "https://example.com/path"
+    "environments": [
+      {}
+    ]
   },
   "api_key_role": "string",
+  "config_push_environment": "string",
   "_manifest": ["string"],
   "use_cases": [
     {
@@ -2345,9 +2367,12 @@ const { data } = await client.getIntegrationV2({
   "protected": true,
   "config_push": {
     "enabled": true,
-    "webhook_url": "https://example.com/path"
+    "environments": [
+      {}
+    ]
   },
   "api_key_role": "string",
+  "config_push_environment": "string",
   "_manifest": ["string"],
   "use_cases": [
     {
@@ -2453,9 +2478,12 @@ const { data } = await client.updateIntegrationV2(
     protected: true,
     config_push: {
       enabled: true,
-      webhook_url: 'https://example.com/path'
+      environments: [
+        { /* ... */ }
+      ]
     },
     api_key_role: 'string',
+    config_push_environment: 'string',
     _manifest: ['string'],
     use_cases: [
       {
@@ -2546,9 +2574,12 @@ const { data } = await client.updateIntegrationV2(
   "protected": true,
   "config_push": {
     "enabled": true,
-    "webhook_url": "https://example.com/path"
+    "environments": [
+      {}
+    ]
   },
   "api_key_role": "string",
+  "config_push_environment": "string",
   "_manifest": ["string"],
   "use_cases": [
     {
@@ -2680,8 +2711,18 @@ const { data } = await client.getIntegrationLifecycle({
 ```json
 {
   "enabled": true,
+  "feature_enabled": true,
   "bootstrapped": true,
   "version": 0,
+  "environment": {
+    "id": "string",
+    "name": "string",
+    "webhook_url": "https://example.com/path"
+  },
+  "bootstrapped_target": {
+    "environment": "string",
+    "webhook_url": "https://example.com/path"
+  },
   "last_delivery": {
     "action": "CREATE",
     "version": 1,
@@ -6565,22 +6606,53 @@ type IntegrationEditableFields = {
   protected?: boolean
   config_push?: {
     enabled: boolean
-    webhook_url?: string // uri
+    environments?: Array<{
+      id: { ... }
+      name: { ... }
+      webhook_url: { ... }
+    }>
   }
   api_key_role?: string
+  config_push_environment?: string
   _manifest?: string[]
 }
 ```
 
 ### `IntegrationConfigPush`
 
-Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and where they go. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
-
+Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and the environments they can go to. Part of the integration's definition, the same in every org; each org picks an
 
 ```ts
 type IntegrationConfigPush = {
   enabled: boolean
-  webhook_url?: string // uri
+  environments?: Array<{
+    id: string
+    name: string
+    webhook_url: string // uri
+  }>
+}
+```
+
+### `ConfigPushEnvironment`
+
+One environment of the integration's middleware and where its lifecycle webhooks go.
+
+```ts
+type ConfigPushEnvironment = {
+  id: string
+  name: string
+  webhook_url: string // uri
+}
+```
+
+### `LifecycleTarget`
+
+Where an integration's middleware was bootstrapped to.
+
+```ts
+type LifecycleTarget = {
+  environment: string
+  webhook_url: string // uri
 }
 ```
 
@@ -6713,9 +6785,14 @@ type Integration = {
   protected?: boolean
   config_push?: {
     enabled: boolean
-    webhook_url?: string // uri
+    environments?: Array<{
+      id: { ... }
+      name: { ... }
+      webhook_url: { ... }
+    }>
   }
   api_key_role?: string
+  config_push_environment?: string
   _manifest?: string[]
 }
 ```
@@ -6789,9 +6866,14 @@ type CreateIntegrationRequest = {
   protected?: boolean
   config_push?: {
     enabled: boolean
-    webhook_url?: string // uri
+    environments?: Array<{
+      id: { ... }
+      name: { ... }
+      webhook_url: { ... }
+    }>
   }
   api_key_role?: string
+  config_push_environment?: string
   _manifest?: string[]
 }
 ```
@@ -6865,9 +6947,14 @@ type UpdateIntegrationRequest = {
   protected?: boolean
   config_push?: {
     enabled: boolean
-    webhook_url?: string // uri
+    environments?: Array<{
+      id: { ... }
+      name: { ... }
+      webhook_url: { ... }
+    }>
   }
   api_key_role?: string
+  config_push_environment?: string
   _manifest?: string[]
 }
 ```
@@ -6933,8 +7020,18 @@ The bootstrap status of an integration's middleware
 ```ts
 type IntegrationLifecycle = {
   enabled: boolean
+  feature_enabled: boolean
   bootstrapped: boolean
   version: number
+  environment?: {
+    id: string
+    name: string
+    webhook_url: string // uri
+  }
+  bootstrapped_target?: {
+    environment: string
+    webhook_url: string // uri
+  }
   last_delivery?: {
     action: "CREATE" | "UPDATE" | "DELETE"
     version: number
@@ -7324,9 +7421,14 @@ type UpsertIntegrationWithUseCasesRequest = {
   protected?: boolean
   config_push?: {
     enabled: boolean
-    webhook_url?: string // uri
+    environments?: Array<{
+      id: { ... }
+      name: { ... }
+      webhook_url: { ... }
+    }>
   }
   api_key_role?: string
+  config_push_environment?: string
   _manifest?: string[]
   use_cases?: Array<{
     id?: string // uuid
@@ -7353,11 +7455,6 @@ type UpsertIntegrationWithUseCasesRequest = {
       event_catalog_event: { ... }
       event_filter?: { ... }
       mappings: { ... }
-      ack_tracking?: { ... }
-    }
-  } | {
-    id?: string // uuid
-    name: string
   // ...
 }
 ```
@@ -8298,6 +8395,11 @@ type EmbeddedManagedCallUseCaseRequest = {
     response_mapping?: string
     inbound_use_case_slug?: string
   }
+  type_annotations?: {
+    request?: Record<string, string>
+    response?: Record<string, string>
+  }
+  types_locked?: boolean
 }
 ```
 
