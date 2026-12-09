@@ -78,6 +78,7 @@ Full API documentation: [https://docs.epilot.io/api](https://docs.epilot.io/api)
 | `epilot.metering` | `@epilot/sdk/metering` | [docs](./docs/metering.md) |
 | `epilot.notes` | `@epilot/sdk/notes` | [docs](./docs/notes.md) |
 | `epilot.notification` | `@epilot/sdk/notification` | [docs](./docs/notification.md) |
+| `epilot.omnichannel` | `@epilot/sdk/omnichannel` | [docs](./docs/omnichannel.md) |
 | `epilot.organization` | `@epilot/sdk/organization` | [docs](./docs/organization.md) |
 | `epilot.partnerDirectory` | `@epilot/sdk/partner-directory` | [docs](./docs/partner-directory.md) |
 | `epilot.permissions` | `@epilot/sdk/permissions` | [docs](./docs/permissions.md) |

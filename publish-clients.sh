@@ -35,6 +35,7 @@ CLIENTS=(
   "metering-client"
   "notes-client"
   "notification-client"
+  "omnichannel-client"
   "organization-client"
   "partner-directory-client"
   "permissions-client"

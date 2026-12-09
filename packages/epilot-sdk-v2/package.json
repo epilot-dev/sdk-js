@@ -243,6 +243,12 @@
       "require": "./dist/apis/notification.cjs"
     },
     "./notification/openapi.json": "./definitions/notification.json",
+    "./omnichannel": {
+      "types": "./dist/apis/omnichannel.d.ts",
+      "import": "./dist/apis/omnichannel.js",
+      "require": "./dist/apis/omnichannel.cjs"
+    },
+    "./omnichannel/openapi.json": "./definitions/omnichannel.json",
     "./organization": {
       "types": "./dist/apis/organization.d.ts",
       "import": "./dist/apis/organization.js",
@@ -526,6 +532,9 @@
       ],
       "notification": [
         "./dist/apis/notification.d.ts"
+      ],
+      "omnichannel": [
+        "./dist/apis/omnichannel.d.ts"
       ],
       "organization": [
         "./dist/apis/organization.d.ts"

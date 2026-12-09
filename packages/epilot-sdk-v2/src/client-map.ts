@@ -36,6 +36,7 @@ import type { Client as MessageClient } from './types/message';
 import type { Client as MeteringClient } from './types/metering';
 import type { Client as NotesClient } from './types/notes';
 import type { Client as NotificationClient } from './types/notification';
+import type { Client as OmnichannelClient } from './types/omnichannel';
 import type { Client as OrganizationClient } from './types/organization';
 import type { Client as PartnerDirectoryClient } from './types/partner-directory';
 import type { Client as PermissionsClient } from './types/permissions';
@@ -96,6 +97,7 @@ export type SDKClientMap = {
   metering: MeteringClient;
   notes: NotesClient;
   notification: NotificationClient;
+  omnichannel: OmnichannelClient;
   organization: OrganizationClient;
   partnerDirectory: PartnerDirectoryClient;
   permissions: PermissionsClient;

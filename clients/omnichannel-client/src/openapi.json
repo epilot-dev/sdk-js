@@ -1,0 +1,1324 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Omnichannel API",
+    "description": "Identification and permission-controlled access to customer information for channels such as\nphone and chat. A channel names a capability (what the customer wants to know), learns which\nidentifiers to collect, submits the customer's answers, and receives either the capability's\nallowed result or a structured refusal. The customer needs no portal account and no journey.\n\nThe decision whether information may be disclosed is always made here, never by the agent that\nconducts the conversation. Channels can also record interactions for a customer they have\nverified, so that a later conversation on another channel can refer to the earlier one.\n",
+    "version": "0.1.0"
+  },
+  "tags": [
+    {
+      "name": "Capabilities",
+      "description": "The customer requests a channel may answer through this API"
+    },
+    {
+      "name": "Access Requests",
+      "description": "Identify a customer and obtain the allowed result of one capability"
+    },
+    {
+      "name": "Interactions",
+      "description": "Records of earlier contact with a verified customer, shared across channels"
+    },
+    {
+      "name": "Settings",
+      "description": "Per-organization configuration of capabilities, channels and identifiers"
+    }
+  ],
+  "servers": [
+    {
+      "url": "https://omnichannel.sls.epilot.io"
+    }
+  ],
+  "security": [
+    {
+      "EpilotAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/omnichannel/capabilities": {
+      "get": {
+        "operationId": "listCapabilities",
+        "summary": "listCapabilities",
+        "description": "Lists the capabilities known to this API together with the organization's configuration:\nthe channels each capability is enabled on and the identifiers a customer must supply.\n\nWith `channel`, only capabilities enabled on that channel are returned and the caller needs\n`omnichannel:access` for that channel (or `omnichannel:manage`). Without `channel`, every\ncapability is returned and the caller needs `omnichannel:manage`.\n",
+        "x-epilot-permissions": [
+          {
+            "action": "omnichannel:access"
+          },
+          {
+            "action": "omnichannel:manage"
+          }
+        ],
+        "tags": [
+          "Capabilities"
+        ],
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "Return only capabilities the organization enabled on this channel",
+            "schema": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The capabilities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Capability"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/v1/omnichannel/access_requests": {
+      "post": {
+        "operationId": "createAccessRequest",
+        "summary": "createAccessRequest",
+        "description": "Starts an access request for one capability on one channel. The response lists the\nidentifiers to collect from the customer and an opaque request id to resolve with.\n\nThe request is bound to the calling credential and the organization. It expires after\n15 minutes if the customer is not verified.\n\n`conversation_id` is the channel's own id for the call or chat. Wrong answers are counted\nper conversation as well as per access request, so send the real one.\n\n`continue_from` reuses a verification made moments ago in the same conversation: when it\nnames an access request of the same caller, channel and conversation that is verified and\nhas not expired, and the new capability needs no identifier that was not checked then, the\nnew request starts as `verified` and can be resolved without asking the customer again.\n",
+        "x-epilot-permissions": [
+          {
+            "action": "omnichannel:access"
+          }
+        ],
+        "tags": [
+          "Access Requests"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateAccessRequestPayload"
+              },
+              "example": {
+                "channel": "phone",
+                "capability": "submitted_meter_reading_status",
+                "conversation_id": "call-7f3c2a"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Access request created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequest"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/v1/omnichannel/access_requests/{request_id}": {
+      "get": {
+        "operationId": "getAccessRequest",
+        "summary": "getAccessRequest",
+        "description": "Returns the state of an access request: its status, the identifiers still to be supplied and\nthe attempts left. Never returns customer data.\n",
+        "x-epilot-permissions": [
+          {
+            "action": "omnichannel:access"
+          }
+        ],
+        "tags": [
+          "Access Requests"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The access request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessRequest"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/omnichannel/access_requests/{request_id}:resolve": {
+      "post": {
+        "operationId": "resolveAccessRequest",
+        "summary": "resolveAccessRequest",
+        "description": "Submits the identifiers collected from the customer. They are checked here against the\norganization's data; the caller is never told which identifier was wrong.\n\nThe answer is always `200` with an `outcome`:\n\n- `granted`: exactly one customer matched; `result` holds the capability's allowed result.\n- `not_verified`: no customer or more than one customer matched. Both look the same on purpose.\n- `more_identifiers_required`: `identifiers` lists what is still needed (a required identifier\n  was not sent, or the customer has several meters and must name one).\n- `locked`: too many failed attempts for this request or for a submitted identifier value.\n- `expired`: the request or its verification is no longer valid; create a new one.\n- `unavailable`: a system needed for the answer could not be reached; safe to retry.\n\nOnly `granted` carries customer information.\n",
+        "x-epilot-permissions": [
+          {
+            "action": "omnichannel:access"
+          }
+        ],
+        "tags": [
+          "Access Requests"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveAccessRequestPayload"
+              },
+              "example": {
+                "identifiers": {
+                  "customer_number": "100234",
+                  "meter_number": "1ESY1160128821"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The outcome of the access request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessResolution"
+                },
+                "examples": {
+                  "granted": {
+                    "summary": "Customer verified, result released",
+                    "value": {
+                      "outcome": "granted",
+                      "access_request_id": "6f1f6b0e-3c1b-4d7e-9a57-2a3f7f0c9d11",
+                      "capability": "submitted_meter_reading_status",
+                      "channel": "phone",
+                      "attempts_remaining": 3,
+                      "expires_at": "2026-12-09T10:20:00Z",
+                      "message": "The customer is verified. You may share the result.",
+                      "result": {
+                        "capability": "submitted_meter_reading_status",
+                        "status": "pending_approval",
+                        "meter": {
+                          "meter_number_hint": "8821"
+                        },
+                        "reading": {
+                          "value": 12345,
+                          "unit": "kWh",
+                          "read_at": "2026-12-08T09:00:00Z",
+                          "status": "unknown"
+                        },
+                        "submission": {
+                          "channel": "website_chat",
+                          "submitted_at": "2026-12-08T10:14:00Z",
+                          "value": 12345,
+                          "unit": "kWh"
+                        }
+                      },
+                      "related_interactions": [
+                        {
+                          "channel": "website_chat",
+                          "kind": "meter_reading_submitted",
+                          "occurred_at": "2026-12-08T10:14:00Z"
+                        }
+                      ]
+                    }
+                  },
+                  "not_verified": {
+                    "summary": "No single customer matched",
+                    "value": {
+                      "outcome": "not_verified",
+                      "access_request_id": "6f1f6b0e-3c1b-4d7e-9a57-2a3f7f0c9d11",
+                      "capability": "submitted_meter_reading_status",
+                      "channel": "phone",
+                      "attempts_remaining": 2,
+                      "message": "The details given could not be matched to a customer. You may ask the customer to repeat them."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/omnichannel/interactions": {
+      "post": {
+        "operationId": "createInteraction",
+        "summary": "createInteraction",
+        "description": "Records something that happened in a conversation with a customer the calling channel has\nverified, for example a meter reading submitted in chat. A later access request for the same\ncustomer on another channel can then refer to it.\n\nService operation: callable only by epilot channel services through a direct Lambda\ninvocation with an internal auth token and the organization in `x-epilot-org-id`. User and\nAPI tokens are refused.\n\nThe contact must exist in the organization and, for `meter_reading_submitted`, the meter\nmust belong to that contact. Records hold references and the few values needed to answer a\nfollow-up question, never a transcript, and are deleted at `expires_at`.\n",
+        "tags": [
+          "Interactions"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInteractionPayload"
+              },
+              "example": {
+                "channel": "website_chat",
+                "kind": "meter_reading_submitted",
+                "contact_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+                "conversation_id": "0b0f4c8e-52f1-4c0a-9f0d-0d6a2b6d1c55",
+                "verification_method": "email_code",
+                "occurred_at": "2026-12-08T10:14:00Z",
+                "details": {
+                  "meter_id": "9c2d7a0e-6a1d-4a55-8a3e-5f5c1b0a7e21",
+                  "counter_id": "5b9e2f6c-0d3a-4c0e-b1a2-7c7f0f3d2a10",
+                  "value": 12345,
+                  "unit": "kWh",
+                  "read_at": "2026-12-08T09:00:00Z"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Interaction recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Interaction"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "422": {
+            "description": "The contact does not exist in the organization, or the meter does not belong to the contact",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/omnichannel/settings": {
+      "get": {
+        "operationId": "getSettings",
+        "summary": "getSettings",
+        "description": "Returns the organization's omnichannel settings. An organization that never saved settings\ngets the defaults: disabled, no capability enabled on any channel.\n",
+        "x-epilot-permissions": [
+          {
+            "action": "omnichannel:manage"
+          }
+        ],
+        "tags": [
+          "Settings"
+        ],
+        "responses": {
+          "200": {
+            "description": "The settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "put": {
+        "operationId": "putSettings",
+        "summary": "putSettings",
+        "description": "Replaces the organization's omnichannel settings. For each capability the organization\nchooses the channels it is enabled on and the identifiers a customer must supply: at least\ntwo, taken from the capability's allowed identifiers, and at least one of them an anchor\nidentifier (one that names a single record, such as a customer number or meter number).\n\nChanges apply to access requests that are already open: a capability switched off for a\nchannel is refused on the next resolve.\n",
+        "x-epilot-permissions": [
+          {
+            "action": "omnichannel:manage"
+          }
+        ],
+        "tags": [
+          "Settings"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutSettingsPayload"
+              },
+              "example": {
+                "enabled": true,
+                "verification_ttl_seconds": 300,
+                "capabilities": [
+                  {
+                    "capability": "last_meter_reading",
+                    "channels": [
+                      "phone"
+                    ],
+                    "identifiers": [
+                      "customer_number",
+                      "meter_number"
+                    ]
+                  },
+                  {
+                    "capability": "submitted_meter_reading_status",
+                    "channels": [
+                      "phone"
+                    ],
+                    "identifiers": [
+                      "customer_number",
+                      "meter_number"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The saved settings",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "EpilotAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization header with epilot OAuth2 bearer token",
+        "bearerFormat": "JWT"
+      }
+    },
+    "parameters": {
+      "RequestId": {
+        "name": "request_id",
+        "in": "path",
+        "required": true,
+        "description": "Id of the access request, as returned by createAccessRequest",
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "The request is malformed or fails validation",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "The caller lacks the required grant, or the capability is not enabled for the channel",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "No such access request for this caller",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Channel": {
+        "type": "string",
+        "description": "The channel a conversation with the customer runs on",
+        "enum": [
+          "phone",
+          "website_chat"
+        ],
+        "example": "phone"
+      },
+      "CapabilityId": {
+        "type": "string",
+        "description": "A named customer request this API can answer.\n\n- `last_meter_reading`: the most recent reading of each counter of the customer's meter.\n- `submitted_meter_reading_status`: whether a reading the customer submitted has been\n  recorded, is waiting for approval, or cannot be found.\n",
+        "enum": [
+          "last_meter_reading",
+          "submitted_meter_reading_status"
+        ],
+        "example": "last_meter_reading"
+      },
+      "IdentifierKey": {
+        "type": "string",
+        "description": "A piece of information a customer can be asked for.\n\n- `customer_number`: the contact's customer number (anchor).\n- `meter_number`: the number printed on the meter (anchor).\n- `postal_code`: postal code of one of the contact's addresses.\n- `birthdate`: the contact's date of birth.\n",
+        "enum": [
+          "customer_number",
+          "meter_number",
+          "postal_code",
+          "birthdate"
+        ],
+        "example": "customer_number"
+      },
+      "IdentifierDefinition": {
+        "type": "object",
+        "description": "An identifier to collect from the customer, with what an agent needs to ask for it",
+        "required": [
+          "key",
+          "schema",
+          "attribute",
+          "type",
+          "label",
+          "description",
+          "anchor"
+        ],
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/IdentifierKey"
+          },
+          "schema": {
+            "type": "string",
+            "description": "Entity schema the identifier is checked against",
+            "enum": [
+              "contact",
+              "meter"
+            ],
+            "example": "contact"
+          },
+          "attribute": {
+            "type": "string",
+            "description": "Attribute of that schema the value is compared with",
+            "example": "customer_number"
+          },
+          "type": {
+            "type": "string",
+            "description": "How the value is read. Dates are accepted as `YYYY-MM-DD` or `DD.MM.YYYY`.",
+            "enum": [
+              "string",
+              "date"
+            ],
+            "example": "string"
+          },
+          "label": {
+            "type": "string",
+            "description": "Short name of the identifier",
+            "example": "Customer number"
+          },
+          "description": {
+            "type": "string",
+            "description": "Where the customer finds the value and how to ask for it",
+            "example": "The customer number printed on contracts and invoices."
+          },
+          "anchor": {
+            "type": "boolean",
+            "description": "True when the value names a single record. Every identifier set contains at least one anchor.",
+            "example": true
+          }
+        }
+      },
+      "Capability": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "description",
+          "effect",
+          "supported_channels",
+          "allowed_identifiers",
+          "enabled_channels",
+          "identifiers"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/CapabilityId"
+          },
+          "title": {
+            "type": "string",
+            "example": "Last meter reading"
+          },
+          "description": {
+            "type": "string",
+            "description": "What the capability answers, written so an agent can decide when to use it",
+            "example": "Tells the customer the most recent reading recorded for each counter of their meter."
+          },
+          "effect": {
+            "type": "string",
+            "description": "What using the capability does to the organization's data",
+            "enum": [
+              "read"
+            ],
+            "example": "read"
+          },
+          "supported_channels": {
+            "type": "array",
+            "description": "Channels the capability can be enabled on",
+            "items": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          },
+          "allowed_identifiers": {
+            "type": "array",
+            "description": "Identifiers an organization may require for this capability",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierKey"
+            }
+          },
+          "enabled_channels": {
+            "type": "array",
+            "description": "Channels the organization enabled the capability on. Empty when it is switched off.",
+            "items": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          },
+          "identifiers": {
+            "type": "array",
+            "description": "Identifiers the organization requires for this capability. The suggested set while the organization has not configured the capability.",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierDefinition"
+            }
+          }
+        }
+      },
+      "CreateAccessRequestPayload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "capability",
+          "conversation_id"
+        ],
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "capability": {
+            "$ref": "#/components/schemas/CapabilityId"
+          },
+          "conversation_id": {
+            "type": "string",
+            "description": "The channel's own reference for the conversation (call id, chat conversation id).\nThe integration sets it; a model must never choose it. Wrong answers are counted per\nconversation across its access requests, and `continue_from` only works inside the\nsame conversation. Never used to grant access. Do not put a phone number in it.\n",
+            "minLength": 1,
+            "maxLength": 256,
+            "example": "call-7f3c2a"
+          },
+          "continue_from": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A verified access request of the same caller, channel and conversation whose verification should be reused",
+            "example": "6f1f6b0e-3c1b-4d7e-9a57-2a3f7f0c9d11"
+          }
+        }
+      },
+      "AccessRequestStatus": {
+        "type": "string",
+        "description": "- `awaiting_identifiers`: the customer is not verified yet.\n- `verified`: the customer is verified; the request can be resolved until it expires.\n- `locked`: too many failed attempts.\n- `expired`: no longer usable.\n",
+        "enum": [
+          "awaiting_identifiers",
+          "verified",
+          "locked",
+          "expired"
+        ],
+        "example": "awaiting_identifiers"
+      },
+      "AccessRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "channel",
+          "capability",
+          "identifiers",
+          "attempts_remaining",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "6f1f6b0e-3c1b-4d7e-9a57-2a3f7f0c9d11"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AccessRequestStatus"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "capability": {
+            "$ref": "#/components/schemas/CapabilityId"
+          },
+          "conversation_id": {
+            "type": "string",
+            "example": "call-7f3c2a"
+          },
+          "identifiers": {
+            "type": "array",
+            "description": "Identifiers still to be supplied on resolve. Empty once nothing more is needed.",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierDefinition"
+            }
+          },
+          "attempts_remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "IdentifierValues": {
+        "type": "object",
+        "description": "The customer's answers, keyed by identifier",
+        "additionalProperties": false,
+        "properties": {
+          "customer_number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "example": "100234"
+          },
+          "meter_number": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "example": "1ESY1160128821"
+          },
+          "postal_code": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "example": "50667"
+          },
+          "birthdate": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 32,
+            "description": "`YYYY-MM-DD` or `DD.MM.YYYY`",
+            "example": "1985-03-14"
+          }
+        }
+      },
+      "ResolveAccessRequestPayload": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "identifiers": {
+            "$ref": "#/components/schemas/IdentifierValues"
+          }
+        }
+      },
+      "AccessOutcome": {
+        "type": "string",
+        "enum": [
+          "granted",
+          "not_verified",
+          "more_identifiers_required",
+          "locked",
+          "expired",
+          "unavailable"
+        ],
+        "example": "granted"
+      },
+      "AccessResolution": {
+        "type": "object",
+        "required": [
+          "outcome",
+          "access_request_id",
+          "capability",
+          "channel",
+          "attempts_remaining",
+          "message"
+        ],
+        "properties": {
+          "outcome": {
+            "$ref": "#/components/schemas/AccessOutcome"
+          },
+          "access_request_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "capability": {
+            "$ref": "#/components/schemas/CapabilityId"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "attempts_remaining": {
+            "type": "integer",
+            "minimum": 0,
+            "example": 3
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Until when this request can be resolved again or continued from"
+          },
+          "message": {
+            "type": "string",
+            "description": "Plain-language note for the agent about the outcome. Never contains customer data.",
+            "example": "The customer is verified. You may share the result."
+          },
+          "result": {
+            "$ref": "#/components/schemas/AccessResult"
+          },
+          "identifiers": {
+            "type": "array",
+            "description": "Present with `more_identifiers_required`, the identifiers still needed",
+            "items": {
+              "$ref": "#/components/schemas/IdentifierDefinition"
+            }
+          },
+          "related_interactions": {
+            "type": "array",
+            "description": "Present with `granted`, earlier contact with this customer that the capability may refer to, newest first",
+            "items": {
+              "$ref": "#/components/schemas/InteractionSummary"
+            }
+          }
+        }
+      },
+      "AccessResult": {
+        "description": "The allowed result of the capability, present only when the outcome is `granted`",
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/LastMeterReadingResult"
+          },
+          {
+            "$ref": "#/components/schemas/SubmittedMeterReadingStatusResult"
+          }
+        ],
+        "discriminator": {
+          "propertyName": "capability",
+          "mapping": {
+            "last_meter_reading": "#/components/schemas/LastMeterReadingResult",
+            "submitted_meter_reading_status": "#/components/schemas/SubmittedMeterReadingStatusResult"
+          }
+        }
+      },
+      "MeterReference": {
+        "type": "object",
+        "description": "Enough to tell the customer which meter is meant, without repeating the full number",
+        "required": [
+          "meter_number_hint"
+        ],
+        "properties": {
+          "meter_number_hint": {
+            "type": "string",
+            "description": "The last four characters of the meter number",
+            "example": "8821"
+          }
+        }
+      },
+      "CounterReference": {
+        "type": "object",
+        "description": "The register of the meter a reading belongs to",
+        "properties": {
+          "obis_number": {
+            "type": "string",
+            "example": "1-0:1.8.0"
+          },
+          "direction": {
+            "type": "string",
+            "description": "Energy flow the counter measures",
+            "example": "feed-out"
+          },
+          "tariff_type": {
+            "type": "string",
+            "example": "ht"
+          }
+        }
+      },
+      "MeterReadingStatus": {
+        "type": "string",
+        "description": "- `valid`: accepted.\n- `in_validation`: recorded, still being checked.\n- `implausible`: recorded, but marked as implausible.\n- `unknown`: no status is recorded for the reading.\n",
+        "enum": [
+          "valid",
+          "in_validation",
+          "implausible",
+          "unknown"
+        ],
+        "example": "valid"
+      },
+      "MeterReading": {
+        "type": "object",
+        "required": [
+          "value",
+          "read_at",
+          "status"
+        ],
+        "properties": {
+          "counter": {
+            "$ref": "#/components/schemas/CounterReference"
+          },
+          "value": {
+            "type": "number",
+            "example": 12345
+          },
+          "unit": {
+            "type": "string",
+            "example": "kWh"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the reading was taken"
+          },
+          "status": {
+            "$ref": "#/components/schemas/MeterReadingStatus"
+          },
+          "source": {
+            "type": "string",
+            "description": "Where the reading came from",
+            "example": "journey-submission"
+          }
+        }
+      },
+      "LastMeterReadingResult": {
+        "type": "object",
+        "required": [
+          "capability",
+          "readings"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string",
+            "enum": [
+              "last_meter_reading"
+            ]
+          },
+          "meter": {
+            "$ref": "#/components/schemas/MeterReference"
+          },
+          "readings": {
+            "type": "array",
+            "description": "The most recent reading of each counter within the customer's contract period. Empty when none is recorded.",
+            "items": {
+              "$ref": "#/components/schemas/MeterReading"
+            }
+          }
+        }
+      },
+      "SubmittedMeterReadingStatus": {
+        "type": "string",
+        "description": "- `pending_approval`: the reading was received and waits for approval.\n- `recorded`: the reading is recorded and valid.\n- `in_validation`: the reading is recorded and still being checked.\n- `implausible`: the reading is recorded but was marked as implausible.\n- `not_found`: no submitted reading can be found. It may have been rejected, may still be\n  processing, or was never received.\n",
+        "enum": [
+          "pending_approval",
+          "recorded",
+          "in_validation",
+          "implausible",
+          "not_found"
+        ],
+        "example": "pending_approval"
+      },
+      "SubmittedReading": {
+        "type": "object",
+        "description": "What an earlier interaction says the customer submitted. Shown for reference; `status` reports what the meter data says.",
+        "required": [
+          "channel",
+          "submitted_at",
+          "value"
+        ],
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "submitted_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "value": {
+            "type": "number",
+            "example": 12345
+          },
+          "unit": {
+            "type": "string",
+            "example": "kWh"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SubmittedMeterReadingStatusResult": {
+        "type": "object",
+        "required": [
+          "capability",
+          "status"
+        ],
+        "properties": {
+          "capability": {
+            "type": "string",
+            "enum": [
+              "submitted_meter_reading_status"
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/SubmittedMeterReadingStatus"
+          },
+          "meter": {
+            "$ref": "#/components/schemas/MeterReference"
+          },
+          "reading": {
+            "$ref": "#/components/schemas/MeterReading"
+          },
+          "submission": {
+            "$ref": "#/components/schemas/SubmittedReading"
+          }
+        }
+      },
+      "InteractionKind": {
+        "type": "string",
+        "description": "- `meter_reading_submitted`: the customer submitted a meter reading in the conversation.\n",
+        "enum": [
+          "meter_reading_submitted"
+        ],
+        "example": "meter_reading_submitted"
+      },
+      "VerificationMethod": {
+        "type": "string",
+        "description": "How the reporting channel verified the customer before recording the interaction",
+        "enum": [
+          "email_code",
+          "portal_login",
+          "identifiers",
+          "other"
+        ],
+        "example": "email_code"
+      },
+      "InteractionSummary": {
+        "type": "object",
+        "required": [
+          "channel",
+          "kind",
+          "occurred_at"
+        ],
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InteractionKind"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MeterReadingSubmittedDetails": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "meter_id",
+          "value"
+        ],
+        "properties": {
+          "meter_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Entity id of the meter the reading is for"
+          },
+          "counter_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Entity id of the meter counter, when the meter has more than one"
+          },
+          "value": {
+            "type": "number",
+            "example": 12345
+          },
+          "unit": {
+            "type": "string",
+            "maxLength": 32,
+            "example": "kWh"
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the customer says the reading was taken. Defaults to `occurred_at`."
+          }
+        }
+      },
+      "CreateInteractionPayload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "channel",
+          "kind",
+          "contact_id",
+          "verification_method",
+          "details"
+        ],
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InteractionKind"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Entity id of the contact the channel verified"
+          },
+          "conversation_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256,
+            "description": "The channel's own reference for the conversation"
+          },
+          "verification_method": {
+            "$ref": "#/components/schemas/VerificationMethod"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it happened. Defaults to now."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the record is deleted. Defaults to 30 days after `occurred_at`, at most 90 days."
+          },
+          "details": {
+            "$ref": "#/components/schemas/MeterReadingSubmittedDetails"
+          }
+        }
+      },
+      "Interaction": {
+        "type": "object",
+        "required": [
+          "id",
+          "channel",
+          "kind",
+          "contact_id",
+          "verification_method",
+          "occurred_at",
+          "expires_at",
+          "created_at",
+          "details"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "channel": {
+            "$ref": "#/components/schemas/Channel"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/InteractionKind"
+          },
+          "contact_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "conversation_id": {
+            "type": "string"
+          },
+          "verification_method": {
+            "$ref": "#/components/schemas/VerificationMethod"
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "details": {
+            "$ref": "#/components/schemas/MeterReadingSubmittedDetails"
+          }
+        }
+      },
+      "CapabilitySettings": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "capability",
+          "channels",
+          "identifiers"
+        ],
+        "properties": {
+          "capability": {
+            "$ref": "#/components/schemas/CapabilityId"
+          },
+          "channels": {
+            "type": "array",
+            "description": "Channels the capability is enabled on. Empty switches it off.",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/Channel"
+            }
+          },
+          "identifiers": {
+            "type": "array",
+            "description": "Identifiers a customer must supply. At least two, and at least one anchor; anything else is rejected with 400.",
+            "uniqueItems": true,
+            "items": {
+              "$ref": "#/components/schemas/IdentifierKey"
+            }
+          }
+        }
+      },
+      "PutSettingsPayload": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "enabled",
+          "capabilities"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Master switch. When false, every access request is refused."
+          },
+          "verification_ttl_seconds": {
+            "type": "integer",
+            "description": "How long a verified access request can be resolved again or continued from",
+            "minimum": 60,
+            "maximum": 900,
+            "default": 300
+          },
+          "capabilities": {
+            "type": "array",
+            "description": "One entry per capability. A capability without an entry is switched off.",
+            "items": {
+              "$ref": "#/components/schemas/CapabilitySettings"
+            }
+          }
+        }
+      },
+      "Settings": {
+        "type": "object",
+        "required": [
+          "enabled",
+          "verification_ttl_seconds",
+          "capabilities"
+        ],
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "verification_ttl_seconds": {
+            "type": "integer",
+            "minimum": 60,
+            "maximum": 900,
+            "example": 300
+          },
+          "capabilities": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CapabilitySettings"
+            }
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_by": {
+            "type": "string",
+            "description": "Id of the user or token that saved the settings"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": [
+          "status",
+          "error"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 403
+          },
+          "error": {
+            "type": "string",
+            "example": "Forbidden"
+          }
+        }
+      }
+    }
+  }
+}

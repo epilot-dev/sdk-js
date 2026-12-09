@@ -202,6 +202,11 @@ export const registerBuiltinApis = (registry: Map<string, ApiEntry>) => {
   });
   registerApi({
     registry,
+    name: 'omnichannel',
+    loader: () => expandDef(require('../definitions/omnichannel-runtime.json')),
+  });
+  registerApi({
+    registry,
     name: 'organization',
     loader: () => expandDef(require('../definitions/organization-runtime.json')),
   });

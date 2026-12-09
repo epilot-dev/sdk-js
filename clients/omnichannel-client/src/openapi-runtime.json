@@ -1,0 +1,121 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "",
+    "version": ""
+  },
+  "servers": [
+    {
+      "url": "https://omnichannel.sls.epilot.io"
+    }
+  ],
+  "paths": {
+    "/v1/omnichannel/capabilities": {
+      "get": {
+        "operationId": "listCapabilities",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/omnichannel/access_requests": {
+      "post": {
+        "operationId": "createAccessRequest",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/omnichannel/access_requests/{request_id}": {
+      "get": {
+        "operationId": "getAccessRequest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/omnichannel/access_requests/{request_id}:resolve": {
+      "post": {
+        "operationId": "resolveAccessRequest",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/RequestId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/omnichannel/interactions": {
+      "post": {
+        "operationId": "createInteraction",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/omnichannel/settings": {
+      "get": {
+        "operationId": "getSettings",
+        "responses": {}
+      },
+      "put": {
+        "operationId": "putSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    }
+  },
+  "components": {
+    "parameters": {
+      "RequestId": {
+        "name": "request_id",
+        "in": "path",
+        "required": true
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "Forbidden": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "NotFound": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  }
+}
