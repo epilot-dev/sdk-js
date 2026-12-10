@@ -2481,7 +2481,7 @@
           "effect": "config"
         },
         "summary": "upsertEmailTemplatesByPortalId",
-        "description": "Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -4576,6 +4576,9 @@
                   "email": {
                     "type": "boolean",
                     "description": "Whether the portal user wants to additionally receive engagement center notifications by email (opt-in)."
+                  },
+                  "categories": {
+                    "$ref": "#/components/schemas/PortalUserNotificationCategoryPreferences"
                   }
                 }
               }
@@ -8751,11 +8754,7 @@
             "required": false,
             "description": "Origin of the Portal",
             "schema": {
-              "type": "string",
-              "enum": [
-                "END_CUSTOMER_PORTAL",
-                "INSTALLER_PORTAL"
-              ]
+              "$ref": "#/components/schemas/Origin"
             }
           },
           {
@@ -9256,7 +9255,7 @@
           "effect": "config"
         },
         "summary": "updatePortalPage",
-        "description": "Update a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -9307,7 +9306,7 @@
       "delete": {
         "operationId": "deletePortalPage",
         "summary": "deletePortalPage",
-        "description": "Delete a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -9554,7 +9553,7 @@
           "effect": "config"
         },
         "summary": "createPortalPage",
-        "description": "Create a new portal page. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -9886,7 +9885,7 @@
           "effect": "config"
         },
         "summary": "createPortalPageBlock",
-        "description": "Create a new portal page block. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -10043,7 +10042,7 @@
           "effect": "config"
         },
         "summary": "updatePortalPageBlock",
-        "description": "Update a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -10094,7 +10093,7 @@
       "delete": {
         "operationId": "deletePortalPageBlock",
         "summary": "deletePortalPageBlock",
-        "description": "Delete a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -10478,6 +10477,42 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/v2/portal/notification-categories": {
+      "get": {
+        "operationId": "listPortalNotificationCategories",
+        "summary": "listPortalNotificationCategories",
+        "description": "Lists the organization's notification categories in the portal shape, for the per-category notification preferences and the category chip on notifications. The organization is derived from the authenticated session. Returns an empty list while the `portal-notification-categories` feature is not enabled for the organization.",
+        "tags": [
+          "ECP"
+        ],
+        "security": [
+          {
+            "PortalAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The notification categories of the organization.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortalNotificationCategoryList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
@@ -11021,7 +11056,7 @@
           "effect": "config"
         },
         "summary": "putPortalConfig",
-        "description": "Updates a specific portal configuration by ID. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
+        "description": "Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -11448,7 +11483,7 @@
       "post": {
         "operationId": "createPortalRevisionPreview",
         "summary": "createPortalRevisionPreview",
-        "description": "Mints a short-lived preview token for one revision and returns a link that opens the revision inside the real end-customer portal, on the portal's live domain, without publishing it.\n\nThe portal sends the token back in the `x-portal-preview-token` header. Public and portal-user config, page, widget and extension reads that honour it answer with the revision's config and pages instead of the live ones and add `preview_revision` to config responses. Server-owned fields (ids, domains, Cognito pool identifiers, extension secrets) always come from the live portal. SSO reads it too: the bundled provider list, the provider lookup, the callback and the SSO login use the revision's identity providers, so a revision that adds or changes SSO can be signed into. Nothing is written: the live portal, its pages and which revision is published stay as they are.\n\nRequires view permission on the portal. Returns `404` when portal versioning or revision preview is not enabled for the organization, or when the revision does not exist.\n",
+        "description": "Mints a short-lived preview token for one revision and returns a link that opens the revision inside the real end-customer portal, on the portal's live domain, without publishing it.\n\nThe portal sends the token back in the `x-portal-preview-token` header. Public and portal-user config, page, widget and extension reads that honour it answer with the revision's config and pages instead of the live ones and add `preview_revision` to config responses. Server-owned fields (ids, domains, Cognito pool identifiers, extension secrets) always come from the live portal. SSO reads it too: the bundled provider list, the provider lookup, the callback and the SSO login use the revision's identity providers, so a revision that adds or changes SSO can be signed into. Nothing is written: the live portal, its pages and which revision is published stay as they are.\n\nRequires view permission on the portal. Returns `404` when the revision does not exist.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -11516,7 +11551,7 @@
           "effect": "config"
         },
         "summary": "publishPortalRevision",
-        "description": "Makes one revision the portal's live configuration, atomically: either everything below takes effect or nothing does. Publish is a full-snapshot replace: it writes config, every page and email templates to match the revision exactly, and deletes every live page the revision does not contain.\n\nAccepts any valid `revision_id` for the portal, old or new. There is no separate rollback endpoint and none is needed.\n\nThe same atomic publish stamps `name`, `description` and `published_at` onto the revision being published — permanently, on that revision, and not on any later one that supersedes it as live. `name` is generated server-side when the request omits it, so every published revision carries one.\n\nPublish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to a versioned portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.\n",
+        "description": "Makes one revision the portal's live configuration, atomically: either everything below takes effect or nothing does. Publish is a full-snapshot replace: it writes config, every page and email templates to match the revision exactly, and deletes every live page the revision does not contain.\n\nAccepts any valid `revision_id` for the portal, old or new. There is no separate rollback endpoint and none is needed.\n\nThe same atomic publish stamps `name`, `description` and `published_at` onto the revision being published — permanently, on that revision, and not on any later one that supersedes it as live. `name` is generated server-side when the request omits it, so every published revision carries one.\n\nPublish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to the portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -11779,7 +11814,7 @@
           "effect": "destructive"
         },
         "summary": "swapPortalConfig",
-        "description": "Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` (portal versioning only) nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.",
+        "description": "Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.",
         "tags": [
           "ECP Admin"
         ],
@@ -11818,7 +11853,7 @@
                     "enum": [
                       "copy"
                     ],
-                    "description": "Requires portal versioning (flag on, V3 target portal), otherwise 400. `copy` saves an unpublished revision on the target holding the source's setup; neither portal changes live and the source is untouched. Omit for the original live swap. Cannot be combined with the `portal_references` item, which only applies to a live swap."
+                    "description": "`copy` saves an unpublished revision on the target holding the source's setup; neither portal changes live and the source is untouched. Omit for the original live swap. Cannot be combined with the `portal_references` item, which only applies to a live swap."
                   }
                 }
               }
@@ -12795,7 +12830,7 @@
           "effect": "config"
         },
         "summary": "putMobileConfig",
-        "description": "Merges the provided fields into the portal's mobile app configuration\n(deep merge). Only mobile_config is modified; all other portal settings\nare left untouched.\n\nWith portal versioning on, the change is published as a revision, like\nevery other write to a versioned portal. `409` when the portal kept\nchanging while the write was retried.\n",
+        "description": "Merges the provided fields into the portal's mobile app configuration\n(deep merge). Only mobile_config is modified; all other portal settings\nare left untouched.\n\nThe change is published as a revision, like every other write to the\nportal. `409` when the portal kept changing while the write was retried.\n",
         "tags": [
           "ECP Admin"
         ],
@@ -14124,6 +14159,11 @@
             "type": "string",
             "description": "Optional URL the notification points to."
           },
+          "category": {
+            "type": "string",
+            "description": "Notification category of the notification's template: the value of the template's `category` attribute (an option of the `notification_template` schema, see `GET /v2/portal/notification-categories`). Absent for notifications of templates without a category.",
+            "example": "invoices_payments"
+          },
           "call_to_action": {
             "$ref": "#/components/schemas/PortalNotificationJourneyCallToAction"
           }
@@ -14212,6 +14252,29 @@
           }
         }
       },
+      "PortalUserNotificationCategoryPreferences": {
+        "type": "object",
+        "description": "Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal user's legacy global `email` / `in_app` choice (`in_app` absent = on, `email` absent = off: email is opt-in). Ignored while `portal-notification-categories` is off for the org.",
+        "additionalProperties": {
+          "type": "object",
+          "properties": {
+            "email": {
+              "type": "boolean",
+              "description": "Whether the portal user receives this category by email."
+            },
+            "in_app": {
+              "type": "boolean",
+              "description": "Whether the portal user receives this category in the portal."
+            }
+          }
+        },
+        "example": {
+          "invoices_payments": {
+            "email": false,
+            "in_app": true
+          }
+        }
+      },
       "PortalUserNotificationPreferences": {
         "type": "object",
         "description": "Resolved notification preferences of a portal user. In-app notifications are opt-out: when never stored on the portal user they resolve to enabled (true). Email notifications are opt-in: when never stored they resolve to disabled (false).",
@@ -14229,6 +14292,76 @@
             "type": "boolean",
             "description": "Whether the portal user additionally receives engagement center notifications by email. Only sent for notification templates that reference an email template.",
             "example": false
+          },
+          "categories": {
+            "$ref": "#/components/schemas/PortalUserNotificationCategoryPreferences"
+          }
+        }
+      },
+      "PortalNotificationCategory": {
+        "type": "object",
+        "description": "A notification category of the organization as shown in the portal: an option of the `category` select attribute of the organization's `notification_template` schema. Custom notification templates belong to at most one category, and a portal user switches each category's channels on or off in their notification preferences. A template without a category is always sent.",
+        "required": [
+          "id",
+          "name",
+          "preset",
+          "channels"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The option value: what a template stores in its `category` attribute and the key of the portal user's per-category preferences.",
+            "pattern": "^[a-z0-9_]{1,64}$",
+            "example": "invoices_payments"
+          },
+          "name": {
+            "type": "string",
+            "description": "The option title as entered by the admin. The portal translates the preset categories by `id` and shows this for custom ones.",
+            "example": "Invoices and payments"
+          },
+          "description": {
+            "type": "string",
+            "description": "One line shown under the name (the option's description). Absent when not set.",
+            "example": "New invoice, payment received, payment reminder"
+          },
+          "preset": {
+            "type": "boolean",
+            "description": "Whether the category is one of the preset categories the portal has translations for.",
+            "example": true
+          },
+          "channels": {
+            "type": "object",
+            "description": "The calling portal user's effective channel state for this category, computed from their stored notification preferences exactly as delivery decides it: the user's stored per-category switch, else their legacy global `email` / `in_app` preference (`in_app` absent = on, `email` absent = off). The portal renders these as the switch state instead of deriving it client-side.",
+            "required": [
+              "email",
+              "in_app"
+            ],
+            "properties": {
+              "email": {
+                "type": "boolean",
+                "description": "Whether notifications of this category are emailed to the user.",
+                "example": false
+              },
+              "in_app": {
+                "type": "boolean",
+                "description": "Whether notifications of this category appear in the portal.",
+                "example": true
+              }
+            }
+          }
+        }
+      },
+      "PortalNotificationCategoryList": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PortalNotificationCategory"
+            }
           }
         }
       },
@@ -14437,7 +14570,7 @@
       },
       "MobileOtaConfig": {
         "type": "object",
-        "description": "OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls.",
+        "description": "OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel.",
         "additionalProperties": true,
         "properties": {
           "enabled": {
@@ -14446,11 +14579,12 @@
           },
           "channel": {
             "type": "string",
+            "readOnly": true,
             "enum": [
               "canary",
               "stable"
             ],
-            "description": "Release channel this portal follows."
+            "description": "Release channel the web serves this portal (canary when its organization is in canary, else stable). The app follows it, so it always runs what the web portal runs. Read-only: ignored on write."
           },
           "auto_update": {
             "type": "boolean",
@@ -14840,7 +14974,7 @@
           "draft": {
             "type": "boolean",
             "default": false,
-            "description": "Only for portals with versioning enabled. `true` uploads the files and returns their URLs without changing the portal: the caller puts them into its next revision, and they go live when that revision is published. Otherwise the uploaded images are committed as a published revision named `Updated via API`.\n"
+            "description": "`true` uploads the files and returns their URLs without changing the portal: the caller puts them into its next revision, and they go live when that revision is published. Otherwise the uploaded images are committed as a published revision named `Updated via API`.\n"
           },
           "files": {
             "type": "array",

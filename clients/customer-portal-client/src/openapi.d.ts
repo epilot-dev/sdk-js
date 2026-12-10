@@ -6371,7 +6371,7 @@ declare namespace Components {
                 store_url?: string;
                 last_build?: /* Latest build/upload status for a platform (system-written). */ MobileBuildStatus;
             };
-            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls. */ MobileOtaConfig;
+            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel. */ MobileOtaConfig;
         }
         /**
          * Editable mobile fields for PUT. Only mobile-relevant settings + app branding can be changed. Portal-derived values (display_name, app_host), the portal logo, and system-written fields (credentials_status, app_store_id, last_build, …) are ignored if sent.
@@ -6392,10 +6392,10 @@ declare namespace Components {
                 store_url?: string;
             };
             branding?: MobileBranding;
-            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls. */ MobileOtaConfig;
+            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel. */ MobileOtaConfig;
         }
         /**
-         * OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls.
+         * OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel.
          */
         export interface MobileOtaConfig {
             [name: string]: any;
@@ -6404,7 +6404,7 @@ declare namespace Components {
              */
             enabled?: boolean;
             /**
-             * Release channel this portal follows.
+             * Release channel the web serves this portal (canary when its organization is in canary, else stable). The app follows it, so it always runs what the web portal runs. Read-only: ignored on write.
              */
             channel?: "canary" | "stable";
             /**
@@ -10852,7 +10852,62 @@ declare namespace Components {
              * Optional URL the notification points to.
              */
             redirect_url?: string;
+            /**
+             * Notification category of the notification's template: the value of the template's `category` attribute (an option of the `notification_template` schema, see `GET /v2/portal/notification-categories`). Absent for notifications of templates without a category.
+             * example:
+             * invoices_payments
+             */
+            category?: string;
             call_to_action?: /* Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`. */ PortalNotificationJourneyCallToAction;
+        }
+        /**
+         * A notification category of the organization as shown in the portal: an option of the `category` select attribute of the organization's `notification_template` schema. Custom notification templates belong to at most one category, and a portal user switches each category's channels on or off in their notification preferences. A template without a category is always sent.
+         */
+        export interface PortalNotificationCategory {
+            /**
+             * The option value: what a template stores in its `category` attribute and the key of the portal user's per-category preferences.
+             * example:
+             * invoices_payments
+             */
+            id: string; // ^[a-z0-9_]{1,64}$
+            /**
+             * The option title as entered by the admin. The portal translates the preset categories by `id` and shows this for custom ones.
+             * example:
+             * Invoices and payments
+             */
+            name: string;
+            /**
+             * One line shown under the name (the option's description). Absent when not set.
+             * example:
+             * New invoice, payment received, payment reminder
+             */
+            description?: string;
+            /**
+             * Whether the category is one of the preset categories the portal has translations for.
+             * example:
+             * true
+             */
+            preset: boolean;
+            /**
+             * The calling portal user's effective channel state for this category, computed from their stored notification preferences exactly as delivery decides it: the user's stored per-category switch, else their legacy global `email` / `in_app` preference (`in_app` absent = on, `email` absent = off). The portal renders these as the switch state instead of deriving it client-side.
+             */
+            channels: {
+                /**
+                 * Whether notifications of this category are emailed to the user.
+                 * example:
+                 * false
+                 */
+                email: boolean;
+                /**
+                 * Whether notifications of this category appear in the portal.
+                 * example:
+                 * true
+                 */
+                in_app: boolean;
+            };
+        }
+        export interface PortalNotificationCategoryList {
+            results: /* A notification category of the organization as shown in the portal: an option of the `category` select attribute of the organization's `notification_template` schema. Custom notification templates belong to at most one category, and a portal user switches each category's channels on or off in their notification preferences. A template without a category is always sent. */ PortalNotificationCategory[];
         }
         /**
          * Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`.
@@ -12151,6 +12206,28 @@ declare namespace Components {
             _schema: "portal_user";
         }
         /**
+         * Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal user's legacy global `email` / `in_app` choice (`in_app` absent = on, `email` absent = off: email is opt-in). Ignored while `portal-notification-categories` is off for the org.
+         * example:
+         * {
+         *   "invoices_payments": {
+         *     "email": false,
+         *     "in_app": true
+         *   }
+         * }
+         */
+        export interface PortalUserNotificationCategoryPreferences {
+            [name: string]: {
+                /**
+                 * Whether the portal user receives this category by email.
+                 */
+                email?: boolean;
+                /**
+                 * Whether the portal user receives this category in the portal.
+                 */
+                in_app?: boolean;
+            };
+        }
+        /**
          * Resolved notification preferences of a portal user. In-app notifications are opt-out: when never stored on the portal user they resolve to enabled (true). Email notifications are opt-in: when never stored they resolve to disabled (false).
          */
         export interface PortalUserNotificationPreferences {
@@ -12166,6 +12243,17 @@ declare namespace Components {
              * false
              */
             email: boolean;
+            categories?: /**
+             * Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal user's legacy global `email` / `in_app` choice (`in_app` absent = on, `email` absent = off: email is opt-in). Ignored while `portal-notification-categories` is off for the org.
+             * example:
+             * {
+             *   "invoices_payments": {
+             *     "email": false,
+             *     "in_app": true
+             *   }
+             * }
+             */
+            PortalUserNotificationCategoryPreferences;
         }
         export interface PortalUserPasskey {
             /**
@@ -13846,7 +13934,7 @@ declare namespace Components {
              */
             origin: /* Origin of the portal */ Origin;
             /**
-             * Only for portals with versioning enabled. `true` uploads the files and returns their URLs without changing the portal: the caller puts them into its next revision, and they go live when that revision is published. Otherwise the uploaded images are committed as a published revision named `Updated via API`.
+             * `true` uploads the files and returns their URLs without changing the portal: the caller puts them into its next revision, and they go live when that revision is published. Otherwise the uploaded images are committed as a published revision named `Updated via API`.
              *
              */
             draft?: boolean;
@@ -22417,7 +22505,7 @@ declare namespace Paths {
              * 123
              */
             export type OrgId = string;
-            export type Origin = "END_CUSTOMER_PORTAL" | "INSTALLER_PORTAL";
+            export type Origin = /* Origin of the portal */ Components.Schemas.Origin;
             export type PortalId = /**
              * ID of the portal
              * example:
@@ -22810,6 +22898,14 @@ declare namespace Paths {
                  */
                 Components.Schemas.PortalConfigSummaryV3[];
             }
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $500 = Components.Responses.InternalServerError;
+        }
+    }
+    namespace ListPortalNotificationCategories {
+        namespace Responses {
+            export type $200 = Components.Schemas.PortalNotificationCategoryList;
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
             export type $500 = Components.Responses.InternalServerError;
@@ -23972,7 +24068,7 @@ declare namespace Paths {
              */
             Components.Schemas.SwappableConfig[];
             /**
-             * Requires portal versioning (flag on, V3 target portal), otherwise 400. `copy` saves an unpublished revision on the target holding the source's setup; neither portal changes live and the source is untouched. Omit for the original live swap. Cannot be combined with the `portal_references` item, which only applies to a live swap.
+             * `copy` saves an unpublished revision on the target holding the source's setup; neither portal changes live and the source is untouched. Omit for the original live swap. Cannot be combined with the `portal_references` item, which only applies to a live swap.
              */
             mode?: "copy";
         }
@@ -24345,6 +24441,17 @@ declare namespace Paths {
              * Whether the portal user wants to additionally receive engagement center notifications by email (opt-in).
              */
             email?: boolean;
+            categories?: /**
+             * Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal user's legacy global `email` / `in_app` choice (`in_app` absent = on, `email` absent = off: email is opt-in). Ignored while `portal-notification-categories` is off for the org.
+             * example:
+             * {
+             *   "invoices_payments": {
+             *     "email": false,
+             *     "in_app": true
+             *   }
+             * }
+             */
+            Components.Schemas.PortalUserNotificationCategoryPreferences;
         }
         namespace Responses {
             export type $200 = /* Resolved notification preferences of a portal user. In-app notifications are opt-out: when never stored on the portal user they resolve to enabled (true). Email notifications are opt-in: when never stored they resolve to disabled (false). */ Components.Schemas.PortalUserNotificationPreferences;
@@ -25270,7 +25377,7 @@ export interface OperationMethods {
   /**
    * upsertEmailTemplatesByPortalId - upsertEmailTemplatesByPortalId
    * 
-   * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'upsertEmailTemplatesByPortalId'(
@@ -26417,7 +26524,7 @@ export interface OperationMethods {
   /**
    * updatePortalPage - updatePortalPage
    * 
-   * Update a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'updatePortalPage'(
@@ -26428,7 +26535,7 @@ export interface OperationMethods {
   /**
    * deletePortalPage - deletePortalPage
    * 
-   * Delete a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'deletePortalPage'(
@@ -26471,7 +26578,7 @@ export interface OperationMethods {
   /**
    * createPortalPage - createPortalPage
    * 
-   * Create a new portal page. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'createPortalPage'(
@@ -26537,7 +26644,7 @@ export interface OperationMethods {
   /**
    * createPortalPageBlock - createPortalPageBlock
    * 
-   * Create a new portal page block. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'createPortalPageBlock'(
@@ -26558,7 +26665,7 @@ export interface OperationMethods {
   /**
    * updatePortalPageBlock - updatePortalPageBlock
    * 
-   * Update a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'updatePortalPageBlock'(
@@ -26569,7 +26676,7 @@ export interface OperationMethods {
   /**
    * deletePortalPageBlock - deletePortalPageBlock
    * 
-   * Delete a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'deletePortalPageBlock'(
@@ -26618,6 +26725,16 @@ export interface OperationMethods {
     data?: Paths.UpdateCampaignPortalBlockStatus.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UpdateCampaignPortalBlockStatus.Responses.$200>
+  /**
+   * listPortalNotificationCategories - listPortalNotificationCategories
+   * 
+   * Lists the organization's notification categories in the portal shape, for the per-category notification preferences and the category chip on notifications. The organization is derived from the authenticated session. Returns an empty list while the `portal-notification-categories` feature is not enabled for the organization.
+   */
+  'listPortalNotificationCategories'(
+    parameters?: Parameters<UnknownParamsObject> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListPortalNotificationCategories.Responses.$200>
   /**
    * listPortalNotifications - listPortalNotifications
    * 
@@ -26726,7 +26843,7 @@ export interface OperationMethods {
   /**
    * putPortalConfig - putPortalConfig
    * 
-   * Updates a specific portal configuration by ID. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'putPortalConfig'(
@@ -26812,7 +26929,7 @@ export interface OperationMethods {
    * 
    * The portal sends the token back in the `x-portal-preview-token` header. Public and portal-user config, page, widget and extension reads that honour it answer with the revision's config and pages instead of the live ones and add `preview_revision` to config responses. Server-owned fields (ids, domains, Cognito pool identifiers, extension secrets) always come from the live portal. SSO reads it too: the bundled provider list, the provider lookup, the callback and the SSO login use the revision's identity providers, so a revision that adds or changes SSO can be signed into. Nothing is written: the live portal, its pages and which revision is published stay as they are.
    * 
-   * Requires view permission on the portal. Returns `404` when portal versioning or revision preview is not enabled for the organization, or when the revision does not exist.
+   * Requires view permission on the portal. Returns `404` when the revision does not exist.
    * 
    */
   'createPortalRevisionPreview'(
@@ -26829,7 +26946,7 @@ export interface OperationMethods {
    * 
    * The same atomic publish stamps `name`, `description` and `published_at` onto the revision being published — permanently, on that revision, and not on any later one that supersedes it as live. `name` is generated server-side when the request omits it, so every published revision carries one.
    * 
-   * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to a versioned portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
+   * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to the portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
    * 
    */
   'publishPortalRevision'(
@@ -26888,7 +27005,7 @@ export interface OperationMethods {
   /**
    * swapPortalConfig - swapPortalConfig
    * 
-   * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` (portal versioning only) nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
+   * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
    */
   'swapPortalConfig'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -27046,9 +27163,8 @@ export interface OperationMethods {
    * (deep merge). Only mobile_config is modified; all other portal settings
    * are left untouched.
    * 
-   * With portal versioning on, the change is published as a revision, like
-   * every other write to a versioned portal. `409` when the portal kept
-   * changing while the write was retried.
+   * The change is published as a revision, like every other write to the
+   * portal. `409` when the portal kept changing while the write was retried.
    * 
    */
   'putMobileConfig'(
@@ -27459,7 +27575,7 @@ export interface PathsDictionary {
     /**
      * upsertEmailTemplatesByPortalId - upsertEmailTemplatesByPortalId
      * 
-     * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'post'(
@@ -28796,7 +28912,7 @@ export interface PathsDictionary {
     /**
      * updatePortalPage - updatePortalPage
      * 
-     * Update a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'put'(
@@ -28807,7 +28923,7 @@ export interface PathsDictionary {
     /**
      * deletePortalPage - deletePortalPage
      * 
-     * Delete a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'delete'(
@@ -28856,7 +28972,7 @@ export interface PathsDictionary {
     /**
      * createPortalPage - createPortalPage
      * 
-     * Create a new portal page. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'post'(
@@ -28922,7 +29038,7 @@ export interface PathsDictionary {
     /**
      * createPortalPageBlock - createPortalPageBlock
      * 
-     * Create a new portal page block. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'post'(
@@ -28955,7 +29071,7 @@ export interface PathsDictionary {
     /**
      * updatePortalPageBlock - updatePortalPageBlock
      * 
-     * Update a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'put'(
@@ -28966,7 +29082,7 @@ export interface PathsDictionary {
     /**
      * deletePortalPageBlock - deletePortalPageBlock
      * 
-     * Delete a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'delete'(
@@ -29023,6 +29139,18 @@ export interface PathsDictionary {
       data?: Paths.UpdateCampaignPortalBlockStatus.RequestBody,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.UpdateCampaignPortalBlockStatus.Responses.$200>
+  }
+  ['/v2/portal/notification-categories']: {
+    /**
+     * listPortalNotificationCategories - listPortalNotificationCategories
+     * 
+     * Lists the organization's notification categories in the portal shape, for the per-category notification preferences and the category chip on notifications. The organization is derived from the authenticated session. Returns an empty list while the `portal-notification-categories` feature is not enabled for the organization.
+     */
+    'get'(
+      parameters?: Parameters<UnknownParamsObject> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListPortalNotificationCategories.Responses.$200>
   }
   ['/v2/portal/notifications']: {
     /**
@@ -29149,7 +29277,7 @@ export interface PathsDictionary {
     /**
      * putPortalConfig - putPortalConfig
      * 
-     * Updates a specific portal configuration by ID. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'put'(
@@ -29241,7 +29369,7 @@ export interface PathsDictionary {
      * 
      * The portal sends the token back in the `x-portal-preview-token` header. Public and portal-user config, page, widget and extension reads that honour it answer with the revision's config and pages instead of the live ones and add `preview_revision` to config responses. Server-owned fields (ids, domains, Cognito pool identifiers, extension secrets) always come from the live portal. SSO reads it too: the bundled provider list, the provider lookup, the callback and the SSO login use the revision's identity providers, so a revision that adds or changes SSO can be signed into. Nothing is written: the live portal, its pages and which revision is published stay as they are.
      * 
-     * Requires view permission on the portal. Returns `404` when portal versioning or revision preview is not enabled for the organization, or when the revision does not exist.
+     * Requires view permission on the portal. Returns `404` when the revision does not exist.
      * 
      */
     'post'(
@@ -29260,7 +29388,7 @@ export interface PathsDictionary {
      * 
      * The same atomic publish stamps `name`, `description` and `published_at` onto the revision being published — permanently, on that revision, and not on any later one that supersedes it as live. `name` is generated server-side when the request omits it, so every published revision carries one.
      * 
-     * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to a versioned portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
+     * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to the portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
      * 
      */
     'post'(
@@ -29327,7 +29455,7 @@ export interface PathsDictionary {
     /**
      * swapPortalConfig - swapPortalConfig
      * 
-     * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` (portal versioning only) nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
+     * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -29511,9 +29639,8 @@ export interface PathsDictionary {
      * (deep merge). Only mobile_config is modified; all other portal settings
      * are left untouched.
      * 
-     * With portal versioning on, the change is published as a revision, like
-     * every other write to a versioned portal. `409` when the portal kept
-     * changing while the write was retried.
+     * The change is published as a revision, like every other write to the
+     * portal. `409` when the portal kept changing while the write was retried.
      * 
      */
     'put'(
@@ -29697,6 +29824,8 @@ export type PortalId = Components.Schemas.PortalId;
 export type PortalMeterReading = Components.Schemas.PortalMeterReading;
 export type PortalNameOverrides = Components.Schemas.PortalNameOverrides;
 export type PortalNotification = Components.Schemas.PortalNotification;
+export type PortalNotificationCategory = Components.Schemas.PortalNotificationCategory;
+export type PortalNotificationCategoryList = Components.Schemas.PortalNotificationCategoryList;
 export type PortalNotificationJourneyCallToAction = Components.Schemas.PortalNotificationJourneyCallToAction;
 export type PortalRevision = Components.Schemas.PortalRevision;
 export type PortalRevisionActor = Components.Schemas.PortalRevisionActor;
@@ -29711,6 +29840,7 @@ export type PortalSurfaceDataAccess = Components.Schemas.PortalSurfaceDataAccess
 export type PortalSurfaceEntityAccess = Components.Schemas.PortalSurfaceEntityAccess;
 export type PortalTaskConfig = Components.Schemas.PortalTaskConfig;
 export type PortalUser = Components.Schemas.PortalUser;
+export type PortalUserNotificationCategoryPreferences = Components.Schemas.PortalUserNotificationCategoryPreferences;
 export type PortalUserNotificationPreferences = Components.Schemas.PortalUserNotificationPreferences;
 export type PortalUserPasskey = Components.Schemas.PortalUserPasskey;
 export type PortalUserRegistrationStatus = Components.Schemas.PortalUserRegistrationStatus;
