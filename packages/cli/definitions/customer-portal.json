@@ -52,93 +52,6 @@
     }
   ],
   "paths": {
-    "/v2/portal/portal": {
-      "post": {
-        "operationId": "upsertPortal",
-        "x-epilot-agent": {
-          "effect": "config"
-        },
-        "deprecated": true,
-        "summary": "upsertPortal",
-        "description": "Upserts the settings for a portal of an organization.",
-        "security": [
-          {
-            "EpilotAuth": []
-          }
-        ],
-        "tags": [
-          "ECP Admin"
-        ],
-        "parameters": [
-          {
-            "in": "query",
-            "name": "origin",
-            "required": true,
-            "schema": {
-              "$ref": "#/components/schemas/Origin"
-            },
-            "description": "Origin of the portal"
-          },
-          {
-            "in": "query",
-            "name": "portal_id",
-            "required": false,
-            "schema": {
-              "type": "string"
-            },
-            "description": "Portal ID"
-          }
-        ],
-        "requestBody": {
-          "description": "Portal payload",
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpsertPortalConfig"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Portal updated successfully.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortalConfigWriteResult"
-                }
-              }
-            }
-          },
-          "201": {
-            "description": "Portal created successfully.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PortalConfigWriteResult"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/InvalidPortalConfigWrite"
-          },
-          "401": {
-            "$ref": "#/components/responses/Unauthorized"
-          },
-          "403": {
-            "$ref": "#/components/responses/Forbidden"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          },
-          "500": {
-            "$ref": "#/components/responses/InternalServerError"
-          }
-        }
-      }
-    },
     "/v2/portal/public/user": {
       "post": {
         "operationId": "createUser",
@@ -15903,16 +15816,6 @@
           }
         }
       },
-      "UpsertPortalConfig": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/UpdateOnlyPortalConfigAttributes"
-          },
-          {
-            "$ref": "#/components/schemas/CommonConfigAttributes"
-          }
-        ]
-      },
       "PortalConfig": {
         "allOf": [
           {
@@ -24614,17 +24517,6 @@
             ]
           }
         }
-      },
-      "PortalConfigWriteResult": {
-        "description": "The portal config as `upsertPortal` returns it, with the validation of what was written.",
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/PortalConfig"
-          },
-          {
-            "$ref": "#/components/schemas/PortalWriteValidation"
-          }
-        ]
       },
       "PortalConfigV3WriteResult": {
         "description": "The portal config as `createPortalConfig` and `putPortalConfig` return it, with the validation of what was written.\n",

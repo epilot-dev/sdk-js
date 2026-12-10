@@ -374,9 +374,8 @@ export const API_LIST: ApiInfo[] = [
     kebabName: 'customer-portal',
     title: 'Portal API',
     serverUrl: 'https://customer-portal-api.sls.epilot.io',
-    operationCount: 186,
+    operationCount: 185,
     operationIds: [
-      'upsertPortal',
       'createUser',
       'createUserV3',
       'validateToken',

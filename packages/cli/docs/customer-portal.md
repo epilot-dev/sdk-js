@@ -12,7 +12,7 @@ Backend for epilot portals - End Customer Portal & Installer Portal
 epilot customer-portal
 
 # Call an operation
-epilot customer-portal upsertPortal -p origin=example
+epilot customer-portal createUserV3
 ```
 
 ## Common Flags

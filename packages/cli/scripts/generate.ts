@@ -473,10 +473,10 @@ const generateClientDoc = (client: ClientInfo): string => {
   lines.push('```bash');
   lines.push(`# List available operations`);
   lines.push(`epilot ${kebabName}`);
-  if (operations.length > 0) {
+  const first = operations.find((op) => !op.deprecated);
+  if (first) {
     lines.push(``);
     lines.push(`# Call an operation`);
-    const first = operations[0];
     const firstParams = first.params.filter((p) => p.required);
     const paramStr = firstParams.map((p) => `-p ${p.name}=${sampleParamValue(p)}`).join(' ');
     lines.push(`epilot ${kebabName} ${first.operationId}${paramStr ? ` ${paramStr}` : ''}`);

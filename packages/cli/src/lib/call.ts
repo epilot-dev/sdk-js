@@ -78,6 +78,7 @@ const extractOperations = (spec: OpenAPIV3.Document): OperationChoice[] => {
         path,
         summary: (op.summary || '').substring(0, 120),
         description: (op.description || '').split('\n')[0].substring(0, 200),
+        deprecated: op.deprecated === true,
       });
     }
   }
@@ -422,11 +423,16 @@ export const callApi = async (apiName: string, args: CallArgs): Promise<void> =>
   }
 
   // Validate operation exists
-  const opExists = operations.some((op) => op.operationId === operationId);
-  if (!opExists) {
+  const selectedOp = operations.find((op) => op.operationId === operationId);
+  if (!selectedOp) {
     process.stderr.write(`${RED}Unknown operation "${operationId}" for ${apiName}.${RESET}\n\n`);
     process.stderr.write(`Available: ${operations.map((op) => op.operationId).join(', ')}\n`);
     process.exit(1);
+  }
+  if (selectedOp.deprecated) {
+    process.stderr.write(
+      `${YELLOW}Warning: ${apiName} ${operationId} is deprecated. Run 'epilot ${apiName} --help' for its replacement.${RESET}\n`,
+    );
   }
 
   // Resolve auth (--token > EPILOT_TOKEN > profile > credentials.json > interactive prompt)

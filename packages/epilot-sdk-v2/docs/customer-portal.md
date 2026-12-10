@@ -9,7 +9,7 @@
 import { epilot } from '@epilot/sdk'
 
 epilot.authorize(() => '<token>')
-const { data } = await epilot.customerPortal.upsertPortal(...)
+const { data } = await epilot.customerPortal.createUser(...)
 ```
 
 ### Tree-shakeable import
@@ -19,7 +19,7 @@ import { getClient, authorize } from '@epilot/sdk/customer-portal'
 
 const customerPortalClient = getClient()
 authorize(customerPortalClient, () => '<token>')
-const { data } = await customerPortalClient.upsertPortal(...)
+const { data } = await customerPortalClient.createUser(...)
 ```
 
 ## Operations
@@ -242,7 +242,6 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`CommonConfigAttributes`](#commonconfigattributes)
 - [`EngagementCenterTaskTemplates`](#engagementcentertasktemplates)
 - [`NotificationTriggerConfig`](#notificationtriggerconfig)
-- [`UpsertPortalConfig`](#upsertportalconfig)
 - [`PortalConfig`](#portalconfig)
 - [`UpsertPortalWidget`](#upsertportalwidget)
 - [`DomainSettings`](#domainsettings)
@@ -432,7 +431,6 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`PortalValidationFinding`](#portalvalidationfinding)
 - [`PortalValidationResult`](#portalvalidationresult)
 - [`PortalWriteValidation`](#portalwritevalidation)
-- [`PortalConfigWriteResult`](#portalconfigwriteresult)
 - [`PortalConfigV3WriteResult`](#portalconfigv3writeresult)
 - [`PortalValidationFailedResp`](#portalvalidationfailedresp)
 - [`PublishResult`](#publishresult)
@@ -12575,113 +12573,6 @@ type NotificationTriggerConfig = {
 }
 ```
 
-### `UpsertPortalConfig`
-
-```ts
-type UpsertPortalConfig = {
-  entity_actions?: Array<{
-    journey_id?: string // uuid
-    slug?: string
-    action_Label?: {
-      en?: { ... }
-      de?: { ... }
-    }
-  }>
-  extensions?: Array<{
-    id: string
-    status: "installed" | "enabled"
-    options?: Record<string, string>
-  }>
-  extension_hooks?: Record<string, {
-    app_id: string
-    extension_id: string
-    hook_id: string
-  }>
-  default_user_to_notify?: {
-    onPendingUser?: Array<{
-      type?: { ... }
-      user_id?: { ... }
-      display_name?: { ... }
-      image_uri?: { ... }
-      org_id?: { ... }
-      email?: { ... }
-      phone?: { ... }
-    }>
-  }
-  identity_providers?: Array<{
-    slug?: string
-    display_name: string
-    provider_type: "OIDC"
-    attribute_mappings?: {
-      contact: { ... }
-      account?: { ... }
-      portal_user?: { ... }
-      concession_attributes?: { ... }
-    }
-    entity_matching?: {
-      portal_user?: { ... }
-      contact?: { ... }
-      auto_create_cognito_user?: { ... }
-    }
-    oidc_config?: {
-      type?: { ... }
-      oidc_issuer: { ... }
-      redirect_uri?: { ... }
-      client_id: { ... }
-      client_secret?: { ... }
-      has_client_secret?: { ... }
-      scope: { ... }
-      metadata?: { ... }
-      prompt?: { ... }
-    }
-    mobile_oidc_config?: {
-      client_id?: { ... }
-      client_secret?: { ... }
-    }
-    expose_client_secret?: boolean
-    debug_mode_until?: string // date-time
-  }>
-  mobile_config?: {
-    portal_id?: string
-    enabled?: boolean
-    display_name?: string
-    app_host?: string
-    environment?: "prod" | "staging" | "dev"
-    branding?: {
-      app_icon?: { ... }
-      splash?: { ... }
-      splash_dark?: { ... }
-      icon_background_color?: { ... }
-      splash_background_color?: { ... }
-      splash_background_color_dark?: { ... }
-    }
-    ios?: {
-      bundle_id?: { ... }
-      team_id?: { ... }
-      credentials_status?: { ... }
-      app_store_id?: { ... }
-      store_url?: { ... }
-      last_build?: { ... }
-    }
-    android?: {
-      package_name?: { ... }
-      credentials_status?: { ... }
-      upload_key_status?: { ... }
-      store_url?: { ... }
-      last_build?: { ... }
-    }
-    ota?: {
-      enabled?: { ... }
-      channel?: { ... }
-      auto_update?: { ... }
-      update_strategy?: { ... }
-      recommended_native_version?: { ... }
-      min_supported_native_version?: { ... }
-    }
-  // ...
-}
-```
-
 ### `PortalConfig`
 
 ```ts
@@ -17361,24 +17252,6 @@ What a portal config write adds to its response; never stored and never returned
 
 ```ts
 type PortalWriteValidation = {
-  validation?: {
-    valid: boolean
-    findings: Array<{
-      code: { ... }
-      severity: { ... }
-      path: { ... }
-      message: { ... }
-    }>
-  }
-}
-```
-
-### `PortalConfigWriteResult`
-
-The portal config as `upsertPortal` returns it, with the validation of what was written.
-
-```ts
-type PortalConfigWriteResult = {
   validation?: {
     valid: boolean
     findings: Array<{
