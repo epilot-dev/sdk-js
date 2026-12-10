@@ -2436,6 +2436,12 @@
         "responses": {}
       }
     },
+    "/v2/portal/notification-categories": {
+      "get": {
+        "operationId": "listPortalNotificationCategories",
+        "responses": {}
+      }
+    },
     "/v2/portal/notifications": {
       "get": {
         "operationId": "listPortalNotifications",
