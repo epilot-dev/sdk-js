@@ -875,7 +875,7 @@
         },
         "summary": "handleOptInWithToken",
         "security": [],
-        "description": "Public endpoint for customers to confirm their opt-in by clicking a\nverification link sent via email (double opt-in flow). This endpoint\nvalidates the token and records a `DOUBLE_OPT_IN` event if valid.\n\n**Flow:**\n1. Customer submits a journey/form with marketing consent\n2. System sends verification email with opt-in link containing a secure token\n3. Customer clicks the link, which calls this endpoint\n4. System validates token and records confirmed consent\n\nThis endpoint returns an HTML page to provide visual feedback to the customer.\n",
+        "description": "Public endpoint for customers to confirm their opt-in by clicking a\nverification link sent via email (double opt-in flow). This endpoint\nvalidates the token and records a `DOUBLE_OPT_IN` event if valid.\n\n**Flow:**\n1. Customer submits a journey/form with marketing consent\n2. System sends verification email with opt-in link containing a secure token\n3. Customer clicks the link, which calls this endpoint\n4. System validates token and records confirmed consent\n\nThis endpoint returns an HTML page to provide visual feedback to the customer.\n\n**Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)\nsets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and\nthe request as `source_id`, and closes the request. The consent ledger records the change like any other. The\npage is in the org's branding (the confirmation template's design, else the org's default design) and the\nemail's language. Opening the link again shows the confirmation while the consent still stands, and changes\nnothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed\nsince, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.\n",
         "tags": [
           "consent"
         ],
@@ -884,7 +884,7 @@
             "name": "token",
             "in": "path",
             "required": true,
-            "description": "Secure token generated when the double opt-in email was sent.\nContains encrypted information about the consent event to be confirmed.\n",
+            "description": "Secure token generated when the double opt-in email was sent.\nContains encrypted information about the consent event to be confirmed.\nLinks of a consent definition's double opt-in request carry a token of another format, which names the\nrequest by ids and a random secret.\n",
             "schema": {
               "type": "string"
             },
@@ -893,7 +893,7 @@
           {
             "name": "lang",
             "in": "query",
-            "description": "Language code for the confirmation page. Determines the language of\nthe success/error message displayed to the customer.\n",
+            "description": "Language code for the confirmation page. Determines the language of\nthe success/error message displayed to the customer. For a definition consent's link, the confirmation\npage is in the language of the email instead, and this only sets the language of the neutral page.\n",
             "schema": {
               "type": "string",
               "default": "de"
@@ -918,11 +918,27 @@
               }
             }
           },
+          "404": {
+            "description": "HTML page displayed when the link is unknown, or for a definition consent's link that doesn't hold (any\nmore): the same page in every case\n",
+            "content": {
+              "text/html": {
+                "example": "<p>This link is no longer valid</p>\n"
+              }
+            }
+          },
           "500": {
             "description": "HTML error page displayed when an internal error occurs",
             "content": {
               "text/html": {
                 "example": "<p>An error occurred. Please try again later.</p>\n"
+              }
+            }
+          },
+          "503": {
+            "description": "HTML page displayed when a definition consent's confirmation could not be saved; the link works again later\n",
+            "content": {
+              "text/html": {
+                "example": "<p>Please open the link again in a few minutes.</p>\n"
               }
             }
           }
@@ -1460,7 +1476,7 @@
       },
       "ConsentChange": {
         "type": "object",
-        "description": "One recorded change of a definition consent on a contact",
+        "description": "One recorded change of a definition consent on a contact. Entries with `event` record something that happened\nto the consent without changing its status (a double opt-in email was sent or could not be sent); their\n`old_status` and `new_status` are the same.\n",
         "properties": {
           "id": {
             "type": "string",
@@ -1497,17 +1513,37 @@
           },
           "source": {
             "type": "string",
-            "description": "Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or\n`import`\n",
+            "description": "Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or\n`import`; `double_opt_in` for entries with `event`\n",
             "example": "journey"
           },
           "source_id": {
             "type": "string",
-            "description": "A reference within the source, e.g. the submission or the import job"
+            "description": "A reference within the source, e.g. the submission or the import job; for entries with `event`, the double\nopt-in request, when there is one\n"
+          },
+          "event": {
+            "type": "string",
+            "description": "Set on entries that record an event rather than a status change:\n\n- `double_opt_in_requested`: the consent's confirmation email was sent to `identifier`\n- `double_opt_in_not_sent`: no confirmation email was sent, see `reason`\n- `double_opt_in_reminder_sent`: the reminder email was sent to `identifier`\n",
+            "enum": [
+              "double_opt_in_requested",
+              "double_opt_in_not_sent",
+              "double_opt_in_reminder_sent"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why no confirmation email was sent, on a `double_opt_in_not_sent` entry:\n\n- `no_address`: neither the consent nor the contact has an email address\n- `invalid_address`: the address (in `identifier`) is not a valid email address\n- `definition_archived`: the consent definition is archived\n- `template_missing`: the consent definition has no confirmation email template, or it was deleted\n- `send_failed`: sending failed repeatedly\n",
+            "enum": [
+              "no_address",
+              "invalid_address",
+              "definition_archived",
+              "template_missing",
+              "send_failed"
+            ]
           },
           "shown_text": {
             "type": "string",
             "description": "For an answer given in a journey: the consent text as the customer saw it, with environment variables\nfilled in, copied from the journey submission named by `source_id`. Plain text, as the journey app\nsubmits it: lines separated by `\\n`, list items starting with `- `, links as their URL in brackets. Kept\nunchanged as evidence; a forged submission can hold anything, so show it as text, never as HTML. Missing\nfor answers that did not come from a journey, and for journey answers whose text could not be found.\n",
-            "example": "<p>I agree that ACME Energy may send me the PV newsletter by email.</p>"
+            "example": "I agree that ACME Energy may send me the PV newsletter by email.\nPrivacy policy (https://www.acme-energy.example/privacy)"
           },
           "actor": {
             "type": "object",
