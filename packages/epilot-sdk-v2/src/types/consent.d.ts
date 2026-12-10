@@ -16,7 +16,10 @@ export declare namespace Components {
     }
     namespace Schemas {
         /**
-         * One recorded change of a definition consent on a contact
+         * One recorded change of a definition consent on a contact. Entries with `event` record something that happened
+         * to the consent without changing its status (a double opt-in email was sent or could not be sent); their
+         * `old_status` and `new_status` are the same.
+         *
          */
         export interface ConsentChange {
             /**
@@ -47,16 +50,38 @@ export declare namespace Components {
             old_identifier?: string;
             /**
              * Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or
-             * `import`
+             * `import`; `double_opt_in` for entries with `event`
              *
              * example:
              * journey
              */
             source: string;
             /**
-             * A reference within the source, e.g. the submission or the import job
+             * A reference within the source, e.g. the submission or the import job; for entries with `event`, the double
+             * opt-in request, when there is one
+             *
              */
             source_id?: string;
+            /**
+             * Set on entries that record an event rather than a status change:
+             *
+             * - `double_opt_in_requested`: the consent's confirmation email was sent to `identifier`
+             * - `double_opt_in_not_sent`: no confirmation email was sent, see `reason`
+             * - `double_opt_in_reminder_sent`: the reminder email was sent to `identifier`
+             *
+             */
+            event?: "double_opt_in_requested" | "double_opt_in_not_sent" | "double_opt_in_reminder_sent";
+            /**
+             * Why no confirmation email was sent, on a `double_opt_in_not_sent` entry:
+             *
+             * - `no_address`: neither the consent nor the contact has an email address
+             * - `invalid_address`: the address (in `identifier`) is not a valid email address
+             * - `definition_archived`: the consent definition is archived
+             * - `template_missing`: the consent definition has no confirmation email template, or it was deleted
+             * - `send_failed`: sending failed repeatedly
+             *
+             */
+            reason?: "no_address" | "invalid_address" | "definition_archived" | "template_missing" | "send_failed";
             /**
              * For an answer given in a journey: the consent text as the customer saw it, with environment variables
              * filled in, copied from the journey submission named by `source_id`. Plain text, as the journey app
@@ -65,7 +90,8 @@ export declare namespace Components {
              * for answers that did not come from a journey, and for journey answers whose text could not be found.
              *
              * example:
-             * <p>I agree that ACME Energy may send me the PV newsletter by email.</p>
+             * I agree that ACME Energy may send me the PV newsletter by email.
+             * Privacy policy (https://www.acme-energy.example/privacy)
              */
             shown_text?: string;
             /**
@@ -93,7 +119,13 @@ export declare namespace Components {
             recorded_at: string; // date-time
         }
         export interface ConsentChangeListResponse {
-            changes: /* One recorded change of a definition consent on a contact */ ConsentChange[];
+            changes: /**
+             * One recorded change of a definition consent on a contact. Entries with `event` record something that happened
+             * to the consent without changing its status (a double opt-in email was sent or could not be sent); their
+             * `old_status` and `new_status` are the same.
+             *
+             */
+            ConsentChange[];
             /**
              * Pass as `cursor` to get the next page; missing on the last page
              */
@@ -1360,6 +1392,14 @@ export interface OperationMethods {
    * 
    * This endpoint returns an HTML page to provide visual feedback to the customer.
    * 
+   * **Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)
+   * sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and
+   * the request as `source_id`, and closes the request. The consent ledger records the change like any other. The
+   * page is in the org's branding (the confirmation template's design, else the org's default design) and the
+   * email's language. Opening the link again shows the confirmation while the consent still stands, and changes
+   * nothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed
+   * since, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.
+   * 
    */
   'handleOptInWithToken'(
     parameters?: Parameters<Paths.HandleOptInWithToken.QueryParameters & Paths.HandleOptInWithToken.PathParameters> | null,
@@ -1666,6 +1706,14 @@ export interface PathsDictionary {
      * 4. System validates token and records confirmed consent
      * 
      * This endpoint returns an HTML page to provide visual feedback to the customer.
+     * 
+     * **Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)
+     * sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and
+     * the request as `source_id`, and closes the request. The consent ledger records the change like any other. The
+     * page is in the org's branding (the confirmation template's design, else the org's default design) and the
+     * email's language. Opening the link again shows the confirmation while the consent still stands, and changes
+     * nothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed
+     * since, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.
      * 
      */
     'get'(

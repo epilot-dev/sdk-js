@@ -571,7 +571,9 @@ const { data } = await client.listContactConsentChanges({
       "old_identifier": "string",
       "source": "journey",
       "source_id": "string",
-      "shown_text": "<p>I agree that ACME Energy may send me the PV newsletter by email.</p>",
+      "event": "double_opt_in_requested",
+      "reason": "no_address",
+      "shown_text": "I agree that ACME Energy may send me the PV newsletter by email.\nPrivacy policy (https://www.acme-energy.example/privacy)",
       "actor": {
         "type": "user",
         "id": "string"
@@ -920,7 +922,10 @@ type ConsentChangeStatus = "active" | "pending" | "declined" | "unknown"
 
 ### `ConsentChange`
 
-One recorded change of a definition consent on a contact
+One recorded change of a definition consent on a contact. Entries with `event` record something that happened
+to the consent without changing its status (a double opt-in email was sent or could not be sent); their
+`old_status` and `new_status` are the same.
+
 
 ```ts
 type ConsentChange = {
@@ -935,6 +940,8 @@ type ConsentChange = {
   old_identifier?: string
   source: string
   source_id?: string
+  event?: "double_opt_in_requested" | "double_opt_in_not_sent" | "double_opt_in_reminder_sent"
+  reason?: "no_address" | "invalid_address" | "definition_archived" | "template_missing" | "send_failed"
   shown_text?: string
   actor?: {
     type?: string
@@ -962,6 +969,8 @@ type ConsentChangeListResponse = {
     old_identifier?: string
     source: string
     source_id?: string
+    event?: "double_opt_in_requested" | "double_opt_in_not_sent" | "double_opt_in_reminder_sent"
+    reason?: "no_address" | "invalid_address" | "definition_archived" | "template_missing" | "send_failed"
     shown_text?: string
     actor?: {
       type?: { ... }
