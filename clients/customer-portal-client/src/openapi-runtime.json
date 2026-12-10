@@ -5,31 +5,6 @@
     "version": ""
   },
   "paths": {
-    "/v2/portal/portal": {
-      "post": {
-        "operationId": "upsertPortal",
-        "deprecated": true,
-        "parameters": [
-          {
-            "in": "query",
-            "name": "origin",
-            "required": true
-          },
-          {
-            "in": "query",
-            "name": "portal_id",
-            "required": false
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {}
-          }
-        },
-        "responses": {}
-      }
-    },
     "/v2/portal/public/user": {
       "post": {
         "operationId": "createUser",
@@ -2433,6 +2408,12 @@
             "application/json": {}
           }
         },
+        "responses": {}
+      }
+    },
+    "/v2/portal/notification-categories": {
+      "get": {
+        "operationId": "listPortalNotificationCategories",
         "responses": {}
       }
     },

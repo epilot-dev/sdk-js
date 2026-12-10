@@ -9,7 +9,7 @@
 import { epilot } from '@epilot/sdk'
 
 epilot.authorize(() => '<token>')
-const { data } = await epilot.customerPortal.upsertPortal(...)
+const { data } = await epilot.customerPortal.createUser(...)
 ```
 
 ### Tree-shakeable import
@@ -19,7 +19,7 @@ import { getClient, authorize } from '@epilot/sdk/customer-portal'
 
 const customerPortalClient = getClient()
 authorize(customerPortalClient, () => '<token>')
-const { data } = await customerPortalClient.upsertPortal(...)
+const { data } = await customerPortalClient.createUser(...)
 ```
 
 ## Operations
@@ -110,6 +110,7 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`getPortalPageBlocks`](#getportalpageblocks)
 - [`getPortalPageBlock`](#getportalpageblock)
 - [`updateCampaignPortalBlockStatus`](#updatecampaignportalblockstatus)
+- [`listPortalNotificationCategories`](#listportalnotificationcategories)
 - [`listPortalNotifications`](#listportalnotifications)
 - [`getPortalNotificationsUnreadCount`](#getportalnotificationsunreadcount)
 - [`markAllPortalNotificationsRead`](#markallportalnotificationsread)
@@ -215,7 +216,10 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`MeterReadingCounterDetails`](#meterreadingcounterdetails)
 - [`PortalNotification`](#portalnotification)
 - [`PortalNotificationJourneyCallToAction`](#portalnotificationjourneycalltoaction)
+- [`PortalUserNotificationCategoryPreferences`](#portalusernotificationcategorypreferences)
 - [`PortalUserNotificationPreferences`](#portalusernotificationpreferences)
+- [`PortalNotificationCategory`](#portalnotificationcategory)
+- [`PortalNotificationCategoryList`](#portalnotificationcategorylist)
 - [`MobileBuildStatus`](#mobilebuildstatus)
 - [`MobileBranding`](#mobilebranding)
 - [`MobileConfig`](#mobileconfig)
@@ -238,7 +242,6 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`CommonConfigAttributes`](#commonconfigattributes)
 - [`EngagementCenterTaskTemplates`](#engagementcentertasktemplates)
 - [`NotificationTriggerConfig`](#notificationtriggerconfig)
-- [`UpsertPortalConfig`](#upsertportalconfig)
 - [`PortalConfig`](#portalconfig)
 - [`UpsertPortalWidget`](#upsertportalwidget)
 - [`DomainSettings`](#domainsettings)
@@ -428,7 +431,6 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`PortalValidationFinding`](#portalvalidationfinding)
 - [`PortalValidationResult`](#portalvalidationresult)
 - [`PortalWriteValidation`](#portalwritevalidation)
-- [`PortalConfigWriteResult`](#portalconfigwriteresult)
 - [`PortalConfigV3WriteResult`](#portalconfigv3writeresult)
 - [`PortalValidationFailedResp`](#portalvalidationfailedresp)
 - [`PublishResult`](#publishresult)
@@ -3586,7 +3588,13 @@ const { data } = await client.getPortalUserNotificationPreferences()
 ```json
 {
   "in_app": true,
-  "email": false
+  "email": false,
+  "categories": {
+    "invoices_payments": {
+      "email": false,
+      "in_app": true
+    }
+  }
 }
 ```
 
@@ -3605,7 +3613,13 @@ const { data } = await client.updatePortalUserNotificationPreferences(
   null,
   {
     in_app: true,
-    email: true
+    email: true,
+    categories: {
+      invoices_payments: {
+        email: false,
+        in_app: true
+      }
+    }
   },
 )
 ```
@@ -3616,7 +3630,13 @@ const { data } = await client.updatePortalUserNotificationPreferences(
 ```json
 {
   "in_app": true,
-  "email": false
+  "email": false,
+  "categories": {
+    "invoices_payments": {
+      "email": false,
+      "in_app": true
+    }
+  }
 }
 ```
 
@@ -6196,7 +6216,7 @@ const { data } = await client.getPortalPage({
 
 ### `updatePortalPage`
 
-Update a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A 
+Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the se
 
 `PUT /v2/portal/pages/{id}`
 
@@ -6295,7 +6315,7 @@ const { data } = await client.updatePortalPage(
 
 ### `deletePortalPage`
 
-Delete a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A 
+Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the se
 
 `DELETE /v2/portal/pages/{id}`
 
@@ -6489,7 +6509,7 @@ const { data } = await client.getPortalPages({
 
 ### `createPortalPage`
 
-Create a new portal page. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A co
+Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the serv
 
 `POST /v2/portal/pages`
 
@@ -6871,7 +6891,7 @@ const { data } = await client.getDefaultPages()
 
 ### `createPortalPageBlock`
 
-Create a new portal page block. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision
+Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on th
 
 `POST /v2/portal/pages/{id}/blocks`
 
@@ -7038,7 +7058,7 @@ const { data } = await client.getPortalPageBlock({
 
 ### `updatePortalPageBlock`
 
-Update a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revisi
+Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on 
 
 `PUT /v2/portal/pages/{id}/blocks/{block_id}`
 
@@ -7109,7 +7129,7 @@ const { data } = await client.updatePortalPageBlock(
 
 ### `deletePortalPageBlock`
 
-Delete a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revisi
+Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on 
 
 `DELETE /v2/portal/pages/{id}/blocks/{block_id}`
 
@@ -7253,6 +7273,40 @@ const { data } = await client.updateCampaignPortalBlockStatus(
 
 ---
 
+### `listPortalNotificationCategories`
+
+Lists the organization's notification categories in the portal shape, for the per-category notification preferences and the category chip on notifications. The organization is derived from the authent
+
+`GET /v2/portal/notification-categories`
+
+```ts
+const { data } = await client.listPortalNotificationCategories()
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "id": "invoices_payments",
+      "name": "Invoices and payments",
+      "description": "New invoice, payment received, payment reminder",
+      "preset": true,
+      "channels": {
+        "email": false,
+        "in_app": true
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ### `listPortalNotifications`
 
 Lists the 360 notifications addressed to the authenticated portal user, newest first. The organization and the portal user are derived from the authenticated session, so a user can only ever read thei
@@ -7291,6 +7345,7 @@ const { data } = await client.listPortalNotifications({
       "read": false,
       "trigger_key": "entity_added:contract:0d3a1f2b-9b4e-4c53-8a35-0c5f1a7d2e61",
       "redirect_url": "string",
+      "category": "invoices_payments",
       "call_to_action": {
         "type": "journey",
         "journey_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -8518,7 +8573,7 @@ const { data } = await client.getPortalConfigV3({
 
 ### `putPortalConfig`
 
-Updates a specific portal configuration by ID. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal
+Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write i
 
 `PUT /v3/portal/config/{portal_id}`
 
@@ -10518,7 +10573,7 @@ const { data } = await client.listPortalConfigSummaries()
 
 ### `swapPortalConfig`
 
-Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` (portal versioning only) nothing live changes: the so
+Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` nothing live changes: the source's setup is saved as 
 
 `POST /v3/portal/config/swap`
 
@@ -11869,6 +11924,7 @@ type PortalNotification = {
   read: boolean
   trigger_key?: string
   redirect_url?: string
+  category?: string
   call_to_action?: {
     type: "journey"
     journey_id: string
@@ -11913,6 +11969,17 @@ type PortalNotificationJourneyCallToAction = {
 }
 ```
 
+### `PortalUserNotificationCategoryPreferences`
+
+Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal use
+
+```ts
+type PortalUserNotificationCategoryPreferences = Record<string, {
+  email?: boolean
+  in_app?: boolean
+}>
+```
+
 ### `PortalUserNotificationPreferences`
 
 Resolved notification preferences of a portal user. In-app notifications are opt-out: when never stored on the portal user they resolve to enabled (true). Email notifications are opt-in: when never stored they resolve to disabled (false).
@@ -11921,6 +11988,44 @@ Resolved notification preferences of a portal user. In-app notifications are opt
 type PortalUserNotificationPreferences = {
   in_app: boolean
   email: boolean
+  categories?: Record<string, {
+    email?: boolean
+    in_app?: boolean
+  }>
+}
+```
+
+### `PortalNotificationCategory`
+
+A notification category of the organization as shown in the portal: an option of the `category` select attribute of the organization's `notification_template` schema. Custom notification templates belong to at most one category, and a portal user switches each category's channels on or off in their 
+
+```ts
+type PortalNotificationCategory = {
+  id: string
+  name: string
+  description?: string
+  preset: boolean
+  channels: {
+    email: boolean
+    in_app: boolean
+  }
+}
+```
+
+### `PortalNotificationCategoryList`
+
+```ts
+type PortalNotificationCategoryList = {
+  results: Array<{
+    id: string
+    name: string
+    description?: string
+    preset: boolean
+    channels: {
+      email: { ... }
+      in_app: { ... }
+    }
+  }>
 }
 ```
 
@@ -12049,7 +12154,7 @@ type MobileConfigUpdate = {
 
 ### `MobileOtaConfig`
 
-OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls.
+OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel.
 
 ```ts
 type MobileOtaConfig = {
@@ -12465,113 +12570,6 @@ type NotificationTriggerConfig = {
   enabled?: boolean
   template_id?: string // uuid
   target_ids?: string[]
-}
-```
-
-### `UpsertPortalConfig`
-
-```ts
-type UpsertPortalConfig = {
-  entity_actions?: Array<{
-    journey_id?: string // uuid
-    slug?: string
-    action_Label?: {
-      en?: { ... }
-      de?: { ... }
-    }
-  }>
-  extensions?: Array<{
-    id: string
-    status: "installed" | "enabled"
-    options?: Record<string, string>
-  }>
-  extension_hooks?: Record<string, {
-    app_id: string
-    extension_id: string
-    hook_id: string
-  }>
-  default_user_to_notify?: {
-    onPendingUser?: Array<{
-      type?: { ... }
-      user_id?: { ... }
-      display_name?: { ... }
-      image_uri?: { ... }
-      org_id?: { ... }
-      email?: { ... }
-      phone?: { ... }
-    }>
-  }
-  identity_providers?: Array<{
-    slug?: string
-    display_name: string
-    provider_type: "OIDC"
-    attribute_mappings?: {
-      contact: { ... }
-      account?: { ... }
-      portal_user?: { ... }
-      concession_attributes?: { ... }
-    }
-    entity_matching?: {
-      portal_user?: { ... }
-      contact?: { ... }
-      auto_create_cognito_user?: { ... }
-    }
-    oidc_config?: {
-      type?: { ... }
-      oidc_issuer: { ... }
-      redirect_uri?: { ... }
-      client_id: { ... }
-      client_secret?: { ... }
-      has_client_secret?: { ... }
-      scope: { ... }
-      metadata?: { ... }
-      prompt?: { ... }
-    }
-    mobile_oidc_config?: {
-      client_id?: { ... }
-      client_secret?: { ... }
-    }
-    expose_client_secret?: boolean
-    debug_mode_until?: string // date-time
-  }>
-  mobile_config?: {
-    portal_id?: string
-    enabled?: boolean
-    display_name?: string
-    app_host?: string
-    environment?: "prod" | "staging" | "dev"
-    branding?: {
-      app_icon?: { ... }
-      splash?: { ... }
-      splash_dark?: { ... }
-      icon_background_color?: { ... }
-      splash_background_color?: { ... }
-      splash_background_color_dark?: { ... }
-    }
-    ios?: {
-      bundle_id?: { ... }
-      team_id?: { ... }
-      credentials_status?: { ... }
-      app_store_id?: { ... }
-      store_url?: { ... }
-      last_build?: { ... }
-    }
-    android?: {
-      package_name?: { ... }
-      credentials_status?: { ... }
-      upload_key_status?: { ... }
-      store_url?: { ... }
-      last_build?: { ... }
-    }
-    ota?: {
-      enabled?: { ... }
-      channel?: { ... }
-      auto_update?: { ... }
-      update_strategy?: { ... }
-      recommended_native_version?: { ... }
-      min_supported_native_version?: { ... }
-    }
-  // ...
 }
 ```
 
@@ -17254,24 +17252,6 @@ What a portal config write adds to its response; never stored and never returned
 
 ```ts
 type PortalWriteValidation = {
-  validation?: {
-    valid: boolean
-    findings: Array<{
-      code: { ... }
-      severity: { ... }
-      path: { ... }
-      message: { ... }
-    }>
-  }
-}
-```
-
-### `PortalConfigWriteResult`
-
-The portal config as `upsertPortal` returns it, with the validation of what was written.
-
-```ts
-type PortalConfigWriteResult = {
   validation?: {
     valid: boolean
     findings: Array<{

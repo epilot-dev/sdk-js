@@ -12,7 +12,7 @@ Backend for epilot portals - End Customer Portal & Installer Portal
 epilot customer-portal
 
 # Call an operation
-epilot customer-portal upsertPortal -p origin=example
+epilot customer-portal createUserV3
 ```
 
 ## Common Flags
@@ -35,97 +35,35 @@ epilot customer-portal upsertPortal -p origin=example
 
 ## Operations
 
-**ECP Admin**
-- [`upsertPortal`](#upsertportal) — Upserts the settings for a portal of an organization.
-- [`getPortalConfig`](#getportalconfig) — Retrieves the portal configuration.
-- [`deletePortal`](#deleteportal) — Deletes the portal.
-- [`getPortalExtensions`](#getportalextensions) — Retrieves the installed portal extensions.
-- [`getPortalExtensionsV3`](#getportalextensionsv3) — Retrieves the installed portal extensions.
-- [`getExternalLinks`](#getexternallinks) — Retrieves the portal configuration external links.
-- [`getExternalLinksV3`](#getexternallinksv3) — Retrieves the portal configuration external links.
-- [`getOrgPortalConfig`](#getorgportalconfig) — Retrieves the portal configuration for the organization.
-- [`getOrgPortalConfigV3`](#getorgportalconfigv3) — Retrieves the portal configuration for the organization.
-- [`getAllPortalConfigs`](#getallportalconfigs) — Retrieves all portal configurations.
-- [`getEmailTemplates`](#getemailtemplates) — Retrieves the email templates of a portal
-- [`upsertEmailTemplates`](#upsertemailtemplates) — Upserts the email templates of a portal
-- [`migrateEmailTemplateReferences`](#migrateemailtemplatereferences) — Walk every email-template config row in the caller's org and re-point any
-- [`listEmailTemplateReferences`](#listemailtemplatereferences) — Read-only sibling of migrateEmailTemplateReferences. Lists every portal in
-- [`getEmailTemplatesByPortalId`](#getemailtemplatesbyportalid) — Retrieves the email templates of a portal by portal ID
-- [`upsertEmailTemplatesByPortalId`](#upsertemailtemplatesbyportalid) — Upserts the email templates of a portal by portal ID
-- [`getPortalWidgetsV3`](#getportalwidgetsv3) — Retrieves the widgets of a portal by portal_id.
-- [`upsertPortalWidgetV3`](#upsertportalwidgetv3) — Upsert widget for a portal by portal_id.
-- [`savePortalFilesV3`](#saveportalfilesv3) — Add files to portal by portal_id
-- [`replaceECPTemplateVariables`](#replaceecptemplatevariables) — Replaces the template variables of a portal
-- [`extraPermissionAttributes`](#extrapermissionattributes) — Retrieves the extra permission attributes.
-- [`validateCaaRecords`](#validatecaarecords) — Validates the CAA records of a portal
-- [`validateCaaRecordsV3`](#validatecaarecordsv3) — Validates the CAA records of a portal
-- [`getECPContact`](#getecpcontact) — Get the Contact by id
-- [`getValidSecondaryAttributes`](#getvalidsecondaryattributes) — Get valid secondary attributes that are used while mapping a contact on registration
-- [`resendConfirmationEmail`](#resendconfirmationemail) — Resend confirmation email
-- [`fetchPortalUsersByRelatedEntity`](#fetchportalusersbyrelatedentity) — Get all users for a given entity
-- [`getRecipientsToNotifyOnAutomation`](#getrecipientstonotifyonautomation) — Get recipients to notify on automation
-- [`configureDistribution`](#configuredistribution) — Configure the distribution for the portal's custom domain
-- [`configureDistributionV3`](#configuredistributionv3) — Configure the distribution for the portal's custom domain
-- [`getEntityIdentifiers`](#getentityidentifiers) — Retrieve a list of entity identifiers used for entity search by portal users.
-- [`savePortalFiles`](#saveportalfiles) — Add files to portal
-- [`getRegistrationIdentifiers`](#getregistrationidentifiers) — Get valid attributes from entities that can be used as identifier to map contact to user on registration
-- [`loginToPortalAsUser`](#logintoportalasuser) — Generate a token to log in to a portal impersonating a users.
-- [`canTriggerPortalFlow`](#cantriggerportalflow) — Returns whether the user can trigger a portal flow
-- [`updatePortalPage`](#updateportalpage) — Update a portal page by id
-- [`deletePortalPage`](#deleteportalpage) — Delete a portal page by id
-- [`createPortalPage`](#createportalpage) — Create a new portal page
-- [`interpolatePortalPages`](#interpolateportalpages) — Interpolate template variables in portal pages without reading from the database. Accepts pages in the request body and 
-- [`getDefaultPages`](#getdefaultpages) — Fetch all default portal pages
-- [`createPortalPageBlock`](#createportalpageblock) — Create a new portal page block
-- [`updatePortalPageBlock`](#updateportalpageblock) — Update a portal page block by id
-- [`deletePortalPageBlock`](#deleteportalpageblock) — Delete a portal page block by id
-- [`createPortalConfig`](#createportalconfig) — Creates a new portal configuration.
-- [`getPortalConfigV3`](#getportalconfigv3) — Retrieves a specific portal configuration by ID.
-- [`putPortalConfig`](#putportalconfig) — Updates a specific portal configuration by ID.
-- [`deletePortalConfig`](#deleteportalconfig) — Deletes a specific portal configuration by ID.
-- [`listPortalRevisions`](#listportalrevisions) — Lists a portal's revision history, newest first. Metadata only — no config blob, no page bodies. `is_published` says whe
-- [`createPortalRevision`](#createportalrevision) — Creates a new revision — a complete, immutable snapshot of the portal's configuration, pages and email templates. Nothin
-- [`getPortalRevision`](#getportalrevision) — Returns the full content of one revision: the snapshotted config, its pages (in the live `Page` shape), email templates 
-- [`publishPortalRevision`](#publishportalrevision) — Makes one revision the portal's live configuration, atomically: either everything below takes effect or nothing does. Pu
-- [`listAllPortalConfigs`](#listallportalconfigs) — Retrieves all portal configurations.
-- [`swapPortalConfig`](#swapportalconfig) — Swaps the portal configuration of two portals.
-- [`clonePortalConfig`](#cloneportalconfig) — Creates a new portal by cloning configuration and pages from an existing portal. The new portal gets its own domain, use
-- [`verifyDns`](#verifydns) — Manually triggers DNS verification for a portal's domain setup. Runs the same verification logic as the scheduled proces
-- [`getMobileConfig`](#getmobileconfig) — Returns the portal's mobile app configuration. By default the response is build-ready (resolved): base info (display_nam
-- [`putMobileConfig`](#putmobileconfig) — Merges the provided fields into the portal's mobile app configuration
-
 **Public**
 - [`createUserV3`](#createuserv3) — Registers a portal user.
 - [`getPortalConfigByDomain`](#getportalconfigbydomain) — Retrieves the portal configuration by domain.
-- [`getPublicPortalExtensionDetails`](#getpublicportalextensiondetails) — Get public extension details shown to end customers and configuring users.
 - [`getPublicPortalExtensionDetailsV3`](#getpublicportalextensiondetailsv3) — Get public extension details shown to end customers and configuring users.
-- [`getPublicPortalConfig`](#getpublicportalconfig) — Retrieves the public portal configuration.
 - [`getPublicPortalConfigV3`](#getpublicportalconfigv3) — Retrieves the public portal configuration.
 - [`getPublicPortalWidgetsV3`](#getpublicportalwidgetsv3) — Retrieves the public widgets of a portal.
 - [`getSchemasByDomain`](#getschemasbydomain) — Retrieves schemas by domain. Only schemas and attributes used on public pages are returned.
 - [`getPublicSchemasV3`](#getpublicschemasv3) — Retrieves schemas by portal. Only schemas and attributes used on public pages are returned.
 - [`getOrganizationSettingsByDomain`](#getorganizationsettingsbydomain) — Retrieves organization settings by domain. Only public organization settings are returned.
-- [`checkContactExists`](#checkcontactexists) — True if contact with given identifiers exists.
 - [`checkContactExistsV3`](#checkcontactexistsv3) — True if contact with given identifiers exists.
-- [`identifyContact`](#identifycontact) — Identify a contact by the portal's configured registration identifiers and, on a match,
+- [`identifyContact`](#identifycontact) — Identify a contact by the surface's identifiers and, on a match, issue a short-lived
 - [`checkAccountExists`](#checkaccountexists) — True if account with given identifiers exists.
 - [`confirmUser`](#confirmuser) — Confirm a portal user
 - [`confirmUserWithUserId`](#confirmuserwithuserid) — Confirm a portal user
-- [`userExists`](#userexists) — Checks whether a user exists in the portal
 - [`userExistsV3`](#userexistsv3) — Checks whether a user exists in the portal.
-- [`getSSOProvider`](#getssoprovider) — Returns the public configuration of a single SSO identity provider with env var
 - [`getPublicSSOProviderV3`](#getpublicssoproviderv3) — Returns the public configuration of a single SSO identity provider with env var
 - [`ssoRedirect`](#ssoredirect) — Handles the redirect from the external SSO provider. Validates the authorization `code` and `state` received from the pr
 - [`ssoCallback`](#ssocallback) — Handles the callback from the external SSO provider, validates the authorization `code`
 - [`getPublicPages`](#getpublicpages) — Fetch all public portal pages
 - [`getUserEntryPoint`](#getuserentrypoint) — Get the entry point for the user
+- [`completeTemporaryPassword`](#completetemporarypassword) — Replaces a portal user's temporary password with the password they chose.
+- [`resendTemporaryPasswordLink`](#resendtemporarypasswordlink) — Sends a fresh set-password link to a portal user whose link has expired. A new link is only sent when the temporary pass
 - [`deRegisterMLoginUser`](#deregistermloginuser) — Deregisters a user from the M Login client
 - [`notifyMLoginInterestChange`](#notifymlogininterestchange) — Notifies the interest change of a user in the M Login client
 
 **ECP**
 - [`validateToken`](#validatetoken) — Validates Portal Token is valid. Pass the token via Authorization Header.
 - [`revokeToken`](#revoketoken) — Revokes all of the access tokens for the given Refresh Token.
-- [`createExport`](#createexport) — Request an asynchronous CSV export of the portal user's entities for one schema. Columns come from the request Returns a
+- [`createExport`](#createexport) — Request an asynchronous CSV or XLSX export of the portal user's entities for one schema. Columns come from the request R
 - [`getExport`](#getexport) — Get the status of an export job, including the download URL once ready.
 - [`getConsumption`](#getconsumption) — Get energy consumption data between a given time period.
 - [`prepareVisualizationExport`](#preparevisualizationexport) — Asks an installed App to prepare a downloadable export of a visualization (consumption chart, dynamic tariff chart, etc.
@@ -135,11 +73,19 @@ epilot customer-portal upsertPortal -p origin=example
 - [`getResolvedSeamlessLink`](#getresolvedseamlesslink) — Retrieves a resolved seamless portal link.
 - [`getSchemas`](#getschemas) — Retrieves the schemas. Only schemas usable in the private part of the portal are returned.
 - [`getContact`](#getcontact) — Retrieves the contact of the logged in user.
-- [`getPortalUser`](#getportaluser) — Get the portal user details
-- [`updatePortalUser`](#updateportaluser) — Update the portal user details
+- [`getPortalCopilotAccess`](#getportalcopilotaccess) — Whether the signed-in portal user may use the portal chat. False when the chat is off for the portal, when the user does
+- [`getPortalUser`](#getportaluser) — Get the portal user details. For a portal with portal roles, also the user's roles and
 - [`deletePortalUser`](#deleteportaluser) — Delete the portal user
 - [`updatePortalUserEmail`](#updateportaluseremail) — Update portal user email
 - [`changePortalUserPassword`](#changeportaluserpassword) — Hand over a password change to the third-party system configured via the `changePassword` portal extension hook.
+- [`getPortalUserNotificationPreferences`](#getportalusernotificationpreferences) — Returns the notification preferences of the authenticated portal user. Notifications follow an opt-out model: a preferen
+- [`updatePortalUserNotificationPreferences`](#updateportalusernotificationpreferences) — Partially updates the notification preferences of the authenticated portal user. Only the channels present in the reques
+- [`listPortalUserPasskeys`](#listportaluserpasskeys) — Lists the passkeys the logged-in portal user has added.
+- [`addPortalUserPasskey`](#addportaluserpasskey) — Stores a new passkey for the logged-in portal user.
+- [`createPortalUserPasskeyRegistrationOptions`](#createportaluserpasskeyregistrationoptions) — Returns WebAuthn options for `navigator.credentials.create()` to add a passkey for the logged-in portal user.
+- [`sendPortalUserPasskeyVerificationCode`](#sendportaluserpasskeyverificationcode) — Emails the logged-in portal user a 6-digit code needed to add a passkey (`createPortalUserPasskeyRegistrationOptions`).
+- [`renamePortalUserPasskey`](#renameportaluserpasskey) — Renames one of the logged-in portal user's passkeys. An empty name removes the label.
+- [`deletePortalUserPasskey`](#deleteportaluserpasskey) — Removes one of the logged-in portal user's passkeys. Works even when passkeys are turned off for the portal.
 - [`postOrderAcceptance`](#postorderacceptance) — Accept/decline an offer by id
 - [`getContractWithTemplates`](#getcontractwithtemplates) — Resolve Handlebars templates against a contract's related meters and return the contract with templates_output populated
 - [`addContractByIdentifiers`](#addcontractbyidentifiers) — Self-assign contract(s) by pre-configured identifiers.
@@ -147,11 +93,9 @@ epilot customer-portal upsertPortal -p origin=example
 - [`searchPaymentRelationsInEntities`](#searchpaymentrelationsinentities) — Search for entities that have the payment relation with the given payment id
 - [`createCustomEntityActivity`](#createcustomentityactivity) — Create a custom activity that can be displayed in activity feed of an entity.
 - [`saveEntityFile`](#saveentityfile) — Add files to an entity
-- [`deleteEntityFile`](#deleteentityfile) — Delete files from an entity
 - [`getFilePreview`](#getfilepreview) — resolves an in-portal preview for a file. Returns a Content-Disposition: inline URL for directly-previewable files (PDF,
 - [`trackFileDownloaded`](#trackfiledownloaded) — Track that user has downloaded a file
 - [`getBillingEvents`](#getbillingevents) — Fetch billing events for a portal user
-- [`triggerEntityAccessEvent`](#triggerentityaccessevent) — Trigger entity access event for a portal user
 - [`triggerEntityAccessEventV3`](#triggerentityaccesseventv3) — Trigger entity access event for a portal user.
 - [`getPortalUserEntity`](#getportaluserentity) — Get a single entity for a portal user
 - [`searchPortalUserEntities`](#searchportaluserentities) — Search all entities of a portal user
@@ -165,27 +109,89 @@ epilot customer-portal upsertPortal -p origin=example
 - [`createMeterReading`](#createmeterreading) — Inserts a new meter reading.
 - [`getAllowedMeterReadingRange`](#getallowedmeterreadingrange) — Get allowed reading range for all counters of a meter from the configured
 - [`getMeterReadings`](#getmeterreadings) — Fetches meter readings for a counter and optionally resolves Handlebars
+- [`getMeter`](#getmeter) — Retrieves a meter of the portal user, with its journey actions and related entities.
+- [`getMeterCounters`](#getmetercounters) — Retrieves the counters of a meter of the portal user.
+- [`createMeterReadings`](#createmeterreadings) — Inserts readings for several counters of a meter of the portal user at once, one reading per
+- [`getAllowedMeterReading`](#getallowedmeterreading) — Returns the allowed min/max reading per counter of the meter, derived from its reading history.
+- [`getMeterCounter`](#getmetercounter) — Retrieves a counter of a meter of the portal user, incl. its unit and last reading.
+- [`getContractMeters`](#getcontractmeters) — Retrieves the meters of a contract of the portal user.
 - [`getPortalPage`](#getportalpage) — Fetch a portal page by id
 - [`getPortalPages`](#getportalpages) — Fetch all portal pages
 - [`getTriggeredJourney`](#gettriggeredjourney) — Returns the auto-triggered journey configured for the given trigger
 - [`getPortalPageBlocks`](#getportalpageblocks) — Fetch all portal page blocks
 - [`getPortalPageBlock`](#getportalpageblock) — Fetch a portal page block by id
 - [`updateCampaignPortalBlockStatus`](#updatecampaignportalblockstatus) — Updates the status of a campaign portal block for multiple recipients.
+- [`listPortalNotificationCategories`](#listportalnotificationcategories) — Lists the organization's notification categories in the portal shape, for the per-category notification preferences and 
 - [`listPortalNotifications`](#listportalnotifications) — Lists the 360 notifications addressed to the authenticated portal user, newest first. The organization and the portal us
 - [`getPortalNotificationsUnreadCount`](#getportalnotificationsunreadcount) — Returns the number of unread notifications for the authenticated portal user.
 - [`markAllPortalNotificationsRead`](#markallportalnotificationsread) — Marks all notifications of the authenticated portal user as read.
 - [`markPortalNotificationRead`](#markportalnotificationread) — Marks a single notification of the authenticated portal user as read.
 - [`updateNotificationsStatus`](#updatenotificationsstatus) — Updates the statuses of multiple notifications at once.
+- [`getPortalUserRole`](#getportaluserrole) — The signed-in portal user's roles and their grants together.
+- [`listPortalRoles`](#listportalroles) — Roles the caller may give to users they invite: the portal's default role first, then each
 - [`invitePartner`](#invitepartner) — Invites a partner to a portal
 - [`listBusinessPartners`](#listbusinesspartners) — Lists all business partners linked to the businessaccount
 - [`resendPartnerInvitation`](#resendpartnerinvitation) — Resends an invitation email to a partner
 - [`revokePartner`](#revokepartner) — Revokes a partner from a portal
 - [`disablePartner`](#disablepartner) — Disables a partner from a portal
+- [`setPartnerRole`](#setpartnerrole) — Changes the portal roles of another user on the caller's account.
 - [`enablePartner`](#enablepartner) — Enables a partner from a portal
 - [`portalProxyExecute`](#portalproxyexecute) — Execute an Integration Hub managed-call use case on behalf of a portal user.
 
-**Activity**
-- [`getEntityActivityFeed`](#getentityactivityfeed) — Get activity feed for an entity
+**ECP Admin**
+- [`getPortalExtensionsV3`](#getportalextensionsv3) — Retrieves the installed portal extensions.
+- [`getExternalLinksV3`](#getexternallinksv3) — Retrieves the portal configuration external links.
+- [`getOrgPortalConfigV3`](#getorgportalconfigv3) — Retrieves the portal configuration for the organization.
+- [`getAllPortalConfigs`](#getallportalconfigs) — Retrieves all portal configurations, each with its pages, email templates and grants.
+- [`migrateEmailTemplateReferences`](#migrateemailtemplatereferences) — Walk every email-template config row in the caller's org and re-point any
+- [`listEmailTemplateReferences`](#listemailtemplatereferences) — Read-only sibling of migrateEmailTemplateReferences. Lists every portal in
+- [`getEmailTemplatesByPortalId`](#getemailtemplatesbyportalid) — Retrieves the email templates of a portal by portal ID
+- [`upsertEmailTemplatesByPortalId`](#upsertemailtemplatesbyportalid) — Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (o
+- [`getPortalWidgetsV3`](#getportalwidgetsv3) — Retrieves the widgets of a portal by portal_id.
+- [`upsertPortalWidgetV3`](#upsertportalwidgetv3) — Upsert widget for a portal by portal_id.
+- [`savePortalFilesV3`](#saveportalfilesv3) — Add files to portal by portal_id
+- [`replaceECPTemplateVariables`](#replaceecptemplatevariables) — Replaces the template variables of a portal
+- [`extraPermissionAttributes`](#extrapermissionattributes) — Retrieves the extra permission attributes.
+- [`validateCaaRecordsV3`](#validatecaarecordsv3) — Validates the CAA records of a portal
+- [`getECPContact`](#getecpcontact) — Get the Contact by id
+- [`getValidSecondaryAttributes`](#getvalidsecondaryattributes) — Get valid secondary attributes that are used while mapping a contact on registration
+- [`resendConfirmationEmail`](#resendconfirmationemail) — Resend confirmation email
+- [`fetchPortalUsersByRelatedEntity`](#fetchportalusersbyrelatedentity) — Get all users for a given entity
+- [`getRecipientsToNotifyOnAutomation`](#getrecipientstonotifyonautomation) — Get recipients to notify on automation
+- [`configureDistributionV3`](#configuredistributionv3) — Configure the distribution for the portal's custom domain
+- [`getEntityIdentifiers`](#getentityidentifiers) — Retrieve a list of entity identifiers used for entity search by portal users.
+- [`getRegistrationIdentifiers`](#getregistrationidentifiers) — Get valid attributes from entities that can be used as identifier to map contact to user on registration
+- [`loginToPortalAsUser`](#logintoportalasuser) — Generate a token to log in to a portal impersonating a users.
+- [`canTriggerPortalFlow`](#cantriggerportalflow) — Returns whether the user can trigger a portal flow
+- [`updatePortalPage`](#updateportalpage) — Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so ev
+- [`deletePortalPage`](#deleteportalpage) — Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so ev
+- [`detachPortalPage`](#detachportalpage) — Detach a blueprint-managed page from its blueprint. The page and all of its blocks become local (editable, no longer upd
+- [`detachPortalPageBlock`](#detachportalpageblock) — Detach a blueprint-managed block. The block becomes the customer's and its lineage is tombstoned on the page so future s
+- [`createPortalPage`](#createportalpage) — Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so ever
+- [`interpolatePortalPages`](#interpolateportalpages) — Interpolate template variables in portal pages without reading from the database. Accepts pages in the request body and 
+- [`getDefaultPages`](#getdefaultpages) — Fetch all default portal pages
+- [`createPortalPageBlock`](#createportalpageblock) — Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, s
+- [`updatePortalPageBlock`](#updateportalpageblock) — Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call,
+- [`deletePortalPageBlock`](#deleteportalpageblock) — Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call,
+- [`createPortalConfig`](#createportalconfig) — Creates a new portal configuration. Only `name` and `origin` are required; keys left out
+- [`getPortalConfigV3`](#getportalconfigv3) — Retrieves a specific portal configuration by ID.
+- [`putPortalConfig`](#putportalconfig) — Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in t
+- [`deletePortalConfig`](#deleteportalconfig) — Deletes a specific portal configuration by ID, together with everything the portal owns:
+- [`listPortalRevisions`](#listportalrevisions) — Lists a portal's revision history, newest first. Metadata only — no config blob, no page bodies. `is_published` says whe
+- [`createPortalRevision`](#createportalrevision) — Creates a new revision — a complete, immutable snapshot of the portal's configuration, pages and email templates. Nothin
+- [`getPortalRevision`](#getportalrevision) — Returns the full content of one revision: the snapshotted config, its pages (in the live `Page` shape), email templates 
+- [`updatePortalRevision`](#updateportalrevision) — Renames a revision without publishing it. Any revision can be renamed, published or not. Only the revision's `name` chan
+- [`createPortalRevisionPreview`](#createportalrevisionpreview) — Mints a short-lived preview token for one revision and returns a link that opens the revision inside the real end-custom
+- [`publishPortalRevision`](#publishportalrevision) — Makes one revision the portal's live configuration, atomically: either everything below takes effect or nothing does. Pu
+- [`validatePortalConfig`](#validateportalconfig) — Dry run: reports what would leave the portal broken (`error`) or degraded (`warning`). Writes nothing, although it is a 
+- [`listAllPortalConfigs`](#listallportalconfigs) — Retrieves all portal configurations, each with its pages, email templates and grants.
+- [`listPortalConfigSummaries`](#listportalconfigsummaries) — Lists the portals of the organization as lightweight summaries: the identifying,
+- [`swapPortalConfig`](#swapportalconfig) — Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as
+- [`clonePortalConfig`](#cloneportalconfig) — Creates a new portal by cloning configuration and pages from an existing portal. The new portal gets its own domain, use
+- [`verifyDns`](#verifydns) — Manually triggers DNS verification for a portal's domain setup. Runs the same verification logic as the scheduled proces
+- [`getMobileConfig`](#getmobileconfig) — Returns the portal's mobile app configuration. By default the response is build-ready (resolved): base info (display_nam
+- [`putMobileConfig`](#putmobileconfig) — Merges the provided fields into the portal's mobile app configuration
+- [`getGeneratedBlockAttributeUsages`](#getgeneratedblockattributeusages) — The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with th
 
 **Balance**
 - [`getCustomerBalance`](#getcustomerbalance) — Get total balance across all contracts and orders of a customer entity.
@@ -194,601 +200,7 @@ epilot customer-portal upsertPortal -p origin=example
 - [`getBillingAccount`](#getbillingaccount) — Get a billing account by id.
 
 **Login**
-- [`ssoLogin`](#ssologin) — Initiate login using external SSO identity.
 - [`ssoLoginV3`](#ssologinv3) — Initiate login using external SSO identity.
-
-### `upsertPortal`
-
-Upserts the settings for a portal of an organization.
-
-`POST /v2/portal/portal`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes | Origin of the portal |
-| `portal_id` | query | string | No | Portal ID |
-
-**Request Body** (required)
-
-**Sample Call**
-
-```bash
-epilot customer-portal upsertPortal \
-  -p origin=example
-```
-
-With request body:
-
-```bash
-epilot customer-portal upsertPortal \
-  -p origin=example \
-  -d '{
-  "entity_actions": [
-    {
-      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "slug": "contact",
-      "action_Label": {}
-    }
-  ],
-  "extensions": [
-    {
-      "id": "string",
-      "status": "installed",
-      "options": {}
-    }
-  ],
-  "extension_hooks": {},
-  "default_user_to_notify": {
-    "onPendingUser": [
-      {}
-    ]
-  },
-  "identity_providers": [
-    {
-      "slug": "office-365-login",
-      "display_name": "Office 365 Login",
-      "provider_type": "OIDC",
-      "attribute_mappings": {},
-      "entity_matching": {},
-      "oidc_config": {},
-      "mobile_oidc_config": {},
-      "expose_client_secret": false
-    }
-  ],
-  "mobile_config": {
-    "portal_id": "string",
-    "enabled": true,
-    "display_name": "string",
-    "app_host": "string",
-    "environment": "prod",
-    "branding": {
-      "app_icon": "string",
-      "splash": "string",
-      "splash_dark": "string",
-      "icon_background_color": "string",
-      "splash_background_color": "string",
-      "splash_background_color_dark": "string"
-    },
-    "ios": {
-      "bundle_id": "string",
-      "team_id": "string",
-      "credentials_status": "not_configured",
-      "app_store_id": "string",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "android": {
-      "package_name": "string",
-      "credentials_status": "not_configured",
-      "upload_key_status": "not_configured",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "ota": {
-      "enabled": true,
-      "channel": "canary",
-      "auto_update": true,
-      "update_strategy": "next-launch",
-      "min_native_version": "string"
-    }
-  },
-  "enabled": true,
-  "name": "Installer Portal",
-  "domain": "abc.com",
-  "is_epilot_domain": true,
-  "epilot_domain": "example-portal-12345.ecp.epilot.cloud",
-  "domain_settings": {
-    "is_custom_domain_enabled": true,
-    "is_epilot_domain_enabled": true,
-    "is_redirection_enabled": true
-  },
-  "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "allowed_portal_entities": ["contact", "contract"],
-  "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
-  "self_registration_account_setting": "ALLOW_WITH_CREATION",
-  "block_registration_if_portal_user_exists": true,
-  "self_registration_entity": "contact",
-  "user_account_self_management": false,
-  "feature_settings": {
-    "start_page": true,
-    "billing": true,
-    "change_due_date": true,
-    "new_design": true,
-    "mcp_enabled": true,
-    "mcp_grant_version": 0
-  },
-  "accessToken": "string",
-  "advanced_mfa": {
-    "enabled": true
-  },
-  "auth_settings": {
-    "passwordless_login": {
-      "enabled": true
-    },
-    "entry_point": "PASSWORD",
-    "preferred_sso_providers": ["office-365-login"],
-    "auto_redirect_to_sso": true,
-    "prevent_user_enumeration": true
-  },
-  "cognito_details": {
-    "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
-    "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
-    "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
-    "timeouts": {
-      "refresh_token": 300,
-      "access_token": 300,
-      "id_token": 300
-    },
-    "advanced_authentication": {
-      "user_activity_logging": true,
-      "adaptive_authentication": true,
-      "compromised_credentials_detection": true
-    },
-    "password_policy": {
-      "minimum_length": 8,
-      "maximum_length": 256,
-      "require_lowercase": true,
-      "require_uppercase": true,
-      "require_numbers": true,
-      "require_symbols": true,
-      "password_history_size": 3
-    }
-  },
-  "config": "string",
-  "contact_identifiers": ["email", "last_name"],
-  "approval_state_attributes": {
-    "contact": ["name", "address"],
-    "contract": ["installment_amount"]
-  },
-  "email_templates": {
-    "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-  },
-  "images": {
-    "orderLeftTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg",
-    "orderRightTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg",
-    "welcomeBanner": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg"
-  },
-  "entity_identifiers": {
-    "type": {
-      "isEnabled": true,
-      "attributes": ["contract_number"]
-    }
-  },
-  "contract_identifiers": [
-    {
-      "name": "email",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "contract_selector_config": {
-    "show_inactive": true,
-    "title_path": "string"
-  },
-  "registration_identifiers": [
-    {
-      "name": "last_name",
-      "schema": "contact"
-    },
-    {
-      "name": "contract_number",
-      "schema": "contract"
-    }
-  ],
-  "surfaces": [
-    {
-      "id": "website-journeys",
-      "name": "Website journeys",
-      "description": "string",
-      "authentication": "login",
-      "token_ttl_seconds": 300,
-      "data_access": {}
-    }
-  ],
-  "contact_identifiers_for_account": [
-    {
-      "name": "first_name",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "additional_contact_attributes": [
-    {
-      "name": "first_name",
-      "required": true
-    },
-    {
-      "name": "last_name",
-      "required": true
-    }
-  ],
-  "triggered_journeys": [
-    {
-      "trigger_name": "FIRST_LOGIN",
-      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "context_params": []
-    }
-  ],
-  "entity_edit_rules": [
-    {
-      "slug": "contact",
-      "attribute": "first_name",
-      "rule_type": "cadence",
-      "cadence_period_type": "days",
-      "cadence_period": 1,
-      "changes_allowed": 1,
-      "grace_period": 1,
-      "allowed_increment": "10%",
-      "allowed_decrement": "10%",
-      "number_of_days_before_restriction": 10
-    }
-  ],
-  "allowed_file_extensions": {
-    "document": ["pdf"],
-    "image": ["jpg"],
-    "spreadsheet": ["xls"],
-    "presentation": ["ppt"],
-    "audioVideo": ["mp4"],
-    "email": ["eml"],
-    "archive": ["zip"],
-    "cad": ["cad"],
-    "calendar": ["ics"],
-    "other": ["txt"]
-  },
-  "prevent_search_engine_indexing": true,
-  "meter_reading_grace_period": 0,
-  "inactive_contract_cutoff_years": 0,
-  "is_dummy": true,
-  "is_v3_item": true,
-  "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
-  "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "origin": "string",
-  "pages": {},
-  "global_blocks": {},
-  "notification_triggers": [
-    {
-      "trigger_type": "entity_created",
-      "entity_schema": "opportunity",
-      "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-    }
-  ],
-  "engagement_center_enabled": true
-}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal upsertPortal -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal upsertPortal -p origin=example --jsonata '$'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "mobile_config": {
-    "portal_id": "string",
-    "enabled": true,
-    "display_name": "string",
-    "app_host": "string",
-    "environment": "prod",
-    "branding": {
-      "app_icon": "string",
-      "splash": "string",
-      "splash_dark": "string",
-      "icon_background_color": "string",
-      "splash_background_color": "string",
-      "splash_background_color_dark": "string"
-    },
-    "ios": {
-      "bundle_id": "string",
-      "team_id": "string",
-      "credentials_status": "not_configured",
-      "app_store_id": "string",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "android": {
-      "package_name": "string",
-      "credentials_status": "not_configured",
-      "upload_key_status": "not_configured",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "ota": {
-      "enabled": true,
-      "channel": "canary",
-      "auto_update": true,
-      "update_strategy": "next-launch",
-      "min_native_version": "string"
-    }
-  },
-  "enabled": true,
-  "name": "Installer Portal",
-  "domain": "abc.com",
-  "is_epilot_domain": true,
-  "epilot_domain": "example-portal-12345.ecp.epilot.cloud",
-  "domain_settings": {
-    "is_custom_domain_enabled": true,
-    "is_epilot_domain_enabled": true,
-    "is_redirection_enabled": true
-  },
-  "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "allowed_portal_entities": ["contact", "contract"],
-  "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
-  "self_registration_account_setting": "ALLOW_WITH_CREATION",
-  "block_registration_if_portal_user_exists": true,
-  "self_registration_entity": "contact",
-  "user_account_self_management": false,
-  "feature_settings": {
-    "start_page": true,
-    "billing": true,
-    "change_due_date": true,
-    "new_design": true,
-    "mcp_enabled": true,
-    "mcp_grant_version": 0
-  },
-  "accessToken": "string",
-  "advanced_mfa": {
-    "enabled": true
-  },
-  "auth_settings": {
-    "passwordless_login": {
-      "enabled": true
-    },
-    "entry_point": "PASSWORD",
-    "preferred_sso_providers": ["office-365-login"],
-    "auto_redirect_to_sso": true,
-    "prevent_user_enumeration": true
-  },
-  "cognito_details": {
-    "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
-    "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
-    "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
-    "timeouts": {
-      "refresh_token": 300,
-      "access_token": 300,
-      "id_token": 300
-    },
-    "advanced_authentication": {
-      "user_activity_logging": true,
-      "adaptive_authentication": true,
-      "compromised_credentials_detection": true
-    },
-    "password_policy": {
-      "minimum_length": 8,
-      "maximum_length": 256,
-      "require_lowercase": true,
-      "require_uppercase": true,
-      "require_numbers": true,
-      "require_symbols": true,
-      "password_history_size": 3
-    }
-  },
-  "config": "string",
-  "contact_identifiers": ["email", "last_name"],
-  "approval_state_attributes": {
-    "contact": ["name", "address"],
-    "contract": ["installment_amount"]
-  },
-  "email_templates": {
-    "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-  },
-  "images": {
-    "orderLeftTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg",
-    "orderRightTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg",
-    "welcomeBanner": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg"
-  },
-  "entity_identifiers": {
-    "type": {
-      "isEnabled": true,
-      "attributes": ["contract_number"]
-    }
-  },
-  "contract_identifiers": [
-    {
-      "name": "email",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "contract_selector_config": {
-    "show_inactive": true,
-    "title_path": "string"
-  },
-  "registration_identifiers": [
-    {
-      "name": "last_name",
-      "schema": "contact"
-    },
-    {
-      "name": "contract_number",
-      "schema": "contract"
-    }
-  ],
-  "surfaces": [
-    {
-      "id": "website-journeys",
-      "name": "Website journeys",
-      "description": "string",
-      "authentication": "login",
-      "token_ttl_seconds": 300,
-      "data_access": {}
-    }
-  ],
-  "contact_identifiers_for_account": [
-    {
-      "name": "first_name",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "additional_contact_attributes": [
-    {
-      "name": "first_name",
-      "required": true
-    },
-    {
-      "name": "last_name",
-      "required": true
-    }
-  ],
-  "triggered_journeys": [
-    {
-      "trigger_name": "FIRST_LOGIN",
-      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "context_params": []
-    }
-  ],
-  "entity_edit_rules": [
-    {
-      "slug": "contact",
-      "attribute": "first_name",
-      "rule_type": "cadence",
-      "cadence_period_type": "days",
-      "cadence_period": 1,
-      "changes_allowed": 1,
-      "grace_period": 1,
-      "allowed_increment": "10%",
-      "allowed_decrement": "10%",
-      "number_of_days_before_restriction": 10
-    }
-  ],
-  "allowed_file_extensions": {
-    "document": ["pdf"],
-    "image": ["jpg"],
-    "spreadsheet": ["xls"],
-    "presentation": ["ppt"],
-    "audioVideo": ["mp4"],
-    "email": ["eml"],
-    "archive": ["zip"],
-    "cad": ["cad"],
-    "calendar": ["ics"],
-    "other": ["txt"]
-  },
-  "prevent_search_engine_indexing": true,
-  "meter_reading_grace_period": 0,
-  "inactive_contract_cutoff_years": 0,
-  "is_dummy": true,
-  "is_v3_item": true,
-  "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
-  "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "origin": "string",
-  "pages": {},
-  "global_blocks": {},
-  "notification_triggers": [
-    {
-      "trigger_type": "entity_created",
-      "entity_schema": "opportunity",
-      "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-    }
-  ],
-  "engagement_center_enabled": true,
-  "id": 12345,
-  "organization_id": 12345,
-  "org_settings": {
-    "canary": {
-      "enabled": true
-    },
-    "notracking": {
-      "enabled": true
-    }
-  },
-  "feature_flags": {},
-  "grants": [
-    {
-      "action": "entity-read",
-      "resource": "entity:123:contact:f7c22299-ca72-4bca-8538-0a88eeefc947",
-      "effect": "allow"
-    }
-  ],
-  "identity_providers": [
-    {
-      "slug": "office-365-login",
-      "display_name": "Office 365 Login",
-      "oidc_config": {},
-      "mobile_oidc_config": {}
-    }
-  ]
-}
-```
-
-</details>
-
----
 
 ### `createUserV3`
 
@@ -820,6 +232,7 @@ epilot customer-portal createUserV3 \
   "first_name": "John",
   "last_name": "Doe",
   "contactId": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "invitation_token": "string",
   "orgId": 728,
   "password": "124n$aAJs*d41h4",
   "contactIdentifiers": {},
@@ -1000,7 +413,8 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -1014,19 +428,39 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
   "block_registration_if_portal_user_exists": true,
   "self_registration_entity": "contact",
+  "registration_target_group": {
+    "visible_for_targets": ["string"],
+    "visible_for_operator": "and",
+    "hidden_for_targets": ["string"],
+    "hidden_for_operator": "and"
+  },
   "user_account_self_management": false,
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -1036,6 +470,9 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -1043,6 +480,7 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -1077,6 +515,7 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -1109,6 +548,7 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -1123,6 +563,20 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -1130,6 +584,7 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -1199,15 +654,34 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
   "global_blocks": {},
   "notification_triggers": [
     {
-      "trigger_type": "entity_created",
+      "trigger_type": "entity_added",
       "entity_schema": "opportunity",
       "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "target_ids": ["string"]
     }
   ],
   "engagement_center_enabled": true,
+  "engagement_center_task_templates": {
+    "title": "{{task.name}}",
+    "subtitle": "{{workflow.name}} · {{entity._title}}"
+  },
+  "engagement_center_title": {
+    "de": "Mein Postfach",
+    "en": "My inbox"
+  },
   "id": 12345,
   "organization_id": 12345,
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "detached_lineage_ids": ["string"],
+  "held_back": [
+    {
+      "page_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "block_id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+      "reason": "BLUEPRINT_MANAGED"
+    }
+  ],
   "org_settings": {
     "canary": {
       "enabled": true
@@ -1217,6 +691,7 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
     }
   },
   "feature_flags": {},
+  "registration_validation_rules": {},
   "grants": [
     {
       "action": "entity-read",
@@ -1229,348 +704,25 @@ epilot customer-portal getPortalConfigByDomain -p domain=example.com --jsonata '
       "slug": "office-365-login",
       "display_name": "Office 365 Login",
       "oidc_config": {},
-      "mobile_oidc_config": {}
+      "mobile_oidc_config": {},
+      "debug_mode": false
     }
-  ]
+  ],
+  "preview_revision": {
+    "revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
+    "name": "string",
+    "created_at": "1970-01-01T00:00:00.000Z"
+  }
 }
 ```
 
 </details>
-
----
-
-### `getPortalConfig`
-
-Retrieves the portal configuration.
-
-`GET /v2/portal/config`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | No | Origin of the portal |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getPortalConfig
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getPortalConfig --jsonata '$'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "mobile_config": {
-    "portal_id": "string",
-    "enabled": true,
-    "display_name": "string",
-    "app_host": "string",
-    "environment": "prod",
-    "branding": {
-      "app_icon": "string",
-      "splash": "string",
-      "splash_dark": "string",
-      "icon_background_color": "string",
-      "splash_background_color": "string",
-      "splash_background_color_dark": "string"
-    },
-    "ios": {
-      "bundle_id": "string",
-      "team_id": "string",
-      "credentials_status": "not_configured",
-      "app_store_id": "string",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "android": {
-      "package_name": "string",
-      "credentials_status": "not_configured",
-      "upload_key_status": "not_configured",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "ota": {
-      "enabled": true,
-      "channel": "canary",
-      "auto_update": true,
-      "update_strategy": "next-launch",
-      "min_native_version": "string"
-    }
-  },
-  "enabled": true,
-  "name": "Installer Portal",
-  "domain": "abc.com",
-  "is_epilot_domain": true,
-  "epilot_domain": "example-portal-12345.ecp.epilot.cloud",
-  "domain_settings": {
-    "is_custom_domain_enabled": true,
-    "is_epilot_domain_enabled": true,
-    "is_redirection_enabled": true
-  },
-  "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "allowed_portal_entities": ["contact", "contract"],
-  "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
-  "self_registration_account_setting": "ALLOW_WITH_CREATION",
-  "block_registration_if_portal_user_exists": true,
-  "self_registration_entity": "contact",
-  "user_account_self_management": false,
-  "feature_settings": {
-    "start_page": true,
-    "billing": true,
-    "change_due_date": true,
-    "new_design": true,
-    "mcp_enabled": true,
-    "mcp_grant_version": 0
-  },
-  "accessToken": "string",
-  "advanced_mfa": {
-    "enabled": true
-  },
-  "auth_settings": {
-    "passwordless_login": {
-      "enabled": true
-    },
-    "entry_point": "PASSWORD",
-    "preferred_sso_providers": ["office-365-login"],
-    "auto_redirect_to_sso": true,
-    "prevent_user_enumeration": true
-  },
-  "cognito_details": {
-    "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
-    "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
-    "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
-    "timeouts": {
-      "refresh_token": 300,
-      "access_token": 300,
-      "id_token": 300
-    },
-    "advanced_authentication": {
-      "user_activity_logging": true,
-      "adaptive_authentication": true,
-      "compromised_credentials_detection": true
-    },
-    "password_policy": {
-      "minimum_length": 8,
-      "maximum_length": 256,
-      "require_lowercase": true,
-      "require_uppercase": true,
-      "require_numbers": true,
-      "require_symbols": true,
-      "password_history_size": 3
-    }
-  },
-  "config": "string",
-  "contact_identifiers": ["email", "last_name"],
-  "approval_state_attributes": {
-    "contact": ["name", "address"],
-    "contract": ["installment_amount"]
-  },
-  "email_templates": {
-    "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-  },
-  "images": {
-    "orderLeftTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg",
-    "orderRightTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg",
-    "welcomeBanner": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg"
-  },
-  "entity_identifiers": {
-    "type": {
-      "isEnabled": true,
-      "attributes": ["contract_number"]
-    }
-  },
-  "contract_identifiers": [
-    {
-      "name": "email",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "contract_selector_config": {
-    "show_inactive": true,
-    "title_path": "string"
-  },
-  "registration_identifiers": [
-    {
-      "name": "last_name",
-      "schema": "contact"
-    },
-    {
-      "name": "contract_number",
-      "schema": "contract"
-    }
-  ],
-  "surfaces": [
-    {
-      "id": "website-journeys",
-      "name": "Website journeys",
-      "description": "string",
-      "authentication": "login",
-      "token_ttl_seconds": 300,
-      "data_access": {}
-    }
-  ],
-  "contact_identifiers_for_account": [
-    {
-      "name": "first_name",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "additional_contact_attributes": [
-    {
-      "name": "first_name",
-      "required": true
-    },
-    {
-      "name": "last_name",
-      "required": true
-    }
-  ],
-  "triggered_journeys": [
-    {
-      "trigger_name": "FIRST_LOGIN",
-      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "context_params": []
-    }
-  ],
-  "entity_edit_rules": [
-    {
-      "slug": "contact",
-      "attribute": "first_name",
-      "rule_type": "cadence",
-      "cadence_period_type": "days",
-      "cadence_period": 1,
-      "changes_allowed": 1,
-      "grace_period": 1,
-      "allowed_increment": "10%",
-      "allowed_decrement": "10%",
-      "number_of_days_before_restriction": 10
-    }
-  ],
-  "allowed_file_extensions": {
-    "document": ["pdf"],
-    "image": ["jpg"],
-    "spreadsheet": ["xls"],
-    "presentation": ["ppt"],
-    "audioVideo": ["mp4"],
-    "email": ["eml"],
-    "archive": ["zip"],
-    "cad": ["cad"],
-    "calendar": ["ics"],
-    "other": ["txt"]
-  },
-  "prevent_search_engine_indexing": true,
-  "meter_reading_grace_period": 0,
-  "inactive_contract_cutoff_years": 0,
-  "is_dummy": true,
-  "is_v3_item": true,
-  "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
-  "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "origin": "string",
-  "pages": {},
-  "global_blocks": {},
-  "notification_triggers": [
-    {
-      "trigger_type": "entity_created",
-      "entity_schema": "opportunity",
-      "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-    }
-  ],
-  "engagement_center_enabled": true,
-  "id": 12345,
-  "organization_id": 12345,
-  "org_settings": {
-    "canary": {
-      "enabled": true
-    },
-    "notracking": {
-      "enabled": true
-    }
-  },
-  "feature_flags": {},
-  "grants": [
-    {
-      "action": "entity-read",
-      "resource": "entity:123:contact:f7c22299-ca72-4bca-8538-0a88eeefc947",
-      "effect": "allow"
-    }
-  ],
-  "identity_providers": [
-    {
-      "slug": "office-365-login",
-      "display_name": "Office 365 Login",
-      "oidc_config": {},
-      "mobile_oidc_config": {}
-    }
-  ]
-}
-```
-
-</details>
-
----
-
-### `deletePortal`
-
-Deletes the portal.
-
-`DELETE /v2/portal/config`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes | Origin of the portal |
-
-**Sample Call**
-
-```bash
-epilot customer-portal deletePortal \
-  -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal deletePortal -p origin=example --jsonata '$'
-```
 
 ---
 
 ### `createExport`
 
-Request an asynchronous CSV export of the portal user's entities for one schema. Columns come from the request Returns a
+Request an asynchronous CSV or XLSX export of the portal user's entities for one schema. Columns come from the request R
 
 `POST /v1/portal/exports`
 
@@ -1597,6 +749,8 @@ epilot customer-portal createExport \
     "filters_context": [
       {}
     ],
+    "targets": ["string"],
+    "match_any_targets": ["string"],
     "sort": {}
   },
   "columns": [
@@ -1611,12 +765,15 @@ epilot customer-portal createExport \
         "attribute": "customer_number",
         "address_field": "full"
       },
+      "template": "{{contract.customer.last_name}}",
+      "address_field": "full",
       "formatter": "text",
       "enum_labels": {}
     }
   ],
   "expand_over": "string",
-  "language": "de"
+  "language": "de",
+  "format": "csv"
 }'
 ```
 
@@ -1672,199 +829,9 @@ epilot customer-portal getExport -p jobId=123e4567-e89b-12d3-a456-426614174000 -
 {
   "jobId": "string",
   "status": "queued",
+  "format": "csv",
   "downloadUrl": "string",
   "error": "string"
-}
-```
-
-</details>
-
----
-
-### `getPortalExtensions`
-
-Retrieves the installed portal extensions.
-
-`GET /v2/portal/extensions`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | No | Origin of the portal |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getPortalExtensions
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getPortalExtensions --jsonata '$'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-[
-  {
-    "id": "string",
-    "app_id": "string",
-    "app_name": "string",
-    "name": {
-      "en": "string"
-    },
-    "description": {
-      "en": "string"
-    },
-    "version": "string",
-    "options": [
-      {}
-    ],
-    "links": [
-      {}
-    ],
-    "hooks": [
-      {}
-    ]
-  }
-]
-```
-
-</details>
-
----
-
-### `getPublicPortalExtensionDetails`
-
-Get public extension details shown to end customers and configuring users.
-
-`GET /v2/portal/public/extensions`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `org_id` | query | string | Yes |  |
-| `origin` | query | string | Yes | Origin of the portal |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getPublicPortalExtensionDetails \
-  -p org_id=12324 \
-  -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getPublicPortalExtensionDetails -p org_id=12324 -p origin=example --jsonata 'consumptionDataRetrieval'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "consumptionDataRetrieval": [
-    {
-      "app": {},
-      "extension": {},
-      "hook": {}
-    }
-  ],
-  "dataExport": [
-    {
-      "app": {},
-      "extension": {},
-      "hook": {}
-    }
-  ],
-  "priceDataRetrieval": [
-    {
-      "app": {},
-      "extension": {},
-      "hook": {}
-    }
-  ],
-  "costDataRetrieval": [
-    {
-      "app": {},
-      "extension": {},
-      "hook": {}
-    }
-  ],
-  "contractIdentification": {
-    "app": {
-      "app_id": "string",
-      "name": {}
-    },
-    "extension": {
-      "id": "string",
-      "name": {}
-    },
-    "hook": {
-      "explanation": {}
-    }
-  },
-  "meterReadingPlausibilityCheck": {
-    "extension": {
-      "id": "string",
-      "name": {}
-    },
-    "hook": {
-      "plausibility_mode": "check"
-    }
-  },
-  "changeEmail": {
-    "app": {
-      "app_id": "string",
-      "name": {}
-    },
-    "extension": {
-      "id": "string",
-      "name": {}
-    },
-    "hook": {
-      "id": "string",
-      "change_mode": "asynchronous",
-      "require_password_confirmation": true,
-      "explanation": {}
-    }
-  },
-  "changePassword": {
-    "app": {
-      "app_id": "string",
-      "name": {}
-    },
-    "extension": {
-      "id": "string",
-      "name": {}
-    },
-    "hook": {
-      "id": "string",
-      "require_new_password": false,
-      "explanation": {}
-    }
-  },
-  "deleteAccount": {
-    "app": {
-      "app_id": "string",
-      "name": {}
-    },
-    "extension": {
-      "id": "string",
-      "name": {}
-    },
-    "hook": {
-      "id": "string",
-      "explanation": {}
-    }
-  }
 }
 ```
 
@@ -2369,61 +1336,6 @@ epilot customer-portal getPrices -p extensionId=123e4567-e89b-12d3-a456-42661417
 
 ---
 
-### `getExternalLinks`
-
-Retrieves the portal configuration external links.
-
-`GET /v2/portal/external-links`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | No | Origin of the portal |
-| `contactId` | query | string (uuid) | No | Contact ID of the user |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getExternalLinks
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getExternalLinks --jsonata '$'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-[
-  {
-    "id": "string",
-    "label": {},
-    "type": "link",
-    "link": "string",
-    "rules": [
-      {}
-    ],
-    "attribute": "string",
-    "entity": "string",
-    "attribute_value": "string",
-    "icon": {
-      "name": "string",
-      "color": "string",
-      "size": 0
-    },
-    "extension_link_id": ["string"]
-  }
-]
-```
-
-</details>
-
----
-
 ### `getExternalLinksV3`
 
 Retrieves the portal configuration external links.
@@ -2521,622 +1433,6 @@ epilot customer-portal getResolvedSeamlessLink -p extension_id=123e4567-e89b-12d
 
 ---
 
-### `getPublicPortalConfig`
-
-Retrieves the public portal configuration.
-
-`GET /v2/portal/public/portal/config`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `org_id` | query | string | Yes |  |
-| `origin` | query | string | Yes | Origin of the portal |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getPublicPortalConfig \
-  -p org_id=12324 \
-  -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getPublicPortalConfig -p org_id=12324 -p origin=example --jsonata '$'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "mobile_config": {
-    "portal_id": "string",
-    "enabled": true,
-    "display_name": "string",
-    "app_host": "string",
-    "environment": "prod",
-    "branding": {
-      "app_icon": "string",
-      "splash": "string",
-      "splash_dark": "string",
-      "icon_background_color": "string",
-      "splash_background_color": "string",
-      "splash_background_color_dark": "string"
-    },
-    "ios": {
-      "bundle_id": "string",
-      "team_id": "string",
-      "credentials_status": "not_configured",
-      "app_store_id": "string",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "android": {
-      "package_name": "string",
-      "credentials_status": "not_configured",
-      "upload_key_status": "not_configured",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "ota": {
-      "enabled": true,
-      "channel": "canary",
-      "auto_update": true,
-      "update_strategy": "next-launch",
-      "min_native_version": "string"
-    }
-  },
-  "enabled": true,
-  "name": "Installer Portal",
-  "domain": "abc.com",
-  "is_epilot_domain": true,
-  "epilot_domain": "example-portal-12345.ecp.epilot.cloud",
-  "domain_settings": {
-    "is_custom_domain_enabled": true,
-    "is_epilot_domain_enabled": true,
-    "is_redirection_enabled": true
-  },
-  "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "allowed_portal_entities": ["contact", "contract"],
-  "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
-  "self_registration_account_setting": "ALLOW_WITH_CREATION",
-  "block_registration_if_portal_user_exists": true,
-  "self_registration_entity": "contact",
-  "user_account_self_management": false,
-  "feature_settings": {
-    "start_page": true,
-    "billing": true,
-    "change_due_date": true,
-    "new_design": true,
-    "mcp_enabled": true,
-    "mcp_grant_version": 0
-  },
-  "accessToken": "string",
-  "advanced_mfa": {
-    "enabled": true
-  },
-  "auth_settings": {
-    "passwordless_login": {
-      "enabled": true
-    },
-    "entry_point": "PASSWORD",
-    "preferred_sso_providers": ["office-365-login"],
-    "auto_redirect_to_sso": true,
-    "prevent_user_enumeration": true
-  },
-  "cognito_details": {
-    "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
-    "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
-    "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
-    "timeouts": {
-      "refresh_token": 300,
-      "access_token": 300,
-      "id_token": 300
-    },
-    "advanced_authentication": {
-      "user_activity_logging": true,
-      "adaptive_authentication": true,
-      "compromised_credentials_detection": true
-    },
-    "password_policy": {
-      "minimum_length": 8,
-      "maximum_length": 256,
-      "require_lowercase": true,
-      "require_uppercase": true,
-      "require_numbers": true,
-      "require_symbols": true,
-      "password_history_size": 3
-    }
-  },
-  "config": "string",
-  "contact_identifiers": ["email", "last_name"],
-  "approval_state_attributes": {
-    "contact": ["name", "address"],
-    "contract": ["installment_amount"]
-  },
-  "email_templates": {
-    "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-  },
-  "images": {
-    "orderLeftTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg",
-    "orderRightTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg",
-    "welcomeBanner": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg"
-  },
-  "entity_identifiers": {
-    "type": {
-      "isEnabled": true,
-      "attributes": ["contract_number"]
-    }
-  },
-  "contract_identifiers": [
-    {
-      "name": "email",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "contract_selector_config": {
-    "show_inactive": true,
-    "title_path": "string"
-  },
-  "registration_identifiers": [
-    {
-      "name": "last_name",
-      "schema": "contact"
-    },
-    {
-      "name": "contract_number",
-      "schema": "contract"
-    }
-  ],
-  "surfaces": [
-    {
-      "id": "website-journeys",
-      "name": "Website journeys",
-      "description": "string",
-      "authentication": "login",
-      "token_ttl_seconds": 300,
-      "data_access": {}
-    }
-  ],
-  "contact_identifiers_for_account": [
-    {
-      "name": "first_name",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "additional_contact_attributes": [
-    {
-      "name": "first_name",
-      "required": true
-    },
-    {
-      "name": "last_name",
-      "required": true
-    }
-  ],
-  "triggered_journeys": [
-    {
-      "trigger_name": "FIRST_LOGIN",
-      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "context_params": []
-    }
-  ],
-  "entity_edit_rules": [
-    {
-      "slug": "contact",
-      "attribute": "first_name",
-      "rule_type": "cadence",
-      "cadence_period_type": "days",
-      "cadence_period": 1,
-      "changes_allowed": 1,
-      "grace_period": 1,
-      "allowed_increment": "10%",
-      "allowed_decrement": "10%",
-      "number_of_days_before_restriction": 10
-    }
-  ],
-  "allowed_file_extensions": {
-    "document": ["pdf"],
-    "image": ["jpg"],
-    "spreadsheet": ["xls"],
-    "presentation": ["ppt"],
-    "audioVideo": ["mp4"],
-    "email": ["eml"],
-    "archive": ["zip"],
-    "cad": ["cad"],
-    "calendar": ["ics"],
-    "other": ["txt"]
-  },
-  "prevent_search_engine_indexing": true,
-  "meter_reading_grace_period": 0,
-  "inactive_contract_cutoff_years": 0,
-  "is_dummy": true,
-  "is_v3_item": true,
-  "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
-  "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "origin": "string",
-  "pages": {},
-  "global_blocks": {},
-  "notification_triggers": [
-    {
-      "trigger_type": "entity_created",
-      "entity_schema": "opportunity",
-      "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-    }
-  ],
-  "engagement_center_enabled": true,
-  "id": 12345,
-  "organization_id": 12345,
-  "org_settings": {
-    "canary": {
-      "enabled": true
-    },
-    "notracking": {
-      "enabled": true
-    }
-  },
-  "feature_flags": {},
-  "grants": [
-    {
-      "action": "entity-read",
-      "resource": "entity:123:contact:f7c22299-ca72-4bca-8538-0a88eeefc947",
-      "effect": "allow"
-    }
-  ],
-  "identity_providers": [
-    {
-      "slug": "office-365-login",
-      "display_name": "Office 365 Login",
-      "oidc_config": {},
-      "mobile_oidc_config": {}
-    }
-  ]
-}
-```
-
-</details>
-
----
-
-### `getOrgPortalConfig`
-
-Retrieves the portal configuration for the organization.
-
-`GET /v2/portal/org/portal/config`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes | Origin of the portal |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getOrgPortalConfig \
-  -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getOrgPortalConfig -p origin=example --jsonata '$'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "mobile_config": {
-    "portal_id": "string",
-    "enabled": true,
-    "display_name": "string",
-    "app_host": "string",
-    "environment": "prod",
-    "branding": {
-      "app_icon": "string",
-      "splash": "string",
-      "splash_dark": "string",
-      "icon_background_color": "string",
-      "splash_background_color": "string",
-      "splash_background_color_dark": "string"
-    },
-    "ios": {
-      "bundle_id": "string",
-      "team_id": "string",
-      "credentials_status": "not_configured",
-      "app_store_id": "string",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "android": {
-      "package_name": "string",
-      "credentials_status": "not_configured",
-      "upload_key_status": "not_configured",
-      "store_url": "string",
-      "last_build": {}
-    },
-    "ota": {
-      "enabled": true,
-      "channel": "canary",
-      "auto_update": true,
-      "update_strategy": "next-launch",
-      "min_native_version": "string"
-    }
-  },
-  "enabled": true,
-  "name": "Installer Portal",
-  "domain": "abc.com",
-  "is_epilot_domain": true,
-  "epilot_domain": "example-portal-12345.ecp.epilot.cloud",
-  "domain_settings": {
-    "is_custom_domain_enabled": true,
-    "is_epilot_domain_enabled": true,
-    "is_redirection_enabled": true
-  },
-  "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "allowed_portal_entities": ["contact", "contract"],
-  "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
-  "self_registration_account_setting": "ALLOW_WITH_CREATION",
-  "block_registration_if_portal_user_exists": true,
-  "self_registration_entity": "contact",
-  "user_account_self_management": false,
-  "feature_settings": {
-    "start_page": true,
-    "billing": true,
-    "change_due_date": true,
-    "new_design": true,
-    "mcp_enabled": true,
-    "mcp_grant_version": 0
-  },
-  "accessToken": "string",
-  "advanced_mfa": {
-    "enabled": true
-  },
-  "auth_settings": {
-    "passwordless_login": {
-      "enabled": true
-    },
-    "entry_point": "PASSWORD",
-    "preferred_sso_providers": ["office-365-login"],
-    "auto_redirect_to_sso": true,
-    "prevent_user_enumeration": true
-  },
-  "cognito_details": {
-    "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
-    "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
-    "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
-    "timeouts": {
-      "refresh_token": 300,
-      "access_token": 300,
-      "id_token": 300
-    },
-    "advanced_authentication": {
-      "user_activity_logging": true,
-      "adaptive_authentication": true,
-      "compromised_credentials_detection": true
-    },
-    "password_policy": {
-      "minimum_length": 8,
-      "maximum_length": 256,
-      "require_lowercase": true,
-      "require_uppercase": true,
-      "require_numbers": true,
-      "require_symbols": true,
-      "password_history_size": 3
-    }
-  },
-  "config": "string",
-  "contact_identifiers": ["email", "last_name"],
-  "approval_state_attributes": {
-    "contact": ["name", "address"],
-    "contract": ["installment_amount"]
-  },
-  "email_templates": {
-    "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-  },
-  "images": {
-    "orderLeftTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg",
-    "orderRightTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg",
-    "welcomeBanner": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg"
-  },
-  "entity_identifiers": {
-    "type": {
-      "isEnabled": true,
-      "attributes": ["contract_number"]
-    }
-  },
-  "contract_identifiers": [
-    {
-      "name": "email",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "contract_selector_config": {
-    "show_inactive": true,
-    "title_path": "string"
-  },
-  "registration_identifiers": [
-    {
-      "name": "last_name",
-      "schema": "contact"
-    },
-    {
-      "name": "contract_number",
-      "schema": "contract"
-    }
-  ],
-  "surfaces": [
-    {
-      "id": "website-journeys",
-      "name": "Website journeys",
-      "description": "string",
-      "authentication": "login",
-      "token_ttl_seconds": 300,
-      "data_access": {}
-    }
-  ],
-  "contact_identifiers_for_account": [
-    {
-      "name": "first_name",
-      "schema": "contact"
-    },
-    {
-      "name": "last_name",
-      "schema": "contact"
-    }
-  ],
-  "additional_contact_attributes": [
-    {
-      "name": "first_name",
-      "required": true
-    },
-    {
-      "name": "last_name",
-      "required": true
-    }
-  ],
-  "triggered_journeys": [
-    {
-      "trigger_name": "FIRST_LOGIN",
-      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "context_params": []
-    }
-  ],
-  "entity_edit_rules": [
-    {
-      "slug": "contact",
-      "attribute": "first_name",
-      "rule_type": "cadence",
-      "cadence_period_type": "days",
-      "cadence_period": 1,
-      "changes_allowed": 1,
-      "grace_period": 1,
-      "allowed_increment": "10%",
-      "allowed_decrement": "10%",
-      "number_of_days_before_restriction": 10
-    }
-  ],
-  "allowed_file_extensions": {
-    "document": ["pdf"],
-    "image": ["jpg"],
-    "spreadsheet": ["xls"],
-    "presentation": ["ppt"],
-    "audioVideo": ["mp4"],
-    "email": ["eml"],
-    "archive": ["zip"],
-    "cad": ["cad"],
-    "calendar": ["ics"],
-    "other": ["txt"]
-  },
-  "prevent_search_engine_indexing": true,
-  "meter_reading_grace_period": 0,
-  "inactive_contract_cutoff_years": 0,
-  "is_dummy": true,
-  "is_v3_item": true,
-  "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
-  "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "origin": "string",
-  "pages": {},
-  "global_blocks": {},
-  "notification_triggers": [
-    {
-      "trigger_type": "entity_created",
-      "entity_schema": "opportunity",
-      "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
-    }
-  ],
-  "engagement_center_enabled": true,
-  "id": 12345,
-  "organization_id": 12345,
-  "org_settings": {
-    "canary": {
-      "enabled": true
-    },
-    "notracking": {
-      "enabled": true
-    }
-  },
-  "feature_flags": {},
-  "grants": [
-    {
-      "action": "entity-read",
-      "resource": "entity:123:contact:f7c22299-ca72-4bca-8538-0a88eeefc947",
-      "effect": "allow"
-    }
-  ],
-  "identity_providers": [
-    {
-      "slug": "office-365-login",
-      "display_name": "Office 365 Login",
-      "oidc_config": {},
-      "mobile_oidc_config": {},
-      "provider_type": "OIDC",
-      "attribute_mappings": {},
-      "entity_matching": {},
-      "expose_client_secret": false
-    }
-  ],
-  "certificate_details": {
-    "status": "PENDING_VALIDATION",
-    "failed_reason": "CAA_ERROR"
-  }
-}
-```
-
-</details>
-
----
-
 ### `getPublicPortalConfigV3`
 
 Retrieves the public portal configuration.
@@ -3203,7 +1499,8 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -3217,19 +1514,39 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
   "block_registration_if_portal_user_exists": true,
   "self_registration_entity": "contact",
+  "registration_target_group": {
+    "visible_for_targets": ["string"],
+    "visible_for_operator": "and",
+    "hidden_for_targets": ["string"],
+    "hidden_for_operator": "and"
+  },
   "user_account_self_management": false,
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -3239,6 +1556,9 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -3246,6 +1566,7 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -3280,6 +1601,7 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -3312,6 +1634,7 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -3326,6 +1649,20 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -3333,6 +1670,7 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -3402,15 +1740,34 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
   "global_blocks": {},
   "notification_triggers": [
     {
-      "trigger_type": "entity_created",
+      "trigger_type": "entity_added",
       "entity_schema": "opportunity",
       "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "target_ids": ["string"]
     }
   ],
   "engagement_center_enabled": true,
+  "engagement_center_task_templates": {
+    "title": "{{task.name}}",
+    "subtitle": "{{workflow.name}} · {{entity._title}}"
+  },
+  "engagement_center_title": {
+    "de": "Mein Postfach",
+    "en": "My inbox"
+  },
   "id": 12345,
   "organization_id": 12345,
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "detached_lineage_ids": ["string"],
+  "held_back": [
+    {
+      "page_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "block_id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+      "reason": "BLUEPRINT_MANAGED"
+    }
+  ],
   "org_settings": {
     "canary": {
       "enabled": true
@@ -3420,6 +1777,7 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
     }
   },
   "feature_flags": {},
+  "registration_validation_rules": {},
   "grants": [
     {
       "action": "entity-read",
@@ -3432,9 +1790,15 @@ epilot customer-portal getPublicPortalConfigV3 -p org_id=12324 -p portal_id=453a
       "slug": "office-365-login",
       "display_name": "Office 365 Login",
       "oidc_config": {},
-      "mobile_oidc_config": {}
+      "mobile_oidc_config": {},
+      "debug_mode": false
     }
-  ]
+  ],
+  "preview_revision": {
+    "revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
+    "name": "string",
+    "created_at": "1970-01-01T00:00:00.000Z"
+  }
 }
 ```
 
@@ -3506,7 +1870,8 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -3520,19 +1885,39 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
   "block_registration_if_portal_user_exists": true,
   "self_registration_entity": "contact",
+  "registration_target_group": {
+    "visible_for_targets": ["string"],
+    "visible_for_operator": "and",
+    "hidden_for_targets": ["string"],
+    "hidden_for_operator": "and"
+  },
   "user_account_self_management": false,
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -3542,6 +1927,9 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -3549,6 +1937,7 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -3583,6 +1972,7 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -3615,6 +2005,7 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -3629,6 +2020,20 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -3636,6 +2041,7 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -3705,15 +2111,34 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
   "global_blocks": {},
   "notification_triggers": [
     {
-      "trigger_type": "entity_created",
+      "trigger_type": "entity_added",
       "entity_schema": "opportunity",
       "enabled": true,
-      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      "template_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "target_ids": ["string"]
     }
   ],
   "engagement_center_enabled": true,
+  "engagement_center_task_templates": {
+    "title": "{{task.name}}",
+    "subtitle": "{{workflow.name}} · {{entity._title}}"
+  },
+  "engagement_center_title": {
+    "de": "Mein Postfach",
+    "en": "My inbox"
+  },
   "id": 12345,
   "organization_id": 12345,
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "detached_lineage_ids": ["string"],
+  "held_back": [
+    {
+      "page_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "block_id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+      "reason": "BLUEPRINT_MANAGED"
+    }
+  ],
   "org_settings": {
     "canary": {
       "enabled": true
@@ -3723,6 +2148,7 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
     }
   },
   "feature_flags": {},
+  "registration_validation_rules": {},
   "grants": [
     {
       "action": "entity-read",
@@ -3736,12 +2162,19 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
       "display_name": "Office 365 Login",
       "oidc_config": {},
       "mobile_oidc_config": {},
+      "debug_mode": false,
       "provider_type": "OIDC",
       "attribute_mappings": {},
       "entity_matching": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z"
     }
   ],
+  "preview_revision": {
+    "revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
+    "name": "string",
+    "created_at": "1970-01-01T00:00:00.000Z"
+  },
   "certificate_details": {
     "status": "PENDING_VALIDATION",
     "failed_reason": "CAA_ERROR"
@@ -3755,7 +2188,7 @@ epilot customer-portal getOrgPortalConfigV3 -p portal_id=453ad7bf-86d5-46c8-8252
 
 ### `getAllPortalConfigs`
 
-Retrieves all portal configurations.
+Retrieves all portal configurations, each with its pages, email templates and grants.
 
 `GET /v2/portal/configs`
 
@@ -3786,11 +2219,13 @@ epilot customer-portal getAllPortalConfigs --jsonata 'data'
       "epilot_domain": "example-portal-12345.ecp.epilot.cloud",
       "domain_settings": {},
       "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "header": {},
       "allowed_portal_entities": ["contact", "contract"],
       "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
       "self_registration_account_setting": "ALLOW_WITH_CREATION",
       "block_registration_if_portal_user_exists": true,
       "self_registration_entity": "contact",
+      "registration_target_group": {},
       "user_account_self_management": false,
       "feature_settings": {},
       "accessToken": "string",
@@ -3804,8 +2239,13 @@ epilot customer-portal getAllPortalConfigs --jsonata 'data'
       "images": {},
       "entity_identifiers": {},
       "contract_identifiers": [],
+      "self_assignment_mode": "contracts",
       "contract_selector_config": {},
       "registration_identifiers": [],
+      "default_role": "default_end_customer_portal_role",
+      "allowed_roles": ["b2b_admin", "b2b_viewer"],
+      "record_access": {},
+      "record_access_defaults": {},
       "surfaces": [],
       "contact_identifiers_for_account": [],
       "additional_contact_attributes": [],
@@ -3825,153 +2265,22 @@ epilot customer-portal getAllPortalConfigs --jsonata 'data'
       "global_blocks": {},
       "notification_triggers": [],
       "engagement_center_enabled": true,
+      "engagement_center_task_templates": {},
+      "engagement_center_title": {},
       "id": 12345,
       "organization_id": 12345,
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"],
+      "held_back": [],
       "org_settings": {},
       "feature_flags": {},
+      "registration_validation_rules": {},
       "grants": [],
-      "identity_providers": []
+      "identity_providers": [],
+      "preview_revision": {}
     }
   ]
-}
-```
-
-</details>
-
----
-
-### `getEmailTemplates`
-
-Retrieves the email templates of a portal
-
-`GET /v2/portal/email-templates`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes | Origin of the portal |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getEmailTemplates \
-  -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getEmailTemplates -p origin=example --jsonata 'confirmAccount'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-}
-```
-
-</details>
-
----
-
-### `upsertEmailTemplates`
-
-Upserts the email templates of a portal
-
-`POST /v2/portal/email-templates`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes | Origin of the portal |
-
-**Request Body** (required)
-
-**Sample Call**
-
-```bash
-epilot customer-portal upsertEmailTemplates \
-  -p origin=example
-```
-
-With request body:
-
-```bash
-epilot customer-portal upsertEmailTemplates \
-  -p origin=example \
-  -d '{
-  "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal upsertEmailTemplates -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal upsertEmailTemplates -p origin=example --jsonata 'message'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "message": "Email Templates upserted successfully",
-  "emailTemplates": {
-    "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
-  }
 }
 ```
 
@@ -4107,6 +2416,7 @@ epilot customer-portal getEmailTemplatesByPortalId -p portal_id=123e4567-e89b-12
   "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -4126,7 +2436,7 @@ epilot customer-portal getEmailTemplatesByPortalId -p portal_id=123e4567-e89b-12
 
 ### `upsertEmailTemplatesByPortalId`
 
-Upserts the email templates of a portal by portal ID
+Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (o
 
 `POST /v3/portal/email-templates/{portal_id}`
 
@@ -4156,6 +2466,7 @@ epilot customer-portal upsertEmailTemplatesByPortalId \
   "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -4199,6 +2510,7 @@ epilot customer-portal upsertEmailTemplatesByPortalId -p portal_id=123e4567-e89b
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -4503,6 +2815,7 @@ epilot customer-portal savePortalFilesV3 \
   -p portal_id=453ad7bf-86d5-46c8-8252-bcc868df5e3c \
   -d '{
   "origin": "string",
+  "draft": false,
   "files": [
     {
       "filename": 12345,
@@ -4570,8 +2883,19 @@ Replaces the template variables of a portal
 **Sample Call**
 
 ```bash
+epilot customer-portal replaceECPTemplateVariables
+```
+
+With request body:
+
+```bash
 epilot customer-portal replaceECPTemplateVariables \
-  -d '{"template_id":"5da0a718-c822-403d-9f5d-20d4584e0528","entity_context":{}}'
+  -d '{
+  "template_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "entity_context": {},
+  "portal_id": "string",
+  "portal_keys": ["END_CUSTOMER_PORTAL"]
+}'
 ```
 
 Using stdin pipe:
@@ -4592,23 +2916,33 @@ epilot customer-portal replaceECPTemplateVariables --jsonata 'customerPortal'
 ```json
 {
   "customerPortal": {
+    "link": "https://end-customer-portal.ecp.dev.epilot.io",
     "invitationLink": "https://end-customer-portal.ecp.dev.epilot.io/register?contactId=7aa44fb8-d60e-40cc-9a3a-ba09a1ff7f51&email=john@doe.com",
     "newDocumentLink": "https://end-customer-portal.ecp.dev.epilot.io/requests/opportunities/b8fef220-abe0-4382-a704-26848f60977b",
     "entityLink": "https://end-customer-portal.ecp.dev.epilot.io/requests/opportunities/b8fef220-abe0-4382-a704-26848f60977b",
     "userEmailsOnEntity": ["john@doe.com", "mary@doe.com"]
   },
   "installerPortal": {
+    "link": "https://installer-portal.ecp.dev.epilot.io",
     "invitationLink": "https://installer-portal.ecp.dev.epilot.io/register?contactId=7aa44fb8-d60e-40cc-9a3a-ba09a1ff7f51&email=john@doe.com",
     "newDocumentLink": "https://installer-portal.ecp.dev.epilot.io/requests/opportunities/b8fef220-abe0-4382-a704-26848f60977b",
     "entityLink": "https://installer-portal.ecp.dev.epilot.io/requests/opportunities/b8fef220-abe0-4382-a704-26848f60977b",
     "userEmailsOnEntity": ["peter@doe.com", "jane@doe.com"]
   },
   "portalUser": {
+    "link": "https://employee-portal.ecp.dev.epilot.io",
     "invitationLink": "https://employee-portal.ecp.dev.epilot.io/register?contactId=7aa44fb8-d60e-40cc-9a3a-ba09a1ff7f51&email=john@doe.com",
     "newDocumentLink": "https://employee-portal.ecp.dev.epilot.io/requests/opportunities/b8fef220-abe0-4382-a704-26848f60977b",
     "entityLink": "https://employee-portal.ecp.dev.epilot.io/requests/opportunities/b8fef220-abe0-4382-a704-26848f60977b",
-    "userEmailsOnEntity": ["peter@doe.com", "jane@doe.com"]
-  }
+    "userEmailsOnEntity": ["peter@doe.com", "jane@doe.com"],
+    "origin": "END_CUSTOMER_PORTAL",
+    "pagePaths": {
+      "documents": "/documents",
+      "contract": "/contract/:id",
+      "opportunities": "/requests/opportunities/:id"
+    }
+  },
+  "portal": {}
 }
 ```
 
@@ -4906,46 +3240,6 @@ epilot customer-portal extraPermissionAttributes --jsonata 'data'
 
 ---
 
-### `validateCaaRecords`
-
-Validates the CAA records of a portal
-
-`POST /v2/portal/validate/caa-records`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes |  |
-
-**Sample Call**
-
-```bash
-epilot customer-portal validateCaaRecords \
-  -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal validateCaaRecords -p origin=example --jsonata 'retry'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "retry": true,
-  "message": "string",
-  "isDNSConfigured": true
-}
-```
-
-</details>
-
----
-
 ### `validateCaaRecordsV3`
 
 Validates the CAA records of a portal
@@ -5018,10 +3312,7 @@ epilot customer-portal getContact --jsonata 'entity._title'
     "_updated_at": "2021-02-09T12:41:43.662Z",
     "templates_output_highlighted": {},
     "search_snippets": [
-      {
-        "field": "string",
-        "fragment": "string"
-      }
+      {}
     ],
     "_schema": "contact"
   },
@@ -5034,12 +3325,7 @@ epilot customer-portal getContact --jsonata 'entity._title'
       "_created_at": "2021-02-09T12:41:43.662Z",
       "_updated_at": "2021-02-09T12:41:43.662Z",
       "templates_output_highlighted": {},
-      "search_snippets": [
-        {
-          "field": "string",
-          "fragment": "string"
-        }
-      ],
+      "search_snippets": [],
       "_schema": "file"
     }
   ],
@@ -5052,39 +3338,23 @@ epilot customer-portal getContact --jsonata 'entity._title'
       "_created_at": "2021-02-09T12:41:43.662Z",
       "_updated_at": "2021-02-09T12:41:43.662Z",
       "templates_output_highlighted": {},
-      "search_snippets": [
-        {
-          "field": "string",
-          "fragment": "string"
-        }
-      ],
-      "templates_output": {
-        "content_top_name": "Customer #123456",
-        "main_content_name": "Orange Flexible A2 (654321)",
-        "content_bottom_name": "Porscheplatz 1, 70435 Stuttgart, Germany",
-        "nested_content": {
-          "title": "Orange Flexible A2",
-          "subtitle": "654321"
-        }
-      },
+      "search_snippets": [],
+      "templates_output": {},
       "_schema": "contact"
     }
   ],
   "journey_actions": [
     {
       "journey_id": "string",
-      "action_label": {
-        "en": "string",
-        "de": "string"
-      },
+      "action_label": {},
       "slug": "string",
-      "rules": [
-        {
-          "entity": "string",
-          "attribute": "string",
-          "attribute_value": "string"
-        }
-      ]
+      "rules": []
+    }
+  ],
+  "consents": [
+    {
+      "definition_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "status": "active"
     }
   ]
 }
@@ -5140,73 +3410,6 @@ epilot customer-portal getECPContact -p id=5da0a718-c822-403d-9f5d-20d4584e0528 
     ],
     "_schema": "contact"
   }
-}
-```
-
-</details>
-
----
-
-### `checkContactExists`
-
-True if contact with given identifiers exists.
-
-`POST /v2/portal/public/contact/exists`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes | Origin of the portal |
-
-**Request Body** (required)
-
-**Sample Call**
-
-```bash
-epilot customer-portal checkContactExists \
-  -p origin=example
-```
-
-With request body:
-
-```bash
-epilot customer-portal checkContactExists \
-  -p origin=example \
-  -d '{
-  "org_id": 728,
-  "registration_identifiers": {
-    "contact": {
-      "email": "john.doe@example.com"
-    },
-    "contract": {
-      "contract_number": "123456"
-    }
-  },
-  "trigger_identifiers_check": true
-}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal checkContactExists -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal checkContactExists -p origin=example --jsonata 'exists'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "exists": true,
-  "contactId": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "reason": "TIMEOUT"
 }
 ```
 
@@ -5283,7 +3486,7 @@ epilot customer-portal checkContactExistsV3 --jsonata 'exists'
 
 ### `identifyContact`
 
-Identify a contact by the portal's configured registration identifiers and, on a match,
+Identify a contact by the surface's identifiers and, on a match, issue a short-lived
 
 `POST /v3/portal/public/contact/identify`
 
@@ -5345,6 +3548,8 @@ epilot customer-portal identifyContact --jsonata 'contact_id'
   "surface_id": "website-journeys",
   "expires_at": "2026-08-11T10:35:00.000Z",
   "allowed_operations": [],
+  "has_portal_user": false,
+  "portal_user_email": "john.doe@example.com",
   "reason": "TIMEOUT"
 }
 ```
@@ -5453,9 +3658,40 @@ epilot customer-portal getValidSecondaryAttributes --jsonata 'data'
 
 ---
 
+### `getPortalCopilotAccess`
+
+Whether the signed-in portal user may use the portal chat. False when the chat is off for the portal, when the user does
+
+`GET /v2/portal/copilot/access`
+
+**Sample Call**
+
+```bash
+epilot customer-portal getPortalCopilotAccess
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getPortalCopilotAccess --jsonata 'allowed'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "allowed": true
+}
+```
+
+</details>
+
+---
+
 ### `getPortalUser`
 
-Get the portal user details
+Get the portal user details. For a portal with portal roles, also the user's roles and
 
 `GET /v2/portal/user`
 
@@ -5491,61 +3727,16 @@ epilot customer-portal getPortalUser --jsonata 'data'
       }
     ],
     "_schema": "portal_user"
-  }
-}
-```
-
-</details>
-
----
-
-### `updatePortalUser`
-
-Update the portal user details
-
-`PATCH /v2/portal/user`
-
-**Request Body**
-
-**Sample Call**
-
-```bash
-epilot customer-portal updatePortalUser \
-  -d '{"templates_output_highlighted":{},"search_snippets":[{"field":"string","fragment":"string"}]}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal updatePortalUser
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal updatePortalUser --jsonata 'data'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "data": {
-    "_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-    "_title": "Example Entity",
-    "_org": "123",
-    "_tags": ["example", "mock"],
-    "_created_at": "2021-02-09T12:41:43.662Z",
-    "_updated_at": "2021-02-09T12:41:43.662Z",
-    "templates_output_highlighted": {},
-    "search_snippets": [
+  },
+  "portal_roles": {
+    "roles": ["b2b_admin", "b2b_billing"],
+    "grants": [
       {
-        "field": "string",
-        "fragment": "string"
+        "action": "entity-read",
+        "resource": "entity:123:contact:f7c22299-ca72-4bca-8538-0a88eeefc947",
+        "effect": "allow"
       }
-    ],
-    "_schema": "portal_user"
+    ]
   }
 }
 ```
@@ -5663,6 +3854,331 @@ epilot customer-portal changePortalUserPassword --jsonata 'message'
 ```
 
 </details>
+
+---
+
+### `getPortalUserNotificationPreferences`
+
+Returns the notification preferences of the authenticated portal user. Notifications follow an opt-out model: a preferen
+
+`GET /v2/portal/user/notification-preferences`
+
+**Sample Call**
+
+```bash
+epilot customer-portal getPortalUserNotificationPreferences
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getPortalUserNotificationPreferences --jsonata 'email'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "in_app": true,
+  "email": false,
+  "categories": {
+    "invoices_payments": {
+      "email": false,
+      "in_app": true
+    }
+  }
+}
+```
+
+</details>
+
+---
+
+### `updatePortalUserNotificationPreferences`
+
+Partially updates the notification preferences of the authenticated portal user. Only the channels present in the reques
+
+`PUT /v2/portal/user/notification-preferences`
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal updatePortalUserNotificationPreferences \
+  -d '{"in_app":true,"email":true,"categories":{"invoices_payments":{"email":false,"in_app":true}}}'
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal updatePortalUserNotificationPreferences
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal updatePortalUserNotificationPreferences --jsonata 'email'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "in_app": true,
+  "email": false,
+  "categories": {
+    "invoices_payments": {
+      "email": false,
+      "in_app": true
+    }
+  }
+}
+```
+
+</details>
+
+---
+
+### `listPortalUserPasskeys`
+
+Lists the passkeys the logged-in portal user has added.
+
+`GET /v2/portal/user/passkeys`
+
+**Sample Call**
+
+```bash
+epilot customer-portal listPortalUserPasskeys
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal listPortalUserPasskeys --jsonata 'results[0]'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "credential_id": "string",
+      "name": "string",
+      "rp_id": "kundenportal.example.de",
+      "is_usable": true,
+      "device_type": "singleDevice",
+      "backed_up": true,
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "last_used_at": "1970-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `addPortalUserPasskey`
+
+Stores a new passkey for the logged-in portal user.
+
+`POST /v2/portal/user/passkeys`
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal addPortalUserPasskey \
+  -d '{"registration_response":{},"name":"string"}'
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal addPortalUserPasskey
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal addPortalUserPasskey --jsonata 'credential_id'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "credential_id": "string",
+  "name": "string",
+  "rp_id": "kundenportal.example.de",
+  "is_usable": true,
+  "device_type": "singleDevice",
+  "backed_up": true,
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "last_used_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
+### `createPortalUserPasskeyRegistrationOptions`
+
+Returns WebAuthn options for `navigator.credentials.create()` to add a passkey for the logged-in portal user.
+
+`POST /v2/portal/user/passkeys/registration-options`
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal createPortalUserPasskeyRegistrationOptions \
+  -d '{"verification_code":"string"}'
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal createPortalUserPasskeyRegistrationOptions
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal createPortalUserPasskeyRegistrationOptions --jsonata '$'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{}
+```
+
+</details>
+
+---
+
+### `sendPortalUserPasskeyVerificationCode`
+
+Emails the logged-in portal user a 6-digit code needed to add a passkey (`createPortalUserPasskeyRegistrationOptions`).
+
+`POST /v2/portal/user/passkeys/verification-code`
+
+**Sample Call**
+
+```bash
+epilot customer-portal sendPortalUserPasskeyVerificationCode
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal sendPortalUserPasskeyVerificationCode --jsonata '$'
+```
+
+---
+
+### `renamePortalUserPasskey`
+
+Renames one of the logged-in portal user's passkeys. An empty name removes the label.
+
+`PATCH /v2/portal/user/passkeys/{credential_id}`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `credential_id` | path | string | Yes |  |
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal renamePortalUserPasskey \
+  -p credential_id=123e4567-e89b-12d3-a456-426614174000 \
+  -d '{"name":"string"}'
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal renamePortalUserPasskey 123e4567-e89b-12d3-a456-426614174000
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal renamePortalUserPasskey -p credential_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal renamePortalUserPasskey -p credential_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'credential_id'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "credential_id": "string",
+  "name": "string",
+  "rp_id": "kundenportal.example.de",
+  "is_usable": true,
+  "device_type": "singleDevice",
+  "backed_up": true,
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "last_used_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
+### `deletePortalUserPasskey`
+
+Removes one of the logged-in portal user's passkeys. Works even when passkeys are turned off for the portal.
+
+`DELETE /v2/portal/user/passkeys/{credential_id}`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `credential_id` | path | string | Yes |  |
+
+**Sample Call**
+
+```bash
+epilot customer-portal deletePortalUserPasskey \
+  -p credential_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal deletePortalUserPasskey 123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal deletePortalUserPasskey -p credential_id=123e4567-e89b-12d3-a456-426614174000 --jsonata '$'
+```
 
 ---
 
@@ -5844,47 +4360,6 @@ epilot customer-portal confirmUserWithUserId -p origin=example -p id=5da0a718-c8
 
 ---
 
-### `userExists`
-
-Checks whether a user exists in the portal
-
-`GET /v2/portal/public/user/exists`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `email` | query | string | Yes |  |
-| `org_id` | query | string | Yes |  |
-| `origin` | query | string | No | Checkes if user exists in the given portal origin. If not provided, checks in all origins. |
-
-**Sample Call**
-
-```bash
-epilot customer-portal userExists \
-  -p email=user@example.com \
-  -p org_id=123
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal userExists -p email=user@example.com -p org_id=123 --jsonata 'exists'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "exists": true
-}
-```
-
-</details>
-
----
-
 ### `userExistsV3`
 
 Checks whether a user exists in the portal.
@@ -5947,7 +4422,8 @@ epilot customer-portal getRecipientsToNotifyOnAutomation \
   -d '{
   "emails": ["john@doe.com"],
   "template_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "context_id": "5da0a718-c822-403d-9f5d-20d4584e0528"
+  "context_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "portal_id": "string"
 }'
 ```
 
@@ -5975,44 +4451,6 @@ epilot customer-portal getRecipientsToNotifyOnAutomation --jsonata 'recipients'
     }
   ],
   "message": "string"
-}
-```
-
-</details>
-
----
-
-### `configureDistribution`
-
-Configure the distribution for the portal's custom domain
-
-`GET /v2/portal/configure-distribution`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes |  |
-
-**Sample Call**
-
-```bash
-epilot customer-portal configureDistribution \
-  -p origin=example
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal configureDistribution -p origin=example --jsonata 'domainName'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "domainName": "dsj8op4ha01jha23.cloudfront.net"
 }
 ```
 
@@ -6418,73 +4856,6 @@ epilot customer-portal getEntityIdentifiers -p slug=contact --jsonata 'data'
 
 ---
 
-### `getEntityActivityFeed`
-
-Get activity feed for an entity
-
-`GET /v2/portal/entity/{slug}/{id}/activity`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `slug` | path | string | Yes | Entity Type |
-| `id` | path | string (uuid) | Yes | Entity id |
-| `after` | query | string (date-time) | No | Get activities after this timestamp |
-| `before` | query | string (date-time) | No | get activities before this timestamp |
-| `from` | query | number | No | start from page |
-| `size` | query | number | No | max number of results to return |
-| `type` | query | string | No | Filter by activity type |
-| `include_relations` | query | boolean | No | Include activities from related entities |
-
-**Sample Call**
-
-```bash
-epilot customer-portal getEntityActivityFeed \
-  -p slug=contact \
-  -p id=5da0a718-c822-403d-9f5d-20d4584e0528
-```
-
-Using positional args for path parameters:
-
-```bash
-epilot customer-portal getEntityActivityFeed contact 5da0a718-c822-403d-9f5d-20d4584e0528
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal getEntityActivityFeed -p slug=contact -p id=5da0a718-c822-403d-9f5d-20d4584e0528 --jsonata 'results[0]'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "total": 1,
-  "results": [
-    {
-      "_id": "01F130Q52Q6MWSNS8N2AVXV4JN",
-      "timestamp": "1970-01-01T00:00:00.000Z",
-      "type": "MyCustomActivity",
-      "title": "My custom activity",
-      "message": "{{caller}} did something with {{entity payload.entity.id}}.",
-      "payload": {
-        "entity": {
-          "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-          "schema": "contact"
-        }
-      }
-    }
-  ]
-}
-```
-
-</details>
-
----
-
 ### `validateCadenceEntityEditRules`
 
 Validate if cadence rule is valid for an entity
@@ -6747,121 +5118,6 @@ epilot customer-portal saveEntityFile --jsonata 'createdFiles'
 
 ---
 
-### `deleteEntityFile`
-
-Delete files from an entity
-
-`DELETE /v2/portal/entity/file`
-
-**Request Body** (required)
-
-**Sample Call**
-
-```bash
-epilot customer-portal deleteEntityFile
-```
-
-With request body:
-
-```bash
-epilot customer-portal deleteEntityFile \
-  -d '{
-  "entity_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-  "entity_type": "order",
-  "file_entity_ids": ["5da0a718-c822-403d-9f5d-20d4584e0528"]
-}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal deleteEntityFile
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal deleteEntityFile --jsonata '$'
-```
-
----
-
-### `savePortalFiles`
-
-Add files to portal
-
-`POST /v2/portal/portal/files`
-
-**Request Body** (required)
-
-**Sample Call**
-
-```bash
-epilot customer-portal savePortalFiles
-```
-
-With request body:
-
-```bash
-epilot customer-portal savePortalFiles \
-  -d '{
-  "origin": "string",
-  "files": [
-    {
-      "filename": 12345,
-      "file_type": "orderRightTeaser",
-      "_tags": 12345,
-      "s3ref": {
-        "bucket": 12345,
-        "key": 12345
-      }
-    }
-  ]
-}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal savePortalFiles
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal savePortalFiles --jsonata 'createdFiles'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "createdFiles": [
-    {
-      "_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "_title": "Example Entity",
-      "_org": "123",
-      "_tags": ["example", "mock"],
-      "_created_at": "2021-02-09T12:41:43.662Z",
-      "_updated_at": "2021-02-09T12:41:43.662Z",
-      "templates_output_highlighted": {},
-      "search_snippets": [
-        {
-          "field": "string",
-          "fragment": "string"
-        }
-      ],
-      "_schema": "file"
-    }
-  ]
-}
-```
-
-</details>
-
----
-
 ### `getRegistrationIdentifiers`
 
 Get valid attributes from entities that can be used as identifier to map contact to user on registration
@@ -7015,8 +5271,7 @@ epilot customer-portal trackFileDownloaded -p id=5da0a718-c822-403d-9f5d-20d4584
     "_relations": [
       {
         "entity_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-        "_schema": "contact",
-        "_title": "Opportunity ABC"
+        "_schema": "contact"
       }
     ],
     "is_new": true,
@@ -7274,54 +5529,8 @@ epilot customer-portal loginToPortalAsUser --jsonata 'login_as_token'
 
 ```json
 {
-  "login_as_token": "string"
-}
-```
-
-</details>
-
----
-
-### `triggerEntityAccessEvent`
-
-Trigger entity access event for a portal user
-
-`POST /v2/portal/entity/{schema}/access`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `schema` | path | string | Yes | Entity schema |
-| `entity_id` | query | string (uuid) | No | Entity ID |
-| `origin` | query | string | Yes | Portal origin |
-
-**Sample Call**
-
-```bash
-epilot customer-portal triggerEntityAccessEvent \
-  -p schema=contract \
-  -p origin=example
-```
-
-Using positional args for path parameters:
-
-```bash
-epilot customer-portal triggerEntityAccessEvent contract
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal triggerEntityAccessEvent -p schema=contract -p origin=example --jsonata 'eventId'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "eventId": "string"
+  "login_as_token": "string",
+  "portal_url": "https://my-portal.ecp.epilot.io"
 }
 ```
 
@@ -7555,6 +5764,7 @@ epilot customer-portal searchPortalUserEntities \
     }
   ],
   "targets": ["3ec28ab5-8598-41ef-9486-b57fca1d5e2a"],
+  "match_any_targets": ["3ec28ab5-8598-41ef-9486-b57fca1d5e2a", "5f2c1e7a-6b0d-4a8e-9c3f-1d2e3f4a5b6c"],
   "include": ["active_workflow"],
   "highlight": {}
 }'
@@ -7655,7 +5865,8 @@ epilot customer-portal canTriggerPortalFlow \
       "shared_with_end_customer": true,
       "_tags": ["example", "mock"]
     }
-  }
+  },
+  "file_ids": ["string"]
 }'
 ```
 
@@ -7676,7 +5887,8 @@ epilot customer-portal canTriggerPortalFlow -p portal_id=123 --jsonata 'can_trig
 
 ```json
 {
-  "can_trigger": true
+  "can_trigger": true,
+  "file_id": "string"
 }
 ```
 
@@ -7874,6 +6086,12 @@ Returns all outstanding workflow journey tasks for the authenticated portal user
 
 `GET /v2/portal/engagement/tasks`
 
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `block_id` | query | string | No | Id of the `todo` block the tasks are listed in. Its `task_templates` render the rows; an unknown or switched-off block yields an empty list. |
+
 **Sample Call**
 
 ```bash
@@ -7901,7 +6119,11 @@ epilot customer-portal getOutstandingTasks --jsonata 'tasks'
       "step_id": "string",
       "step_name": "string",
       "journey_id": "string",
-      "complete_task_automatically": true
+      "complete_task_automatically": true,
+      "journey_mode": "fill",
+      "create_submission": true,
+      "title": "string",
+      "subtitle": "string"
     }
   ],
   "total": 0
@@ -7962,66 +6184,11 @@ epilot customer-portal getEntityPortalWorkflows -p slug=opportunity -p id=abc123
       "completed_at": "string",
       "due_date": "string",
       "assigned_to": ["string"],
-      "contexts": [
-        {
-          "entity_id": "string",
-          "entity_schema": "string",
-          "is_primary": true
-        }
-      ],
+      "contexts": [],
       "is_path_complete": true,
-      "tasks": [
-        {
-          "id": "string",
-          "name": "string",
-          "order": 0,
-          "status": "COMPLETED",
-          "is_active": true,
-          "ecp": {
-            "enabled": true,
-            "label": "string",
-            "description": "string",
-            "journey": {
-              "id": "string",
-              "journeyId": "string",
-              "name": "string",
-              "complete_task_automatically": true
-            }
-          },
-          "installer": {
-            "enabled": true,
-            "label": "string",
-            "description": "string",
-            "journey": {
-              "id": "string",
-              "journeyId": "string",
-              "name": "string",
-              "complete_task_automatically": true
-            }
-          },
-          "journey": {
-            "id": "string",
-            "journeyId": "string",
-            "name": "string",
-            "complete_task_automatically": true
-          },
-          "assigned_to": ["string"],
-          "phase_id": "string",
-          "phase_name": "string",
-          "stage_id": "string",
-          "completed_at": "string",
-          "updated_at": "string"
-        }
-      ],
-      "stages": [
-        {
-          "id": "string",
-          "name": "string",
-          "description": "string",
-          "status": "COMPLETED",
-          "completed_at": "string"
-        }
-      ]
+      "tasks": [],
+      "stages": [],
+      "portal_titles": {}
     }
   ]
 }
@@ -8300,6 +6467,7 @@ epilot customer-portal getMeterReadings \
   "size": 10,
   "templates": {},
   "counter_templates": {},
+  "include_counter": false,
   "templates_ref": {
     "page_id": "string",
     "block_id": "string",
@@ -8332,7 +6500,13 @@ epilot customer-portal getMeterReadings --jsonata 'results[0]'
     }
   ],
   "hits": 0,
-  "counter_templates_output": {}
+  "counter_templates_output": {},
+  "counter": {
+    "unit": "kwh",
+    "obis_number": "1-1:1.8.1",
+    "direction": "feed-in",
+    "tariff_type": "string"
+  }
 }
 ```
 
@@ -8340,39 +6514,35 @@ epilot customer-portal getMeterReadings --jsonata 'results[0]'
 
 ---
 
-### `getSSOProvider`
+### `getMeter`
 
-Returns the public configuration of a single SSO identity provider with env var
+Retrieves a meter of the portal user, with its journey actions and related entities.
 
-`GET /v2/portal/public/sso/providers/{provider_slug}`
+`GET /v2/portal/metering/meter/{meter_id}`
 
 **Parameters**
 
 | Name | In | Type | Required | Description |
 | ---- | -- | ---- | -------- | ----------- |
-| `provider_slug` | path | string | Yes | Provider slug (organization-unique) |
-| `org_id` | query | string | No | epilot organization id (required with `origin` or `portal_id`) |
-| `origin` | query | "END_CUSTOMER_PORTAL" \| "INSTALLER_PORTAL" | No | Origin of the Portal |
-| `portal_id` | query | string | No | ID of the Portal |
-| `domain` | query | string | No | Portal domain for identification (alternative to org_id + origin/portal_id) |
+| `meter_id` | path | string | Yes | The ID of the meter. |
 
 **Sample Call**
 
 ```bash
-epilot customer-portal getSSOProvider \
-  -p provider_slug=office-365-login
+epilot customer-portal getMeter \
+  -p meter_id=123e4567-e89b-12d3-a456-426614174000
 ```
 
 Using positional args for path parameters:
 
 ```bash
-epilot customer-portal getSSOProvider office-365-login
+epilot customer-portal getMeter 123e4567-e89b-12d3-a456-426614174000
 ```
 
 With JSONata filter:
 
 ```bash
-epilot customer-portal getSSOProvider -p provider_slug=office-365-login --jsonata 'slug'
+epilot customer-portal getMeter -p meter_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'data'
 ```
 
 <details>
@@ -8380,34 +6550,398 @@ epilot customer-portal getSSOProvider -p provider_slug=office-365-login --jsonat
 
 ```json
 {
-  "slug": "office-365-login",
-  "display_name": "Office 365 Login",
-  "oidc_config": {
-    "type": "implicit",
-    "oidc_issuer": "https://login.microsoftonline.com/33d4f3e5-3df2-421e-b92e-a63cfa680a88/v2.0",
-    "redirect_uri": "https://customer-portal.com/login",
-    "client_id": "ab81daf8-8b1f-42d6-94ca-c51621054c75",
-    "client_secret": "7BIUnn~6shh.7fNtXb..3k1Mp3s6k6WK3B",
-    "has_client_secret": true,
-    "scope": "openid email",
-    "metadata": {
-      "response_modes_supported": ["form_post"],
-      "authorization_endpoint": "https://www.facebook.com/v12.0/dialog/oauth",
-      "token_endpoint": "https://graph.facebook.com/v12.0/oauth/access_token",
-      "userinfo_endpoint": "https://graph.facebook.com/me",
-      "logout_uri": "https://login.microsoftonline.com/common/oauth2/v2.0/logout",
-      "logout_redirect_uri": "https://customer-portal.com/login",
-      "skip_login_as_logout": false,
-      "mobile_redirect_uri": "msauth.io.epilot.ecp://auth",
-      "test_auth_username": "test@epilot.io",
-      "test_auth_password": "string"
+  "data": {
+    "entity": {
+      "_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "_title": "Example Entity",
+      "_org": "123",
+      "_tags": ["example", "mock"],
+      "_created_at": "2021-02-09T12:41:43.662Z",
+      "_updated_at": "2021-02-09T12:41:43.662Z",
+      "templates_output_highlighted": {},
+      "search_snippets": [
+        {
+          "field": "string",
+          "fragment": "string"
+        }
+      ],
+      "_schema": "meter"
     },
-    "prompt": "login"
-  },
-  "mobile_oidc_config": {
-    "client_id": 123456,
-    "client_secret": 123456
+    "journey_actions": {
+      "journey_id": "string",
+      "action_label": {
+        "en": "string",
+        "de": "string"
+      },
+      "slug": "string",
+      "rules": [
+        {
+          "entity": "string",
+          "attribute": "string",
+          "attribute_value": "string"
+        }
+      ]
+    },
+    "relations": [
+      {
+        "_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+        "_title": "Example Entity",
+        "_org": "123",
+        "_tags": ["example", "mock"],
+        "_created_at": "2021-02-09T12:41:43.662Z",
+        "_updated_at": "2021-02-09T12:41:43.662Z",
+        "templates_output_highlighted": {},
+        "search_snippets": [
+          {
+            "field": "string",
+            "fragment": "string"
+          }
+        ],
+        "templates_output": {
+          "content_top_name": "Customer #123456",
+          "main_content_name": "Orange Flexible A2 (654321)",
+          "content_bottom_name": "Porscheplatz 1, 70435 Stuttgart, Germany",
+          "nested_content": {
+            "title": "Orange Flexible A2",
+            "subtitle": "654321"
+          }
+        },
+        "_schema": "contact"
+      }
+    ]
   }
+}
+```
+
+</details>
+
+---
+
+### `getMeterCounters`
+
+Retrieves the counters of a meter of the portal user.
+
+`GET /v2/portal/metering/meter/{meter_id}/counters`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `meter_id` | path | string | Yes | The ID of the meter. |
+
+**Sample Call**
+
+```bash
+epilot customer-portal getMeterCounters \
+  -p meter_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal getMeterCounters 123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getMeterCounters -p meter_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'data'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "data": [
+    {
+      "_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "_title": "Example Entity",
+      "_org": "123",
+      "_tags": ["example", "mock"],
+      "_created_at": "2021-02-09T12:41:43.662Z",
+      "_updated_at": "2021-02-09T12:41:43.662Z",
+      "_schema": "meter_counter",
+      "obis_number": "string",
+      "direction": "feed-in",
+      "transformer_ratio": 0,
+      "unit": "string",
+      "forecast_reading_value": "string",
+      "forecast_as_of": "string",
+      "current_consumption": 0,
+      "last_reading": "string",
+      "conversion_factor": 0,
+      "tariff_type": "ht"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `createMeterReadings`
+
+Inserts readings for several counters of a meter of the portal user at once, one reading per
+
+`POST /v2/portal/metering/meter/{meter_id}/readings`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `meter_id` | path | string | Yes | The ID of the meter. |
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal createMeterReadings \
+  -p meter_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+With request body:
+
+```bash
+epilot customer-portal createMeterReadings \
+  -p meter_id=123e4567-e89b-12d3-a456-426614174000 \
+  -d '{
+  "readings": [
+    {
+      "value": 0,
+      "counter_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "direction": "feed-in",
+      "timestamp": "string",
+      "read_by": "John Doe",
+      "reason": "Storing the feed-in record",
+      "source": "ECP",
+      "status": "valid",
+      "remark": "string",
+      "metadata": {}
+    }
+  ]
+}'
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal createMeterReadings 123e4567-e89b-12d3-a456-426614174000
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal createMeterReadings -p meter_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal createMeterReadings -p meter_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'data'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "data": [
+    {
+      "value": 240,
+      "read_by": "John Doe",
+      "reason": "Storing the feed-in record",
+      "meter_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "counter_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "direction": "feed-in",
+      "timestamp": "2022-10-10",
+      "source": "ECP",
+      "status": "valid",
+      "external_id": "string",
+      "remark": "Customer reported unusual consumption",
+      "metadata": {
+        "registration_id": "1234567890",
+        "business_unit": "ABC"
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getAllowedMeterReading`
+
+Returns the allowed min/max reading per counter of the meter, derived from its reading history.
+
+`GET /v2/portal/metering/meter/{meter_id}/allowed-reading`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `meter_id` | path | string | Yes | The ID of the meter. |
+| `timestamp` | query | string | No | If not provided, the system will default to now. |
+
+**Sample Call**
+
+```bash
+epilot customer-portal getAllowedMeterReading \
+  -p meter_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal getAllowedMeterReading 123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getAllowedMeterReading -p meter_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'data'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "data": [
+    {
+      "counter_id": "string",
+      "min_value": 0,
+      "max_value": 0,
+      "last_reading": "1970-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getMeterCounter`
+
+Retrieves a counter of a meter of the portal user, incl. its unit and last reading.
+
+`GET /v2/portal/metering/counter/{counter_id}`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `counter_id` | path | string | Yes | The ID of the meter counter. |
+
+**Sample Call**
+
+```bash
+epilot customer-portal getMeterCounter \
+  -p counter_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal getMeterCounter 123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getMeterCounter -p counter_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'data'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "data": {
+    "_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "_title": "Example Entity",
+    "_org": "123",
+    "_tags": ["example", "mock"],
+    "_created_at": "2021-02-09T12:41:43.662Z",
+    "_updated_at": "2021-02-09T12:41:43.662Z",
+    "_schema": "meter_counter",
+    "obis_number": "string",
+    "direction": "feed-in",
+    "transformer_ratio": 0,
+    "unit": "string",
+    "forecast_reading_value": "string",
+    "forecast_as_of": "string",
+    "current_consumption": 0,
+    "last_reading": "string",
+    "conversion_factor": 0,
+    "tariff_type": "ht"
+  }
+}
+```
+
+</details>
+
+---
+
+### `getContractMeters`
+
+Retrieves the meters of a contract of the portal user.
+
+`GET /v2/portal/metering/contract/{contract_id}/meters`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `contract_id` | path | string | Yes | The ID of the contract. |
+
+**Sample Call**
+
+```bash
+epilot customer-portal getContractMeters \
+  -p contract_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal getContractMeters 123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getContractMeters -p contract_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'data'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "data": [
+    {
+      "_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "_title": "Example Entity",
+      "_org": "123",
+      "_tags": ["example", "mock"],
+      "_created_at": "2021-02-09T12:41:43.662Z",
+      "_updated_at": "2021-02-09T12:41:43.662Z",
+      "templates_output_highlighted": {},
+      "search_snippets": [
+        {
+          "field": "string",
+          "fragment": "string"
+        }
+      ],
+      "_schema": "meter"
+    }
+  ]
 }
 ```
 
@@ -8478,58 +7012,8 @@ epilot customer-portal getPublicSSOProviderV3 -p provider_slug=office-365-login 
       "test_auth_password": "string"
     },
     "prompt": "login"
-  }
-}
-```
-
-</details>
-
----
-
-### `ssoLogin`
-
-Initiate login using external SSO identity.
-
-`POST /v2/portal/public/sso/login`
-
-**Parameters**
-
-| Name | In | Type | Required | Description |
-| ---- | -- | ---- | -------- | ----------- |
-| `origin` | query | string | Yes | Origin of the Portal |
-| `org_id` | query | string | Yes | epilot organization id |
-| `contact_id` | query | string (uuid) | No | contact id in the epilot system |
-
-**Request Body**
-
-**Sample Call**
-
-```bash
-epilot customer-portal ssoLogin \
-  -p origin=example \
-  -p org_id=123 \
-  -d '{"provider_slug":"office-365-login"}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal ssoLogin -p origin=example -p org_id=123
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal ssoLogin -p origin=example -p org_id=123 --jsonata 'email'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "token": "string",
-  "email": "portal-customer@email.com"
+  },
+  "debug_mode": false
 }
 ```
 
@@ -8736,6 +7220,13 @@ epilot customer-portal getPortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e0528 
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -8743,7 +7234,10 @@ epilot customer-portal getPortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e0528 
   "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "last_modified_at": "2021-02-09T12:41:43.662Z",
   "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "past_routes": ["old-dashboard", "home"]
+  "past_routes": ["old-dashboard", "home"],
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "detached_lineage_ids": ["string"]
 }
 ```
 
@@ -8753,7 +7247,7 @@ epilot customer-portal getPortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e0528 
 
 ### `updatePortalPage`
 
-Update a portal page by id
+Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so ev
 
 `PUT /v2/portal/pages/{id}`
 
@@ -8799,6 +7293,13 @@ epilot customer-portal updatePortalPage \
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -8850,6 +7351,13 @@ epilot customer-portal updatePortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e05
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -8857,7 +7365,10 @@ epilot customer-portal updatePortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e05
   "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "last_modified_at": "2021-02-09T12:41:43.662Z",
   "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "past_routes": ["old-dashboard", "home"]
+  "past_routes": ["old-dashboard", "home"],
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "detached_lineage_ids": ["string"]
 }
 ```
 
@@ -8867,7 +7378,7 @@ epilot customer-portal updatePortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e05
 
 ### `deletePortalPage`
 
-Delete a portal page by id
+Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so ev
 
 `DELETE /v2/portal/pages/{id}`
 
@@ -8895,6 +7406,156 @@ With JSONata filter:
 ```bash
 epilot customer-portal deletePortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e0528 --jsonata '$'
 ```
+
+---
+
+### `detachPortalPage`
+
+Detach a blueprint-managed page from its blueprint. The page and all of its blocks become local (editable, no longer upd
+
+`POST /v2/portal/pages/{id}/detach`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `id` | path | string (uuid) | Yes |  |
+
+**Sample Call**
+
+```bash
+epilot customer-portal detachPortalPage \
+  -p id=5da0a718-c822-403d-9f5d-20d4584e0528
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal detachPortalPage 5da0a718-c822-403d-9f5d-20d4584e0528
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal detachPortalPage -p id=5da0a718-c822-403d-9f5d-20d4584e0528 --jsonata '$'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "slug": "dashboard",
+  "path": "/dashboard",
+  "schema": ["string"],
+  "visibility": {
+    "is_hidden": true,
+    "hidden_in_app": true,
+    "start_date": "1970-01-01T00:00:00.000Z",
+    "end_date": "1970-01-01T00:00:00.000Z",
+    "visible_for_targets": ["string"],
+    "visible_for_operator": "and",
+    "hidden_for_targets": ["string"],
+    "hidden_for_operator": "and"
+  },
+  "content": {},
+  "design": {},
+  "blocks": {},
+  "order": 1,
+  "is_system": false,
+  "is_detail": false,
+  "detail_schema": "contact",
+  "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
+  "is_public": true,
+  "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
+  "is_entry_route": false,
+  "is_deleted": false,
+  "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+  "last_modified_at": "2021-02-09T12:41:43.662Z",
+  "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+  "past_routes": ["old-dashboard", "home"],
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "detached_lineage_ids": ["string"]
+}
+```
+
+</details>
+
+---
+
+### `detachPortalPageBlock`
+
+Detach a blueprint-managed block. The block becomes the customer's and its lineage is tombstoned on the page so future s
+
+`POST /v2/portal/pages/{id}/blocks/{block_id}/detach`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `id` | path | string (uuid) | Yes |  |
+| `block_id` | path | string (uuid) | Yes |  |
+
+**Sample Call**
+
+```bash
+epilot customer-portal detachPortalPageBlock \
+  -p id=5da0a718-c822-403d-9f5d-20d4584e0528 \
+  -p block_id=c495fef9-eeca-4019-a989-8390dcd9825b
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal detachPortalPageBlock 5da0a718-c822-403d-9f5d-20d4584e0528 c495fef9-eeca-4019-a989-8390dcd9825b
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal detachPortalPageBlock -p id=5da0a718-c822-403d-9f5d-20d4584e0528 -p block_id=c495fef9-eeca-4019-a989-8390dcd9825b --jsonata '$'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "props": {
+    "visibility": {
+      "is_hidden": true,
+      "hidden_on_mobile": true,
+      "hidden_on_desktop": true,
+      "hidden_in_app": true,
+      "start_date": "1970-01-01T00:00:00.000Z",
+      "end_date": "1970-01-01T00:00:00.000Z",
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    },
+    "content": {},
+    "design": {}
+  },
+  "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
+  "type": "tab",
+  "order": 1,
+  "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "_level": "string"
+}
+```
+
+</details>
 
 ---
 
@@ -8954,6 +7615,13 @@ epilot customer-portal getPortalPages -p domain=customer-portal.epilot.io --json
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -8961,7 +7629,10 @@ epilot customer-portal getPortalPages -p domain=customer-portal.epilot.io --json
     "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "last_modified_at": "2021-02-09T12:41:43.662Z",
     "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-    "past_routes": ["old-dashboard", "home"]
+    "past_routes": ["old-dashboard", "home"],
+    "_manifest": ["string"],
+    "_lineage_id": "string",
+    "detached_lineage_ids": ["string"]
   }
 ]
 ```
@@ -8972,7 +7643,7 @@ epilot customer-portal getPortalPages -p domain=customer-portal.epilot.io --json
 
 ### `createPortalPage`
 
-Create a new portal page
+Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so ever
 
 `POST /v2/portal/pages`
 
@@ -9018,6 +7689,13 @@ epilot customer-portal createPortalPage \
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -9063,6 +7741,13 @@ epilot customer-portal createPortalPage -p domain=customer-portal.epilot.io --js
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -9070,7 +7755,10 @@ epilot customer-portal createPortalPage -p domain=customer-portal.epilot.io --js
   "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "last_modified_at": "2021-02-09T12:41:43.662Z",
   "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "past_routes": ["old-dashboard", "home"]
+  "past_routes": ["old-dashboard", "home"],
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "detached_lineage_ids": ["string"]
 }
 ```
 
@@ -9132,6 +7820,13 @@ epilot customer-portal getPublicPages -p domain=customer-portal.epilot.io --json
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -9139,7 +7834,10 @@ epilot customer-portal getPublicPages -p domain=customer-portal.epilot.io --json
     "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "last_modified_at": "2021-02-09T12:41:43.662Z",
     "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-    "past_routes": ["old-dashboard", "home"]
+    "past_routes": ["old-dashboard", "home"],
+    "_manifest": ["string"],
+    "_lineage_id": "string",
+    "detached_lineage_ids": ["string"]
   }
 ]
 ```
@@ -9190,6 +7888,13 @@ epilot customer-portal interpolatePortalPages \
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {
+        "file_id": "string",
+        "url": "string",
+        "name": "string",
+        "keep_original_colors": true
+      },
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -9197,7 +7902,10 @@ epilot customer-portal interpolatePortalPages \
       "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "last_modified_at": "2021-02-09T12:41:43.662Z",
       "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "past_routes": ["old-dashboard", "home"]
+      "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"]
     }
   ],
   "context_entities": [
@@ -9249,6 +7957,13 @@ epilot customer-portal interpolatePortalPages --jsonata '$'
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -9256,7 +7971,10 @@ epilot customer-portal interpolatePortalPages --jsonata '$'
     "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "last_modified_at": "2021-02-09T12:41:43.662Z",
     "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-    "past_routes": ["old-dashboard", "home"]
+    "past_routes": ["old-dashboard", "home"],
+    "_manifest": ["string"],
+    "_lineage_id": "string",
+    "detached_lineage_ids": ["string"]
   }
 ]
 ```
@@ -9362,6 +8080,13 @@ epilot customer-portal getDefaultPages --jsonata '$'
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -9369,7 +8094,10 @@ epilot customer-portal getDefaultPages --jsonata '$'
     "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "last_modified_at": "2021-02-09T12:41:43.662Z",
     "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-    "past_routes": ["old-dashboard", "home"]
+    "past_routes": ["old-dashboard", "home"],
+    "_manifest": ["string"],
+    "_lineage_id": "string",
+    "detached_lineage_ids": ["string"]
   }
 ]
 ```
@@ -9434,7 +8162,10 @@ epilot customer-portal getPortalPageBlocks -p id=5da0a718-c822-403d-9f5d-20d4584
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "type": "tab",
     "order": 1,
-    "id": "c495fef9-eeca-4019-a989-8390dcd9825b"
+    "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+    "_manifest": ["string"],
+    "_lineage_id": "string",
+    "_level": "string"
   }
 ]
 ```
@@ -9445,7 +8176,7 @@ epilot customer-portal getPortalPageBlocks -p id=5da0a718-c822-403d-9f5d-20d4584
 
 ### `createPortalPageBlock`
 
-Create a new portal page block
+Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, s
 
 `POST /v2/portal/pages/{id}/blocks`
 
@@ -9534,7 +8265,10 @@ epilot customer-portal createPortalPageBlock -p id=5da0a718-c822-403d-9f5d-20d45
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "type": "tab",
   "order": 1,
-  "id": "c495fef9-eeca-4019-a989-8390dcd9825b"
+  "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "_level": "string"
 }
 ```
 
@@ -9599,7 +8333,10 @@ epilot customer-portal getPortalPageBlock -p id=5da0a718-c822-403d-9f5d-20d4584e
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "type": "tab",
   "order": 1,
-  "id": "c495fef9-eeca-4019-a989-8390dcd9825b"
+  "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "_level": "string"
 }
 ```
 
@@ -9609,7 +8346,7 @@ epilot customer-portal getPortalPageBlock -p id=5da0a718-c822-403d-9f5d-20d4584e
 
 ### `updatePortalPageBlock`
 
-Update a portal page block by id
+Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call,
 
 `PUT /v2/portal/pages/{id}/blocks/{block_id}`
 
@@ -9701,7 +8438,10 @@ epilot customer-portal updatePortalPageBlock -p id=5da0a718-c822-403d-9f5d-20d45
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "type": "tab",
   "order": 1,
-  "id": "c495fef9-eeca-4019-a989-8390dcd9825b"
+  "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+  "_manifest": ["string"],
+  "_lineage_id": "string",
+  "_level": "string"
 }
 ```
 
@@ -9711,7 +8451,7 @@ epilot customer-portal updatePortalPageBlock -p id=5da0a718-c822-403d-9f5d-20d45
 
 ### `deletePortalPageBlock`
 
-Delete a portal page block by id
+Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call,
 
 `DELETE /v2/portal/pages/{id}/blocks/{block_id}`
 
@@ -9787,6 +8527,109 @@ epilot customer-portal getUserEntryPoint -p email=user@example.com -p domain=cus
 
 ---
 
+### `completeTemporaryPassword`
+
+Replaces a portal user's temporary password with the password they chose.
+
+`POST /v3/portal/public/user/temporary-password/complete`
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal completeTemporaryPassword
+```
+
+With request body:
+
+```bash
+epilot customer-portal completeTemporaryPassword \
+  -d '{
+  "org_id": "123",
+  "portal_id": "7hj28akg-97fb-4f5c-b2a1-3e4fbc1d8c7a",
+  "email": "user@example.com",
+  "temporary_password": "string",
+  "new_password": "string"
+}'
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal completeTemporaryPassword
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal completeTemporaryPassword --jsonata 'message'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "message": "Password set successfully."
+}
+```
+
+</details>
+
+---
+
+### `resendTemporaryPasswordLink`
+
+Sends a fresh set-password link to a portal user whose link has expired. A new link is only sent when the temporary pass
+
+`POST /v3/portal/public/user/temporary-password/resend`
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal resendTemporaryPasswordLink
+```
+
+With request body:
+
+```bash
+epilot customer-portal resendTemporaryPasswordLink \
+  -d '{
+  "org_id": "123",
+  "portal_id": "7hj28akg-97fb-4f5c-b2a1-3e4fbc1d8c7a",
+  "email": "user@example.com",
+  "temporary_password": "string"
+}'
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal resendTemporaryPasswordLink
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal resendTemporaryPasswordLink --jsonata 'message'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "message": "If the link has expired, a new one has been sent."
+}
+```
+
+</details>
+
+---
+
 ### `updateCampaignPortalBlockStatus`
 
 Updates the status of a campaign portal block for multiple recipients.
@@ -9843,6 +8686,48 @@ epilot customer-portal updateCampaignPortalBlockStatus -p campaign_id=123e4567-e
 
 ---
 
+### `listPortalNotificationCategories`
+
+Lists the organization's notification categories in the portal shape, for the per-category notification preferences and 
+
+`GET /v2/portal/notification-categories`
+
+**Sample Call**
+
+```bash
+epilot customer-portal listPortalNotificationCategories
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal listPortalNotificationCategories --jsonata 'results[0]'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "id": "invoices_payments",
+      "name": "Invoices and payments",
+      "description": "New invoice, payment received, payment reminder",
+      "preset": true,
+      "channels": {
+        "email": false,
+        "in_app": true
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ### `listPortalNotifications`
 
 Lists the 360 notifications addressed to the authenticated portal user, newest first. The organization and the portal us
@@ -9855,6 +8740,7 @@ Lists the 360 notifications addressed to the authenticated portal user, newest f
 | ---- | -- | ---- | -------- | ----------- |
 | `cursor` | query | string | No | Base64 encoded cursor returned by a previous call, used for pagination. |
 | `limit` | query | number | No | The maximum number of notifications to return. |
+| `block_id` | query | string | No | Id of the `notifications` block the notifications are listed in. Only the notifications of the events that block's own `notification_triggers` react to are returned (matched on the `trigger_type:entit |
 
 **Sample Call**
 
@@ -9890,7 +8776,28 @@ epilot customer-portal listPortalNotifications --jsonata 'results[0]'
       },
       "created_at": "1970-01-01T00:00:00.000Z",
       "read": false,
-      "redirect_url": "string"
+      "trigger_key": "entity_added:contract:0d3a1f2b-9b4e-4c53-8a35-0c5f1a7d2e61",
+      "redirect_url": "string",
+      "category": "invoices_payments",
+      "call_to_action": {
+        "type": "journey",
+        "journey_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "label": "Zählerstand melden",
+        "context_params": [
+          {
+            "key": "wf_execution_id",
+            "value": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f"
+          }
+        ],
+        "task": {
+          "flow_execution_id": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f",
+          "task_id": "2mukrc46bqq",
+          "entity_id": "string",
+          "entity_schema": "contract",
+          "mode": "fill",
+          "create_submission": true
+        }
+      }
     }
   ]
 }
@@ -10124,7 +9031,7 @@ epilot customer-portal notifyMLoginInterestChange -p client_id=123e4567-e89b-12d
 
 ### `createPortalConfig`
 
-Creates a new portal configuration.
+Creates a new portal configuration. Only `name` and `origin` are required; keys left out
 
 `POST /v3/portal/config`
 
@@ -10170,7 +9077,8 @@ epilot customer-portal createPortalConfig \
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z"
     }
   ],
   "mobile_config": {
@@ -10207,7 +9115,8 @@ epilot customer-portal createPortalConfig \
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -10221,6 +9130,11 @@ epilot customer-portal createPortalConfig \
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
@@ -10230,10 +9144,19 @@ epilot customer-portal createPortalConfig \
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -10243,6 +9166,9 @@ epilot customer-portal createPortalConfig \
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -10250,6 +9176,7 @@ epilot customer-portal createPortalConfig \
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -10284,6 +9211,7 @@ epilot customer-portal createPortalConfig \
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -10316,6 +9244,7 @@ epilot customer-portal createPortalConfig \
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -10330,6 +9259,20 @@ epilot customer-portal createPortalConfig \
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -10337,6 +9280,7 @@ epilot customer-portal createPortalConfig \
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -10417,6 +9361,8 @@ epilot customer-portal createPortalConfig \
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -10472,7 +9418,9 @@ epilot customer-portal createPortalConfig --jsonata '$'
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z",
+      "debug_mode": false
     }
   ],
   "mobile_config": {
@@ -10509,7 +9457,8 @@ epilot customer-portal createPortalConfig --jsonata '$'
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -10523,6 +9472,11 @@ epilot customer-portal createPortalConfig --jsonata '$'
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
@@ -10532,10 +9486,19 @@ epilot customer-portal createPortalConfig --jsonata '$'
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -10545,6 +9508,9 @@ epilot customer-portal createPortalConfig --jsonata '$'
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -10552,6 +9518,7 @@ epilot customer-portal createPortalConfig --jsonata '$'
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -10586,6 +9553,7 @@ epilot customer-portal createPortalConfig --jsonata '$'
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -10618,6 +9586,7 @@ epilot customer-portal createPortalConfig --jsonata '$'
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -10632,6 +9601,20 @@ epilot customer-portal createPortalConfig --jsonata '$'
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -10639,6 +9622,7 @@ epilot customer-portal createPortalConfig --jsonata '$'
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -10736,6 +9720,8 @@ epilot customer-portal createPortalConfig --jsonata '$'
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -10743,9 +9729,18 @@ epilot customer-portal createPortalConfig --jsonata '$'
       "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "last_modified_at": "2021-02-09T12:41:43.662Z",
       "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "past_routes": ["old-dashboard", "home"]
+      "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"]
     }
-  ]
+  ],
+  "validation": {
+    "valid": true,
+    "findings": [
+      {}
+    ]
+  }
 }
 ```
 
@@ -10818,7 +9813,9 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z",
+      "debug_mode": false
     }
   ],
   "mobile_config": {
@@ -10855,7 +9852,8 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -10869,6 +9867,11 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
@@ -10878,10 +9881,19 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -10891,6 +9903,9 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -10898,6 +9913,7 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -10932,6 +9948,7 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -10964,6 +9981,7 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -10978,6 +9996,20 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -10985,6 +10017,7 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -11082,6 +10115,8 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -11089,7 +10124,10 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
       "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "last_modified_at": "2021-02-09T12:41:43.662Z",
       "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "past_routes": ["old-dashboard", "home"]
+      "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"]
     }
   ]
 }
@@ -11101,7 +10139,7 @@ epilot customer-portal getPortalConfigV3 -p portal_id=5da0a718-c822-403d-9f5d-20
 
 ### `putPortalConfig`
 
-Updates a specific portal configuration by ID.
+Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in t
 
 `PUT /v3/portal/config/{portal_id}`
 
@@ -11113,6 +10151,8 @@ Updates a specific portal configuration by ID.
 | `page_upsert_mode` | query | "id" \| "slug" | No | Determines how pages are matched for upsert operations:
 - `id` (default): Match pages by their ID. Use this when page IDs are stable and known upfront.
 - `slug`: Match pages by their slug. When a requ |
+| `expected_updated_at` | query | string (date-time) | No | The portal config's `_updated_at` as you read it. Send it when the request body is a config you read earlier and changed:
+the write is refused with `409` (`reason: PORTAL_CHANGED`) when the portal cha |
 
 **Request Body** (required)
 
@@ -11158,7 +10198,9 @@ epilot customer-portal putPortalConfig \
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z",
+      "debug_mode": false
     }
   ],
   "mobile_config": {
@@ -11195,7 +10237,8 @@ epilot customer-portal putPortalConfig \
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -11209,6 +10252,11 @@ epilot customer-portal putPortalConfig \
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
@@ -11218,10 +10266,19 @@ epilot customer-portal putPortalConfig \
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -11231,6 +10288,9 @@ epilot customer-portal putPortalConfig \
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -11238,6 +10298,7 @@ epilot customer-portal putPortalConfig \
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -11272,6 +10333,7 @@ epilot customer-portal putPortalConfig \
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -11304,6 +10366,7 @@ epilot customer-portal putPortalConfig \
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -11318,6 +10381,20 @@ epilot customer-portal putPortalConfig \
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -11325,6 +10402,7 @@ epilot customer-portal putPortalConfig \
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -11422,6 +10500,8 @@ epilot customer-portal putPortalConfig \
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -11429,7 +10509,10 @@ epilot customer-portal putPortalConfig \
       "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "last_modified_at": "2021-02-09T12:41:43.662Z",
       "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "past_routes": ["old-dashboard", "home"]
+      "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"]
     }
   ]
 }'
@@ -11487,7 +10570,9 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z",
+      "debug_mode": false
     }
   ],
   "mobile_config": {
@@ -11524,7 +10609,8 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -11538,6 +10624,11 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
@@ -11547,10 +10638,19 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -11560,6 +10660,9 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -11567,6 +10670,7 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -11601,6 +10705,7 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -11633,6 +10738,7 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -11647,6 +10753,20 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -11654,6 +10774,7 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -11751,6 +10872,8 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -11758,9 +10881,18 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
       "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "last_modified_at": "2021-02-09T12:41:43.662Z",
       "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "past_routes": ["old-dashboard", "home"]
+      "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"]
     }
-  ]
+  ],
+  "validation": {
+    "valid": true,
+    "findings": [
+      {}
+    ]
+  }
 }
 ```
 
@@ -11770,7 +10902,7 @@ epilot customer-portal putPortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4
 
 ### `deletePortalConfig`
 
-Deletes a specific portal configuration by ID.
+Deletes a specific portal configuration by ID, together with everything the portal owns:
 
 `DELETE /v3/portal/config/{portal_id}`
 
@@ -11844,11 +10976,29 @@ epilot customer-portal listPortalRevisions -p portal_id=5da0a718-c822-403d-9f5d-
       "revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
       "created_at": "1970-01-01T00:00:00.000Z",
       "created_by": "string",
+      "created_by_actor": {
+        "type": "agent",
+        "name": "Claude",
+        "on_behalf_of": "string",
+        "purpose": "string",
+        "host": "string"
+      },
       "name": "FAQ page launch",
       "description": "string",
+      "source": {
+        "type": "blueprint_sync",
+        "blueprint_title": "string"
+      },
       "page_count": 0,
       "published_at": "1970-01-01T00:00:00.000Z",
       "published_by": "string",
+      "published_by_actor": {
+        "type": "agent",
+        "name": "Claude",
+        "on_behalf_of": "string",
+        "purpose": "string",
+        "host": "string"
+      },
       "is_published": true
     }
   ],
@@ -11916,7 +11066,8 @@ epilot customer-portal createPortalRevision \
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z"
     }
   ],
   "mobile_config": {
@@ -11953,7 +11104,8 @@ epilot customer-portal createPortalRevision \
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -11967,6 +11119,11 @@ epilot customer-portal createPortalRevision \
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
@@ -11976,10 +11133,19 @@ epilot customer-portal createPortalRevision \
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -11989,6 +11155,9 @@ epilot customer-portal createPortalRevision \
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -11996,6 +11165,7 @@ epilot customer-portal createPortalRevision \
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -12030,6 +11200,7 @@ epilot customer-portal createPortalRevision \
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -12062,6 +11233,7 @@ epilot customer-portal createPortalRevision \
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -12076,6 +11248,20 @@ epilot customer-portal createPortalRevision \
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -12083,6 +11269,7 @@ epilot customer-portal createPortalRevision \
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -12150,6 +11337,16 @@ epilot customer-portal createPortalRevision \
   "origin": "string",
   "global_blocks": {},
   "based_on_revision_id": "string",
+  "base_published_revision_id": "string",
+  "revision_source": {
+    "type": "blueprint_sync",
+    "blueprint_title": "string"
+  },
+  "publish": {
+    "name": "string",
+    "description": "string",
+    "force": false
+  },
   "pages": [
     {
       "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
@@ -12187,11 +11384,29 @@ epilot customer-portal createPortalRevision -p portal_id=5da0a718-c822-403d-9f5d
   "revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
   "created_at": "1970-01-01T00:00:00.000Z",
   "created_by": "string",
+  "created_by_actor": {
+    "type": "agent",
+    "name": "Claude",
+    "on_behalf_of": "string",
+    "purpose": "string",
+    "host": "string"
+  },
   "name": "FAQ page launch",
   "description": "string",
+  "source": {
+    "type": "blueprint_sync",
+    "blueprint_title": "string"
+  },
   "page_count": 0,
   "published_at": "1970-01-01T00:00:00.000Z",
   "published_by": "string",
+  "published_by_actor": {
+    "type": "agent",
+    "name": "Claude",
+    "on_behalf_of": "string",
+    "purpose": "string",
+    "host": "string"
+  },
   "is_published": true,
   "identity_providers": [
     {
@@ -12202,9 +11417,35 @@ epilot customer-portal createPortalRevision -p portal_id=5da0a718-c822-403d-9f5d
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z"
     }
-  ]
+  ],
+  "published": {
+    "revision_id": "string",
+    "published_at": "1970-01-01T00:00:00.000Z",
+    "published_by": "string",
+    "published_by_actor": {
+      "type": "agent",
+      "name": "Claude",
+      "on_behalf_of": "string",
+      "purpose": "string",
+      "host": "string"
+    },
+    "name": "FAQ page launch",
+    "post_publish_warnings": ["string"],
+    "held_back": ["allowed_entities_change"],
+    "validation": {
+      "valid": true,
+      "findings": []
+    }
+  },
+  "validation": {
+    "valid": true,
+    "findings": [
+      {}
+    ]
+  }
 }
 ```
 
@@ -12253,11 +11494,29 @@ epilot customer-portal getPortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20
   "revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
   "created_at": "1970-01-01T00:00:00.000Z",
   "created_by": "string",
+  "created_by_actor": {
+    "type": "agent",
+    "name": "Claude",
+    "on_behalf_of": "string",
+    "purpose": "string",
+    "host": "string"
+  },
   "name": "FAQ page launch",
   "description": "string",
+  "source": {
+    "type": "blueprint_sync",
+    "blueprint_title": "string"
+  },
   "page_count": 0,
   "published_at": "1970-01-01T00:00:00.000Z",
   "published_by": "string",
+  "published_by_actor": {
+    "type": "agent",
+    "name": "Claude",
+    "on_behalf_of": "string",
+    "purpose": "string",
+    "host": "string"
+  },
   "is_published": true,
   "config": {},
   "pages": [
@@ -12274,6 +11533,8 @@ epilot customer-portal getPortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -12282,6 +11543,9 @@ epilot customer-portal getPortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20
       "last_modified_at": "2021-02-09T12:41:43.662Z",
       "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
       "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"],
       "org_id": "string"
     }
   ],
@@ -12294,7 +11558,8 @@ epilot customer-portal getPortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z"
     }
   ],
   "email_templates": {
@@ -12303,6 +11568,7 @@ epilot customer-portal getPortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -12315,6 +11581,135 @@ epilot customer-portal getPortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20
     "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
   },
   "email_template_settings": {}
+}
+```
+
+</details>
+
+---
+
+### `updatePortalRevision`
+
+Renames a revision without publishing it. Any revision can be renamed, published or not. Only the revision's `name` chan
+
+`PATCH /v3/portal/config/{portal_id}/revisions/{revision_id}`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `portal_id` | path | string (uuid) | Yes | Portal ID (readonly UUID generated on portal creation) |
+| `revision_id` | path | string | Yes | Revision ID. Contains `:` characters, so percent-encode it. |
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal updatePortalRevision \
+  -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 \
+  -p revision_id=2026-08-25T14:03:11.482Z-a7f3c1d9 \
+  -d '{"name":"FAQ page launch"}'
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal updatePortalRevision 5da0a718-c822-403d-9f5d-20d4584e0528 2026-08-25T14:03:11.482Z-a7f3c1d9
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal updatePortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 -p revision_id=2026-08-25T14:03:11.482Z-a7f3c1d9
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal updatePortalRevision -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 -p revision_id=2026-08-25T14:03:11.482Z-a7f3c1d9 --jsonata 'revision_id'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": "string",
+  "created_by_actor": {
+    "type": "agent",
+    "name": "Claude",
+    "on_behalf_of": "string",
+    "purpose": "string",
+    "host": "string"
+  },
+  "name": "FAQ page launch",
+  "description": "string",
+  "source": {
+    "type": "blueprint_sync",
+    "blueprint_title": "string"
+  },
+  "page_count": 0,
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "published_by": "string",
+  "published_by_actor": {
+    "type": "agent",
+    "name": "Claude",
+    "on_behalf_of": "string",
+    "purpose": "string",
+    "host": "string"
+  },
+  "is_published": true
+}
+```
+
+</details>
+
+---
+
+### `createPortalRevisionPreview`
+
+Mints a short-lived preview token for one revision and returns a link that opens the revision inside the real end-custom
+
+`POST /v3/portal/config/{portal_id}/revisions/{revision_id}:preview`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `portal_id` | path | string (uuid) | Yes | Portal ID (readonly UUID generated on portal creation) |
+| `revision_id` | path | string | Yes | Revision ID. Contains `:` characters — percent-encode it. |
+
+**Sample Call**
+
+```bash
+epilot customer-portal createPortalRevisionPreview \
+  -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 \
+  -p revision_id=2026-08-25T14:03:11.482Z-a7f3c1d9
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal createPortalRevisionPreview 5da0a718-c822-403d-9f5d-20d4584e0528 2026-08-25T14:03:11.482Z-a7f3c1d9
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal createPortalRevisionPreview -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 -p revision_id=2026-08-25T14:03:11.482Z-a7f3c1d9 --jsonata 'preview_token'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "preview_token": "string",
+  "expires_at": "1970-01-01T00:00:00.000Z",
+  "url": "https://portal.example.com/?preview_token=eyJhbGciOiJIUzI1NiIs..."
 }
 ```
 
@@ -12341,7 +11736,7 @@ Makes one revision the portal's live configuration, atomically: either everythin
 ```bash
 epilot customer-portal publishPortalRevision \
   -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 \
-  -d '{"revision_id":"2026-08-25T14:03:11.482Z-a7f3c1d9","name":"FAQ page launch","description":"string"}'
+  -d '{"revision_id":"2026-08-25T14:03:11.482Z-a7f3c1d9","name":"FAQ page launch","description":"string","force":false}'
 ```
 
 Using positional args for path parameters:
@@ -12370,8 +11765,27 @@ epilot customer-portal publishPortalRevision -p portal_id=5da0a718-c822-403d-9f5
   "revision_id": "string",
   "published_at": "1970-01-01T00:00:00.000Z",
   "published_by": "string",
+  "published_by_actor": {
+    "type": "agent",
+    "name": "Claude",
+    "on_behalf_of": "string",
+    "purpose": "string",
+    "host": "string"
+  },
   "name": "FAQ page launch",
-  "post_publish_warnings": ["allowed_entities_change"]
+  "post_publish_warnings": ["string"],
+  "held_back": ["allowed_entities_change"],
+  "validation": {
+    "valid": true,
+    "findings": [
+      {
+        "code": "BLOCK_PARENT_UNRESOLVED",
+        "severity": "error",
+        "path": "pages[slug=login].blocks[id=c495fef9-eeca-4019-a989-8390dcd9825b].parentId",
+        "message": "string"
+      }
+    ]
+  }
 }
 ```
 
@@ -12379,176 +11793,36 @@ epilot customer-portal publishPortalRevision -p portal_id=5da0a718-c822-403d-9f5
 
 ---
 
-### `listAllPortalConfigs`
+### `validatePortalConfig`
 
-Retrieves all portal configurations.
+Dry run: reports what would leave the portal broken (`error`) or degraded (`warning`). Writes nothing, although it is a 
 
-`GET /v3/portal/configs`
+`POST /v3/portal/config/{portal_id}/validate`
 
-**Sample Call**
+**Parameters**
 
-```bash
-epilot customer-portal listAllPortalConfigs
-```
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `portal_id` | path | string (uuid) | Yes | Portal ID (readonly UUID generated on portal creation) |
+| `revision_id` | query | string | No | Validate this saved revision instead of the live portal (it contains `:`, so percent-encode it).
+ |
+| `page_upsert_mode` | query | "id" \| "slug" | No | How the pages of the request body are matched against the stored pages, as on `putPortalConfig`. |
 
-With JSONata filter:
-
-```bash
-epilot customer-portal listAllPortalConfigs --jsonata 'data'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "data": [
-    {
-      "entity_actions": [],
-      "extensions": [],
-      "extension_hooks": {},
-      "default_user_to_notify": {},
-      "identity_providers": [],
-      "mobile_config": {},
-      "enabled": true,
-      "name": "Installer Portal",
-      "domain": "abc.com",
-      "is_epilot_domain": true,
-      "epilot_domain": "example-portal-1.ecp.epilot.io",
-      "domain_settings": {},
-      "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
-      "allowed_portal_entities": ["contact", "contract"],
-      "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
-      "self_registration_account_setting": "ALLOW_WITH_CREATION",
-      "block_registration_if_portal_user_exists": true,
-      "self_registration_entity": "contact",
-      "user_account_self_management": false,
-      "feature_settings": {},
-      "accessToken": "string",
-      "advanced_mfa": {},
-      "auth_settings": {},
-      "cognito_details": {},
-      "config": "string",
-      "contact_identifiers": ["email", "last_name"],
-      "approval_state_attributes": {},
-      "email_templates": {},
-      "images": {},
-      "entity_identifiers": {},
-      "contract_identifiers": [],
-      "contract_selector_config": {},
-      "registration_identifiers": [],
-      "surfaces": [],
-      "contact_identifiers_for_account": [],
-      "additional_contact_attributes": [],
-      "triggered_journeys": [],
-      "entity_edit_rules": [],
-      "allowed_file_extensions": {},
-      "prevent_search_engine_indexing": true,
-      "meter_reading_grace_period": 0,
-      "inactive_contract_cutoff_years": 0,
-      "is_dummy": true,
-      "is_v3_item": true,
-      "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
-      "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "origin": "string",
-      "global_blocks": {},
-      "organization_id": 12345,
-      "org_settings": {},
-      "feature_flags": {},
-      "grants": [],
-      "pages": []
-    }
-  ]
-}
-```
-
-</details>
-
----
-
-### `swapPortalConfig`
-
-Swaps the portal configuration of two portals.
-
-`POST /v3/portal/config/swap`
-
-**Request Body** (required)
+**Request Body**
 
 **Sample Call**
 
 ```bash
-epilot customer-portal swapPortalConfig
+epilot customer-portal validatePortalConfig \
+  -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528
 ```
 
 With request body:
 
 ```bash
-epilot customer-portal swapPortalConfig \
+epilot customer-portal validatePortalConfig \
+  -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 \
   -d '{
-  "source_portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "target_portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-  "items_to_swap": ["email_templates"]
-}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal swapPortalConfig
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal swapPortalConfig --jsonata 'message'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
-  "message": "Domain and users swapped successfully."
-}
-```
-
-</details>
-
----
-
-### `clonePortalConfig`
-
-Creates a new portal by cloning configuration and pages from an existing portal. The new portal gets its own domain, use
-
-`POST /v3/portal/config/clone`
-
-**Request Body** (required)
-
-**Sample Call**
-
-```bash
-epilot customer-portal clonePortalConfig \
-  -d '{"source_portal_id":"453ad7bf-86d5-46c8-8252-bcc868df5e3c","name":"string"}'
-```
-
-Using stdin pipe:
-
-```bash
-cat body.json | epilot customer-portal clonePortalConfig
-```
-
-With JSONata filter:
-
-```bash
-epilot customer-portal clonePortalConfig --jsonata '$'
-```
-
-<details>
-<summary>Sample Response</summary>
-
-```json
-{
   "entity_actions": [
     {
       "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -12578,7 +11852,9 @@ epilot customer-portal clonePortalConfig --jsonata '$'
       "entity_matching": {},
       "oidc_config": {},
       "mobile_oidc_config": {},
-      "expose_client_secret": false
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z",
+      "debug_mode": false
     }
   ],
   "mobile_config": {
@@ -12615,7 +11891,8 @@ epilot customer-portal clonePortalConfig --jsonata '$'
       "channel": "canary",
       "auto_update": true,
       "update_strategy": "next-launch",
-      "min_native_version": "string"
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
     }
   },
   "enabled": true,
@@ -12629,6 +11906,11 @@ epilot customer-portal clonePortalConfig --jsonata '$'
     "is_redirection_enabled": true
   },
   "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
   "allowed_portal_entities": ["contact", "contract"],
   "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
   "self_registration_account_setting": "ALLOW_WITH_CREATION",
@@ -12638,10 +11920,19 @@ epilot customer-portal clonePortalConfig --jsonata '$'
   "feature_settings": {
     "start_page": true,
     "billing": true,
+    "commodity_billing": true,
     "change_due_date": true,
     "new_design": true,
     "mcp_enabled": true,
-    "mcp_grant_version": 0
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
   },
   "accessToken": "string",
   "advanced_mfa": {
@@ -12651,6 +11942,9 @@ epilot customer-portal clonePortalConfig --jsonata '$'
     "passwordless_login": {
       "enabled": true
     },
+    "passkeys": {
+      "enabled": false
+    },
     "entry_point": "PASSWORD",
     "preferred_sso_providers": ["office-365-login"],
     "auto_redirect_to_sso": true,
@@ -12658,6 +11952,7 @@ epilot customer-portal clonePortalConfig --jsonata '$'
   },
   "cognito_details": {
     "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
     "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
     "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
     "timeouts": {
@@ -12692,6 +11987,7 @@ epilot customer-portal clonePortalConfig --jsonata '$'
     "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
     "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
@@ -12724,6 +12020,7 @@ epilot customer-portal clonePortalConfig --jsonata '$'
       "schema": "contact"
     }
   ],
+  "self_assignment_mode": "contracts",
   "contract_selector_config": {
     "show_inactive": true,
     "title_path": "string"
@@ -12738,6 +12035,20 @@ epilot customer-portal clonePortalConfig --jsonata '$'
       "schema": "contract"
     }
   ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
   "surfaces": [
     {
       "id": "website-journeys",
@@ -12745,6 +12056,7 @@ epilot customer-portal clonePortalConfig --jsonata '$'
       "description": "string",
       "authentication": "login",
       "token_ttl_seconds": 300,
+      "identifiers": [],
       "data_access": {}
     }
   ],
@@ -12842,6 +12154,8 @@ epilot customer-portal clonePortalConfig --jsonata '$'
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -12849,7 +12163,761 @@ epilot customer-portal clonePortalConfig --jsonata '$'
       "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "last_modified_at": "2021-02-09T12:41:43.662Z",
       "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
-      "past_routes": ["old-dashboard", "home"]
+      "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"]
+    }
+  ]
+}'
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal validatePortalConfig 5da0a718-c822-403d-9f5d-20d4584e0528
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal validatePortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal validatePortalConfig -p portal_id=5da0a718-c822-403d-9f5d-20d4584e0528 --jsonata 'valid'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "valid": true,
+  "findings": [
+    {
+      "code": "BLOCK_PARENT_UNRESOLVED",
+      "severity": "error",
+      "path": "pages[slug=login].blocks[id=c495fef9-eeca-4019-a989-8390dcd9825b].parentId",
+      "message": "string"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `listAllPortalConfigs`
+
+Retrieves all portal configurations, each with its pages, email templates and grants.
+
+`GET /v3/portal/configs`
+
+**Sample Call**
+
+```bash
+epilot customer-portal listAllPortalConfigs
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal listAllPortalConfigs --jsonata 'data'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "data": [
+    {
+      "entity_actions": [],
+      "extensions": [],
+      "extension_hooks": {},
+      "default_user_to_notify": {},
+      "identity_providers": [],
+      "mobile_config": {},
+      "enabled": true,
+      "name": "Installer Portal",
+      "domain": "abc.com",
+      "is_epilot_domain": true,
+      "epilot_domain": "example-portal-1.ecp.epilot.io",
+      "domain_settings": {},
+      "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "header": {},
+      "allowed_portal_entities": ["contact", "contract"],
+      "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
+      "self_registration_account_setting": "ALLOW_WITH_CREATION",
+      "block_registration_if_portal_user_exists": true,
+      "self_registration_entity": "contact",
+      "user_account_self_management": false,
+      "feature_settings": {},
+      "accessToken": "string",
+      "advanced_mfa": {},
+      "auth_settings": {},
+      "cognito_details": {},
+      "config": "string",
+      "contact_identifiers": ["email", "last_name"],
+      "approval_state_attributes": {},
+      "email_templates": {},
+      "images": {},
+      "entity_identifiers": {},
+      "contract_identifiers": [],
+      "self_assignment_mode": "contracts",
+      "contract_selector_config": {},
+      "registration_identifiers": [],
+      "default_role": "default_end_customer_portal_role",
+      "allowed_roles": ["b2b_admin", "b2b_viewer"],
+      "record_access": {},
+      "record_access_defaults": {},
+      "surfaces": [],
+      "contact_identifiers_for_account": [],
+      "additional_contact_attributes": [],
+      "triggered_journeys": [],
+      "entity_edit_rules": [],
+      "allowed_file_extensions": {},
+      "prevent_search_engine_indexing": true,
+      "meter_reading_grace_period": 0,
+      "inactive_contract_cutoff_years": 0,
+      "is_dummy": true,
+      "is_v3_item": true,
+      "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
+      "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+      "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+      "origin": "string",
+      "global_blocks": {},
+      "organization_id": 12345,
+      "org_settings": {},
+      "feature_flags": {},
+      "grants": [],
+      "pages": []
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `listPortalConfigSummaries`
+
+Lists the portals of the organization as lightweight summaries: the identifying,
+
+`GET /v3/portal/configs/summaries`
+
+**Sample Call**
+
+```bash
+epilot customer-portal listPortalConfigSummaries
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal listPortalConfigSummaries --jsonata 'data'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "data": [
+    {
+      "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+      "organization_id": 12345,
+      "origin": "string",
+      "name": "string",
+      "enabled": true,
+      "domain": "string",
+      "epilot_domain": "string",
+      "is_epilot_domain": true,
+      "dnsStatus": "CONFIGURING",
+      "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "logo_image": {},
+      "default_user_to_notify": {},
+      "feature_settings": {},
+      "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
+      "self_registration_account_setting": "ALLOW_WITH_CREATION",
+      "block_registration_if_portal_user_exists": true,
+      "self_registration_entity": "contact",
+      "user_account_self_management": true,
+      "registration_identifiers": [],
+      "default_role": "default_end_customer_portal_role",
+      "allowed_roles": ["b2b_admin", "b2b_viewer"],
+      "record_access": {},
+      "record_access_defaults": {},
+      "surfaces": [],
+      "is_dummy": true,
+      "is_v3_item": true,
+      "published_revision_id": "string",
+      "_created_at": "1970-01-01T00:00:00.000Z",
+      "_updated_at": "1970-01-01T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `swapPortalConfig`
+
+Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as
+
+`POST /v3/portal/config/swap`
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal swapPortalConfig
+```
+
+With request body:
+
+```bash
+epilot customer-portal swapPortalConfig \
+  -d '{
+  "source_portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+  "target_portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+  "items_to_swap": ["email_templates"],
+  "mode": "copy"
+}'
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal swapPortalConfig
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal swapPortalConfig --jsonata 'message'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "message": "Domain and users swapped successfully.",
+  "portal_references": {
+    "journeys": {
+      "updated": [
+        {
+          "id": "string",
+          "name": "string",
+          "paths": ["steps[0].uischema.elements[2].options.portalId"],
+          "error": "string"
+        }
+      ],
+      "failed": [
+        {
+          "id": "string",
+          "name": "string",
+          "paths": ["steps[0].uischema.elements[2].options.portalId"],
+          "error": "string"
+        }
+      ],
+      "list_error": "string"
+    },
+    "automation_flows": {
+      "updated": [
+        {
+          "id": "string",
+          "name": "string",
+          "paths": ["steps[0].uischema.elements[2].options.portalId"],
+          "error": "string"
+        }
+      ],
+      "failed": [
+        {
+          "id": "string",
+          "name": "string",
+          "paths": ["steps[0].uischema.elements[2].options.portalId"],
+          "error": "string"
+        }
+      ],
+      "list_error": "string"
+    }
+  },
+  "revisions": [
+    {
+      "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+      "revision_id": "string"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `clonePortalConfig`
+
+Creates a new portal by cloning configuration and pages from an existing portal. The new portal gets its own domain, use
+
+`POST /v3/portal/config/clone`
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal clonePortalConfig \
+  -d '{"source_portal_id":"453ad7bf-86d5-46c8-8252-bcc868df5e3c","name":"string"}'
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal clonePortalConfig
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal clonePortalConfig --jsonata '$'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "entity_actions": [
+    {
+      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "slug": "contact",
+      "action_Label": {}
+    }
+  ],
+  "extensions": [
+    {
+      "id": "string",
+      "status": "installed",
+      "options": {}
+    }
+  ],
+  "extension_hooks": {},
+  "default_user_to_notify": {
+    "onPendingUser": [
+      {}
+    ]
+  },
+  "identity_providers": [
+    {
+      "slug": "office-365-login",
+      "display_name": "Office 365 Login",
+      "provider_type": "OIDC",
+      "attribute_mappings": {},
+      "entity_matching": {},
+      "oidc_config": {},
+      "mobile_oidc_config": {},
+      "expose_client_secret": false,
+      "debug_mode_until": "2026-10-30T12:00:00.000Z",
+      "debug_mode": false
+    }
+  ],
+  "mobile_config": {
+    "portal_id": "string",
+    "enabled": true,
+    "display_name": "string",
+    "app_host": "string",
+    "environment": "prod",
+    "branding": {
+      "app_icon": "string",
+      "splash": "string",
+      "splash_dark": "string",
+      "icon_background_color": "string",
+      "splash_background_color": "string",
+      "splash_background_color_dark": "string"
+    },
+    "ios": {
+      "bundle_id": "string",
+      "team_id": "string",
+      "credentials_status": "not_configured",
+      "app_store_id": "string",
+      "store_url": "string",
+      "last_build": {}
+    },
+    "android": {
+      "package_name": "string",
+      "credentials_status": "not_configured",
+      "upload_key_status": "not_configured",
+      "store_url": "string",
+      "last_build": {}
+    },
+    "ota": {
+      "enabled": true,
+      "channel": "canary",
+      "auto_update": true,
+      "update_strategy": "next-launch",
+      "recommended_native_version": "2.0.0",
+      "min_supported_native_version": "1.4.0"
+    }
+  },
+  "enabled": true,
+  "name": "Installer Portal",
+  "domain": "abc.com",
+  "is_epilot_domain": true,
+  "epilot_domain": "example-portal-1.ecp.epilot.io",
+  "domain_settings": {
+    "is_custom_domain_enabled": true,
+    "is_epilot_domain_enabled": true,
+    "is_redirection_enabled": true
+  },
+  "design_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "header": {
+    "design": {
+      "overrides": {}
+    }
+  },
+  "allowed_portal_entities": ["contact", "contract"],
+  "self_registration_setting": "ALLOW_WITH_CONTACT_CREATION",
+  "self_registration_account_setting": "ALLOW_WITH_CREATION",
+  "block_registration_if_portal_user_exists": true,
+  "self_registration_entity": "contact",
+  "user_account_self_management": false,
+  "feature_settings": {
+    "start_page": true,
+    "billing": true,
+    "commodity_billing": true,
+    "change_due_date": true,
+    "new_design": true,
+    "mcp_enabled": true,
+    "mcp_grant_version": 0,
+    "portal_copilot": false,
+    "portal_copilot_agent_id": "string",
+    "portal_copilot_visibility": {
+      "visible_for_targets": ["string"],
+      "visible_for_operator": "and",
+      "hidden_for_targets": ["string"],
+      "hidden_for_operator": "and"
+    }
+  },
+  "accessToken": "string",
+  "advanced_mfa": {
+    "enabled": true
+  },
+  "auth_settings": {
+    "passwordless_login": {
+      "enabled": true
+    },
+    "passkeys": {
+      "enabled": false
+    },
+    "entry_point": "PASSWORD",
+    "preferred_sso_providers": ["office-365-login"],
+    "auto_redirect_to_sso": true,
+    "prevent_user_enumeration": true
+  },
+  "cognito_details": {
+    "cognito_user_pool_client_id": "6bsd0jkgoie74k2i8mrhc1vest",
+    "cognito_mobile_client_id": "3k9fj2l1m0n8b7v6c5x4z3a2s1",
+    "cognito_user_pool_arn": "arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341",
+    "cognito_user_pool_id": "eu-central-1_CUEQRNbUb",
+    "timeouts": {
+      "refresh_token": 300,
+      "access_token": 300,
+      "id_token": 300
+    },
+    "advanced_authentication": {
+      "user_activity_logging": true,
+      "adaptive_authentication": true,
+      "compromised_credentials_detection": true
+    },
+    "password_policy": {
+      "minimum_length": 8,
+      "maximum_length": 256,
+      "require_lowercase": true,
+      "require_uppercase": true,
+      "require_numbers": true,
+      "require_symbols": true,
+      "password_history_size": 3
+    }
+  },
+  "config": "string",
+  "contact_identifiers": ["email", "last_name"],
+  "approval_state_attributes": {
+    "contact": ["name", "address"],
+    "contract": ["installment_amount"]
+  },
+  "email_templates": {
+    "confirmAccount": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "advancedAuth": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "advancedMFA": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "journeySignUp": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "journeySignInOneTimePassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "passkeyVerificationCode": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "journeyLoginOTP": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "forgotPassword": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "invitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "partnerInvitation": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "onNewQuote": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "onMapAPendingUser": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "onDocUpload": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "onWorkflowStepAssigned": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "confirmEmailUpdate": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "verifyCodeToSetPassword": "5da0a718-c822-403d-9f5d-20d4584e0528"
+  },
+  "images": {
+    "orderLeftTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg",
+    "orderRightTeaser": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg",
+    "welcomeBanner": "https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg"
+  },
+  "entity_identifiers": {
+    "type": {
+      "isEnabled": true,
+      "attributes": ["contract_number"]
+    }
+  },
+  "contract_identifiers": [
+    {
+      "name": "email",
+      "schema": "contact"
+    },
+    {
+      "name": "last_name",
+      "schema": "contact"
+    }
+  ],
+  "self_assignment_mode": "contracts",
+  "contract_selector_config": {
+    "show_inactive": true,
+    "title_path": "string"
+  },
+  "registration_identifiers": [
+    {
+      "name": "last_name",
+      "schema": "contact"
+    },
+    {
+      "name": "contract_number",
+      "schema": "contract"
+    }
+  ],
+  "default_role": "default_end_customer_portal_role",
+  "allowed_roles": ["b2b_admin", "b2b_viewer"],
+  "record_access": {
+    "contract": {
+      "conditions": []
+    },
+    "meter": {
+      "conditions": []
+    },
+    "ticket": {
+      "conditions": []
+    }
+  },
+  "record_access_defaults": {},
+  "surfaces": [
+    {
+      "id": "website-journeys",
+      "name": "Website journeys",
+      "description": "string",
+      "authentication": "login",
+      "token_ttl_seconds": 300,
+      "identifiers": [],
+      "data_access": {}
+    }
+  ],
+  "contact_identifiers_for_account": [
+    {
+      "name": "first_name",
+      "schema": "contact"
+    },
+    {
+      "name": "last_name",
+      "schema": "contact"
+    }
+  ],
+  "additional_contact_attributes": [
+    {
+      "name": "first_name",
+      "required": true
+    },
+    {
+      "name": "last_name",
+      "required": true
+    }
+  ],
+  "triggered_journeys": [
+    {
+      "trigger_name": "FIRST_LOGIN",
+      "journey_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "context_params": []
+    }
+  ],
+  "entity_edit_rules": [
+    {
+      "slug": "contact",
+      "attribute": "first_name",
+      "rule_type": "cadence",
+      "cadence_period_type": "days",
+      "cadence_period": 1,
+      "changes_allowed": 1,
+      "grace_period": 1,
+      "allowed_increment": "10%",
+      "allowed_decrement": "10%",
+      "number_of_days_before_restriction": 10
+    }
+  ],
+  "allowed_file_extensions": {
+    "document": ["pdf"],
+    "image": ["jpg"],
+    "spreadsheet": ["xls"],
+    "presentation": ["ppt"],
+    "audioVideo": ["mp4"],
+    "email": ["eml"],
+    "archive": ["zip"],
+    "cad": ["cad"],
+    "calendar": ["ics"],
+    "other": ["txt"]
+  },
+  "prevent_search_engine_indexing": true,
+  "meter_reading_grace_period": 0,
+  "inactive_contract_cutoff_years": 0,
+  "is_dummy": true,
+  "is_v3_item": true,
+  "published_revision_id": "2026-08-25T14:03:11.482Z-a7f3c1d9",
+  "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+  "portal_sk_v3": "PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+  "origin": "string",
+  "global_blocks": {},
+  "organization_id": 12345,
+  "org_settings": {
+    "canary": {
+      "enabled": true
+    },
+    "notracking": {
+      "enabled": true
+    }
+  },
+  "feature_flags": {},
+  "grants": [
+    {
+      "action": "entity-read",
+      "resource": "entity:123:contact:f7c22299-ca72-4bca-8538-0a88eeefc947",
+      "effect": "allow"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "dashboard",
+      "path": "/dashboard",
+      "schema": ["string"],
+      "visibility": {},
+      "content": {},
+      "design": {},
+      "blocks": {},
+      "order": 1,
+      "is_system": false,
+      "is_detail": false,
+      "detail_schema": "contact",
+      "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
+      "is_public": true,
+      "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
+      "is_entry_route": false,
+      "is_deleted": false,
+      "id": "c495fef9-eeca-4019-a989-8390dcd9825b",
+      "last_modified_at": "2021-02-09T12:41:43.662Z",
+      "portal_id": "453ad7bf-86d5-46c8-8252-bcc868df5e3c",
+      "past_routes": ["old-dashboard", "home"],
+      "_manifest": ["string"],
+      "_lineage_id": "string",
+      "detached_lineage_ids": ["string"]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getPortalUserRole`
+
+The signed-in portal user's roles and their grants together.
+
+`GET /v3/portal/user/role`
+
+**Sample Call**
+
+```bash
+epilot customer-portal getPortalUserRole
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getPortalUserRole --jsonata 'roles'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "roles": ["b2b_admin", "b2b_billing"],
+  "role": "b2b_admin",
+  "grants": [
+    {
+      "action": "entity-read",
+      "resource": "entity:123:contact:f7c22299-ca72-4bca-8538-0a88eeefc947",
+      "effect": "allow"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `listPortalRoles`
+
+Roles the caller may give to users they invite: the portal's default role first, then each
+
+`GET /v3/portal/roles`
+
+**Sample Call**
+
+```bash
+epilot customer-portal listPortalRoles
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal listPortalRoles --jsonata 'can_invite'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "can_invite": true,
+  "default_role": "string",
+  "roles": [
+    {
+      "slug": "string",
+      "name": "string"
     }
   ]
 }
@@ -12871,7 +12939,7 @@ Invites a partner to a portal
 
 ```bash
 epilot customer-portal invitePartner \
-  -d '{"email":"string","contact_data":{},"portal_user_data":{}}'
+  -d '{"email":"string","contact_data":{},"roles":["b2b_admin","b2b_billing"],"role":"b2b_admin","portal_user_data":{}}'
 ```
 
 Using stdin pipe:
@@ -12931,7 +12999,15 @@ epilot customer-portal listBusinessPartners --jsonata 'data'
       "_title": "John Doe",
       "first_name": "John",
       "last_name": "Doe",
-      "access_status": true
+      "access_status": true,
+      "roles": [
+        {
+          "slug": "b2b_admin",
+          "name": "B2B admin"
+        }
+      ],
+      "role": "b2b_admin",
+      "role_name": "B2B admin"
     }
   ]
 }
@@ -13066,6 +13142,66 @@ epilot customer-portal disablePartner -p partner_id=123e4567-e89b-12d3-a456-4266
 ```json
 {
   "message": "Partner disabled from portal successfully"
+}
+```
+
+</details>
+
+---
+
+### `setPartnerRole`
+
+Changes the portal roles of another user on the caller's account.
+
+`PUT /v3/portal/partner/{partner_id}/role`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `partner_id` | path | string | Yes |  |
+
+**Request Body** (required)
+
+**Sample Call**
+
+```bash
+epilot customer-portal setPartnerRole \
+  -p partner_id=123e4567-e89b-12d3-a456-426614174000 \
+  -d '{"roles":["b2b_billing"],"role":"b2b_billing"}'
+```
+
+Using positional args for path parameters:
+
+```bash
+epilot customer-portal setPartnerRole 123e4567-e89b-12d3-a456-426614174000
+```
+
+Using stdin pipe:
+
+```bash
+cat body.json | epilot customer-portal setPartnerRole -p partner_id=123e4567-e89b-12d3-a456-426614174000
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal setPartnerRole -p partner_id=123e4567-e89b-12d3-a456-426614174000 --jsonata 'roles'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "roles": [
+    {
+      "slug": "b2b_admin",
+      "name": "B2B admin"
+    }
+  ],
+  "role": "b2b_billing",
+  "role_name": "Billing"
 }
 ```
 
@@ -13275,7 +13411,8 @@ epilot customer-portal getMobileConfig -p portal_id=123e4567-e89b-12d3-a456-4266
     "channel": "canary",
     "auto_update": true,
     "update_strategy": "next-launch",
-    "min_native_version": "string"
+    "recommended_native_version": "2.0.0",
+    "min_supported_native_version": "1.4.0"
   }
 }
 ```
@@ -13335,7 +13472,8 @@ epilot customer-portal putMobileConfig \
     "channel": "canary",
     "auto_update": true,
     "update_strategy": "next-launch",
-    "min_native_version": "string"
+    "recommended_native_version": "2.0.0",
+    "min_supported_native_version": "1.4.0"
   }
 }'
 ```
@@ -13404,8 +13542,57 @@ epilot customer-portal putMobileConfig -p portal_id=123e4567-e89b-12d3-a456-4266
     "channel": "canary",
     "auto_update": true,
     "update_strategy": "next-launch",
-    "min_native_version": "string"
+    "recommended_native_version": "2.0.0",
+    "min_supported_native_version": "1.4.0"
   }
+}
+```
+
+</details>
+
+---
+
+### `getGeneratedBlockAttributeUsages`
+
+The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with th
+
+`GET /v3/portal/generated-blocks:attribute-usages`
+
+**Parameters**
+
+| Name | In | Type | Required | Description |
+| ---- | -- | ---- | -------- | ----------- |
+| `slug` | query | string | Yes | Slug of the entity schema. |
+
+**Sample Call**
+
+```bash
+epilot customer-portal getGeneratedBlockAttributeUsages \
+  -p slug=contract
+```
+
+With JSONata filter:
+
+```bash
+epilot customer-portal getGeneratedBlockAttributeUsages -p slug=contract --jsonata 'results[0]'
+```
+
+<details>
+<summary>Sample Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "attribute": "tariff_label",
+      "blocks": [
+        {
+          "block_id": "string",
+          "description": "string"
+        }
+      ]
+    }
+  ]
 }
 ```
 
