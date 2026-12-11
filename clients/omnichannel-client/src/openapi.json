@@ -41,10 +41,14 @@
         "description": "Lists the capabilities known to this API together with the organization's configuration:\nthe channels each capability is enabled on and the identifiers a customer must supply.\n\nWith `channel`, only capabilities enabled on that channel are returned and the caller needs\n`omnichannel:access` for that channel (or `omnichannel:manage`). Without `channel`, every\ncapability is returned and the caller needs `omnichannel:manage`.\n",
         "x-epilot-permissions": [
           {
-            "action": "omnichannel:access"
-          },
-          {
-            "action": "omnichannel:manage"
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "omnichannel:manage"
+              }
+            ]
           }
         ],
         "tags": [
@@ -288,7 +292,11 @@
         "operationId": "createInteraction",
         "summary": "createInteraction",
         "description": "Records something that happened in a conversation with a customer the calling channel has\nverified, for example a meter reading submitted in chat. A later access request for the same\ncustomer on another channel can then refer to it.\n\nService operation: callable only by epilot channel services through a direct Lambda\ninvocation with an internal auth token and the organization in `x-epilot-org-id`. User and\nAPI tokens are refused.\n\nThe contact must exist in the organization and, for `meter_reading_submitted`, the meter\nmust belong to that contact. Records hold references and the few values needed to answer a\nfollow-up question, never a transcript, and are deleted at `expires_at`.\n",
-        "x-epilot-permissions": [],
+        "x-epilot-permissions": [
+          {
+            "access": "internal"
+          }
+        ],
         "tags": [
           "Interactions"
         ],
