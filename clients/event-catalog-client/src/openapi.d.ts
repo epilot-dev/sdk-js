@@ -22,40 +22,42 @@ declare namespace Components {
         }
         /**
          * Common metadata fields present in all event payloads
-         * example:
-         * {
-         *   "_org_id": {
-         *     "type": "string",
-         *     "description": "epilot tenant/organization ID"
-         *   },
-         *   "_event_time": {
-         *     "type": "string",
-         *     "format": "date-time",
-         *     "description": "ISO 8601 timestamp when event occurred"
-         *   },
-         *   "_event_id": {
-         *     "type": "string",
-         *     "description": "Unique event identifier (ULID)"
-         *   },
-         *   "_event_name": {
-         *     "type": "string",
-         *     "description": "Event name from catalog"
-         *   },
-         *   "_event_version": {
-         *     "type": "string",
-         *     "description": "Schema version number"
-         *   },
-         *   "_event_source": {
-         *     "type": "string",
-         *     "description": "Source that triggered the event"
-         *   },
-         *   "_ack_id": {
-         *     "type": "string",
-         *     "description": "Unique acknowledgment tracking ID for the event"
-         *   }
-         * }
          */
         export interface CommonEventMetadata {
+            /**
+             * epilot tenant/organization ID
+             */
+            _org_id: string;
+            /**
+             * ISO 8601 timestamp when event occurred
+             */
+            _event_time: string; // date-time
+            /**
+             * Unique event identifier (ULID)
+             */
+            _event_id: string;
+            /**
+             * Event name from catalog
+             */
+            _event_name: string;
+            /**
+             * Schema version number
+             */
+            _event_version: string;
+            /**
+             * Source that triggered the event
+             */
+            _event_source: string;
+            /**
+             * Unique acknowledgment tracking ID for the event
+             */
+            _ack_id?: string;
+            _debounce?: /**
+             * Present only on events published by a debounced entity trigger (see `EventDebounce`):
+             * how many matching changes the event merges and when they happened.
+             *
+             */
+            DebounceMetadata;
         }
         export interface ContextEntity {
             /**
@@ -167,6 +169,40 @@ declare namespace Components {
          * Custom v1 fields support graph-projected JSON Schema values and context entities; attachment semantics are built-in-only.
          */
         export type CustomSchemaField = /* Custom v1 fields support graph-projected JSON Schema values and context entities; attachment semantics are built-in-only. */ /* A primitive JSON Schema field definition */ PrimitiveField | ContextEntity;
+        /**
+         * Present only on events published by a debounced entity trigger (see `EventDebounce`):
+         * how many matching changes the event merges and when they happened.
+         *
+         */
+        export interface DebounceMetadata {
+            /**
+             * Number of matching entity changes merged into this event
+             * example:
+             * 3
+             */
+            changes: number;
+            /**
+             * When the first change of the burst was received
+             * example:
+             * 2026-12-10T20:35:50.239Z
+             */
+            first_change_at: string; // date-time
+            /**
+             * When the last change of the burst was received
+             * example:
+             * 2026-12-10T20:35:53.271Z
+             */
+            last_change_at: string; // date-time
+            /**
+             * What released the event: the quiet period after the last change passed, the maximum
+             * wait since the first change was reached, or the last automation execution that made
+             * changes of the burst finished (`wait_for_automations`).
+             *
+             * example:
+             * quiet_period
+             */
+            fired_by: "quiet_period" | "max_wait" | "automations_finished";
+        }
         /**
          * Configuration for triggering an event based on entity operations.
          *
@@ -338,6 +374,12 @@ declare namespace Components {
              * Ordered automation flow ids that caused this event (at most 100), propagated verbatim from the trigger input or the originating entity operation. Internal loop-prevention transport for automation-api; svc-webhooks strips it before delivery.
              */
             _automation_chain?: string[];
+            _debounce?: /**
+             * Present only on events published by a debounced entity trigger (see `EventDebounce`):
+             * how many matching changes the event merges and when they happened.
+             *
+             */
+            DebounceMetadata;
         }
         /**
          * A file attachment associated with an event
@@ -585,6 +627,15 @@ declare namespace Components {
              * ticket
              */
             automation_trigger_seed_node?: string;
+            on_demand_sync?: /**
+             * Marks a built-in event as the on-demand sync request for one entity schema: the event a
+             * client triggers to ask an external system (e.g. an ERP) to refresh a single entity now.
+             * Clients discover the entities that support on-demand sync from this marker instead of
+             * hardcoding event names, and trigger the event with
+             * `seed: { entity_id, node_id: seed_node }`.
+             *
+             */
+            OnDemandSync;
             /**
              * Definition ownership. Built-ins always win a name collision.
              */
@@ -626,6 +677,19 @@ declare namespace Components {
              *
              */
             SuccessCriterion[];
+            debounce?: /**
+             * Org setting that gathers a burst of matching changes on one entity into a single event
+             * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+             * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
+             * data current at that moment. A burst that started with a create is published with
+             * `operation: createEntity`.
+             *
+             * Only for events with an `entity_operation` trigger, and only automatic entity triggers are
+             * delayed: API and Automation triggers stay immediate. Send `null` to turn debounce off.
+             * Responses carry every setting with its default resolved.
+             *
+             */
+            EventDebounce;
         }
         /**
          * Base properties shared between EventConfig and UpdateEventPayload
@@ -831,6 +895,15 @@ declare namespace Components {
              * ticket
              */
             automation_trigger_seed_node?: string;
+            on_demand_sync?: /**
+             * Marks a built-in event as the on-demand sync request for one entity schema: the event a
+             * client triggers to ask an external system (e.g. an ERP) to refresh a single entity now.
+             * Clients discover the entities that support on-demand sync from this marker instead of
+             * hardcoding event names, and trigger the event with
+             * `seed: { entity_id, node_id: seed_node }`.
+             *
+             */
+            OnDemandSync;
             /**
              * Definition ownership. Built-ins always win a name collision.
              */
@@ -872,7 +945,58 @@ declare namespace Components {
              *
              */
             SuccessCriterion[];
+            debounce?: /**
+             * Org setting that gathers a burst of matching changes on one entity into a single event
+             * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+             * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
+             * data current at that moment. A burst that started with a create is published with
+             * `operation: createEntity`.
+             *
+             * Only for events with an `entity_operation` trigger, and only automatic entity triggers are
+             * delayed: API and Automation triggers stay immediate. Send `null` to turn debounce off.
+             * Responses carry every setting with its default resolved.
+             *
+             */
+            EventDebounce;
         }
+        /**
+         * Org setting that gathers a burst of matching changes on one entity into a single event
+         * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+         * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
+         * data current at that moment. A burst that started with a create is published with
+         * `operation: createEntity`.
+         *
+         * Only for events with an `entity_operation` trigger, and only automatic entity triggers are
+         * delayed: API and Automation triggers stay immediate. Send `null` to turn debounce off.
+         * Responses carry every setting with its default resolved.
+         *
+         */
+        export type EventDebounce = {
+            /**
+             * Seconds after the last matching change of a burst at which the event fires.
+             * example:
+             * 5
+             */
+            quiet_period_seconds: number;
+            /**
+             * Seconds after the first change of a burst at which the event fires at the latest, so a
+             * constantly changing entity cannot hold it back. At least `quiet_period_seconds`.
+             * Defaults to `min(5 * quiet_period_seconds, 900)`; responses carry the resolved value.
+             *
+             * example:
+             * 25
+             */
+            max_wait_seconds?: number;
+            /**
+             * Also hold the burst while automation executions that made its changes are still
+             * running, and fire as soon as the last of them finished (or paused, failed or was
+             * cancelled) once the quiet period has passed. Still bounded by `max_wait_seconds`.
+             *
+             * example:
+             * true
+             */
+            wait_for_automations?: boolean;
+        } | null;
         /**
          * JSON Schema declaring the event payload structure
          * example:
@@ -1244,6 +1368,28 @@ declare namespace Components {
              */
             jsonata: string;
         }
+        /**
+         * Marks a built-in event as the on-demand sync request for one entity schema: the event a
+         * client triggers to ask an external system (e.g. an ERP) to refresh a single entity now.
+         * Clients discover the entities that support on-demand sync from this marker instead of
+         * hardcoding event names, and trigger the event with
+         * `seed: { entity_id, node_id: seed_node }`.
+         *
+         */
+        export interface OnDemandSync {
+            /**
+             * Schema slug of the entity the sync is requested for
+             * example:
+             * contract
+             */
+            entity_schema: string;
+            /**
+             * Entity-graph node to seed the trigger with; always a node of `entity_schema`
+             * example:
+             * contract
+             */
+            seed_node: string;
+        }
         export interface PreviewEventResponse {
             payload: {
                 [name: string]: any;
@@ -1579,6 +1725,19 @@ declare namespace Components {
              *
              */
             SuccessCriterion[];
+            debounce?: /**
+             * Org setting that gathers a burst of matching changes on one entity into a single event
+             * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+             * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
+             * data current at that moment. A burst that started with a create is published with
+             * `operation: createEntity`.
+             *
+             * Only for events with an `entity_operation` trigger, and only automatic entity triggers are
+             * delayed: API and Automation triggers stay immediate. Send `null` to turn debounce off.
+             * Responses carry every setting with its default resolved.
+             *
+             */
+            EventDebounce;
         }
         /**
          * A rejected request. `issues` lists every problem for clients; `error` summarises them for
@@ -2781,11 +2940,13 @@ export type CreateCustomEventPayload = Components.Schemas.CreateCustomEventPaylo
 export type CustomEventLineage = Components.Schemas.CustomEventLineage;
 export type CustomEventVersionDraft = Components.Schemas.CustomEventVersionDraft;
 export type CustomSchemaField = Components.Schemas.CustomSchemaField;
+export type DebounceMetadata = Components.Schemas.DebounceMetadata;
 export type EntityOperationTrigger = Components.Schemas.EntityOperationTrigger;
 export type Event = Components.Schemas.Event;
 export type EventAttachment = Components.Schemas.EventAttachment;
 export type EventConfig = Components.Schemas.EventConfig;
 export type EventConfigBase = Components.Schemas.EventConfigBase;
+export type EventDebounce = Components.Schemas.EventDebounce;
 export type EventJsonSchema = Components.Schemas.EventJsonSchema;
 export type EventMapping = Components.Schemas.EventMapping;
 export type EventSummary = Components.Schemas.EventSummary;
@@ -2796,6 +2957,7 @@ export type GraphDefinition = Components.Schemas.GraphDefinition;
 export type GraphEdge = Components.Schemas.GraphEdge;
 export type GraphNode = Components.Schemas.GraphNode;
 export type InlineDowngradeStep = Components.Schemas.InlineDowngradeStep;
+export type OnDemandSync = Components.Schemas.OnDemandSync;
 export type PreviewEventResponse = Components.Schemas.PreviewEventResponse;
 export type PrimitiveField = Components.Schemas.PrimitiveField;
 export type PublishCustomEventPayload = Components.Schemas.PublishCustomEventPayload;

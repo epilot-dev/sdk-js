@@ -47,6 +47,9 @@ const { data } = await eventCatalogClient.listEvents(...)
 
 **Schemas**
 - [`EventConfigBase`](#eventconfigbase)
+- [`EventDebounce`](#eventdebounce)
+- [`DebounceMetadata`](#debouncemetadata)
+- [`OnDemandSync`](#ondemandsync)
 - [`EventConfig`](#eventconfig)
 - [`CreateCustomEventPayload`](#createcustomeventpayload)
 - [`EventMapping`](#eventmapping)
@@ -146,6 +149,10 @@ const { data } = await client.listEvents()
       "api_trigger": true,
       "automation_trigger_only": true,
       "automation_trigger_seed_node": "ticket",
+      "on_demand_sync": {
+        "entity_schema": "contract",
+        "seed_node": "contract"
+      },
       "event_origin": "builtin",
       "mapping": {
         "mode": "guided",
@@ -165,7 +172,12 @@ const { data } = await client.listEvents()
           "entity_schema": "billing_account",
           "attribute": "due_date"
         }
-      ]
+      ],
+      "debounce": {
+        "quiet_period_seconds": 5,
+        "max_wait_seconds": 25,
+        "wait_for_automations": true
+      }
     }
   ]
 }
@@ -289,6 +301,10 @@ const { data } = await client.createCustomEvent(
   "api_trigger": true,
   "automation_trigger_only": true,
   "automation_trigger_seed_node": "ticket",
+  "on_demand_sync": {
+    "entity_schema": "contract",
+    "seed_node": "contract"
+  },
   "event_origin": "builtin",
   "mapping": {
     "mode": "guided",
@@ -308,7 +324,12 @@ const { data } = await client.createCustomEvent(
       "entity_schema": "billing_account",
       "attribute": "due_date"
     }
-  ]
+  ],
+  "debounce": {
+    "quiet_period_seconds": 5,
+    "max_wait_seconds": 25,
+    "wait_for_automations": true
+  }
 }
 ```
 
@@ -378,6 +399,10 @@ const { data } = await client.getEvent({
   "api_trigger": true,
   "automation_trigger_only": true,
   "automation_trigger_seed_node": "ticket",
+  "on_demand_sync": {
+    "entity_schema": "contract",
+    "seed_node": "contract"
+  },
   "event_origin": "builtin",
   "mapping": {
     "mode": "guided",
@@ -397,7 +422,12 @@ const { data } = await client.getEvent({
       "entity_schema": "billing_account",
       "attribute": "due_date"
     }
-  ]
+  ],
+  "debounce": {
+    "quiet_period_seconds": 5,
+    "max_wait_seconds": 25,
+    "wait_for_automations": true
+  }
 }
 ```
 
@@ -424,7 +454,12 @@ const { data } = await client.patchEvent(
         entity_schema: 'contract',
         attribute: 'installment_amount'
       }
-    ]
+    ],
+    debounce: {
+      quiet_period_seconds: 5,
+      max_wait_seconds: 25,
+      wait_for_automations: true
+    }
   },
 )
 ```
@@ -479,6 +514,10 @@ const { data } = await client.patchEvent(
   "api_trigger": true,
   "automation_trigger_only": true,
   "automation_trigger_seed_node": "ticket",
+  "on_demand_sync": {
+    "entity_schema": "contract",
+    "seed_node": "contract"
+  },
   "event_origin": "builtin",
   "mapping": {
     "mode": "guided",
@@ -498,7 +537,12 @@ const { data } = await client.patchEvent(
       "entity_schema": "billing_account",
       "attribute": "due_date"
     }
-  ]
+  ],
+  "debounce": {
+    "quiet_period_seconds": 5,
+    "max_wait_seconds": 25,
+    "wait_for_automations": true
+  }
 }
 ```
 
@@ -624,6 +668,10 @@ const { data } = await client.replaceCustomEventDraft(
   "api_trigger": true,
   "automation_trigger_only": true,
   "automation_trigger_seed_node": "ticket",
+  "on_demand_sync": {
+    "entity_schema": "contract",
+    "seed_node": "contract"
+  },
   "event_origin": "builtin",
   "mapping": {
     "mode": "guided",
@@ -643,7 +691,12 @@ const { data } = await client.replaceCustomEventDraft(
       "entity_schema": "billing_account",
       "attribute": "due_date"
     }
-  ]
+  ],
+  "debounce": {
+    "quiet_period_seconds": 5,
+    "max_wait_seconds": 25,
+    "wait_for_automations": true
+  }
 }
 ```
 
@@ -781,6 +834,10 @@ const { data } = await client.publishCustomEventDefinition(
   "api_trigger": true,
   "automation_trigger_only": true,
   "automation_trigger_seed_node": "ticket",
+  "on_demand_sync": {
+    "entity_schema": "contract",
+    "seed_node": "contract"
+  },
   "event_origin": "builtin",
   "mapping": {
     "mode": "guided",
@@ -800,7 +857,12 @@ const { data } = await client.publishCustomEventDefinition(
       "entity_schema": "billing_account",
       "attribute": "due_date"
     }
-  ]
+  ],
+  "debounce": {
+    "quiet_period_seconds": 5,
+    "max_wait_seconds": 25,
+    "wait_for_automations": true
+  }
 }
 ```
 
@@ -872,6 +934,10 @@ const { data } = await client.getCustomEventVersionDraft({
     "api_trigger": true,
     "automation_trigger_only": true,
     "automation_trigger_seed_node": "ticket",
+    "on_demand_sync": {
+      "entity_schema": "contract",
+      "seed_node": "contract"
+    },
     "event_origin": "builtin",
     "mapping": {
       "mode": "guided",
@@ -891,7 +957,12 @@ const { data } = await client.getCustomEventVersionDraft({
         "entity_schema": "billing_account",
         "attribute": "due_date"
       }
-    ]
+    ],
+    "debounce": {
+      "quiet_period_seconds": 5,
+      "max_wait_seconds": 25,
+      "wait_for_automations": true
+    }
   },
   "change_class": "none",
   "next_version": "1.1",
@@ -1031,6 +1102,10 @@ const { data } = await client.putCustomEventVersionDraft(
     "api_trigger": true,
     "automation_trigger_only": true,
     "automation_trigger_seed_node": "ticket",
+    "on_demand_sync": {
+      "entity_schema": "contract",
+      "seed_node": "contract"
+    },
     "event_origin": "builtin",
     "mapping": {
       "mode": "guided",
@@ -1050,7 +1125,12 @@ const { data } = await client.putCustomEventVersionDraft(
         "entity_schema": "billing_account",
         "attribute": "due_date"
       }
-    ]
+    ],
+    "debounce": {
+      "quiet_period_seconds": 5,
+      "max_wait_seconds": 25,
+      "wait_for_automations": true
+    }
   },
   "change_class": "none",
   "next_version": "1.1",
@@ -1154,6 +1234,10 @@ const { data } = await client.publishCustomEventVersion(
   "api_trigger": true,
   "automation_trigger_only": true,
   "automation_trigger_seed_node": "ticket",
+  "on_demand_sync": {
+    "entity_schema": "contract",
+    "seed_node": "contract"
+  },
   "event_origin": "builtin",
   "mapping": {
     "mode": "guided",
@@ -1173,7 +1257,12 @@ const { data } = await client.publishCustomEventVersion(
       "entity_schema": "billing_account",
       "attribute": "due_date"
     }
-  ]
+  ],
+  "debounce": {
+    "quiet_period_seconds": 5,
+    "max_wait_seconds": 25,
+    "wait_for_automations": true
+  }
 }
 ```
 
@@ -1646,6 +1735,10 @@ type EventConfigBase = {
   api_trigger?: boolean
   automation_trigger_only?: boolean
   automation_trigger_seed_node?: string
+  on_demand_sync?: {
+    entity_schema: string
+    seed_node: string
+  }
   event_origin?: "builtin" | "custom"
   mapping?: {
     mode: "guided" | "jsonata"
@@ -1660,6 +1753,55 @@ type EventConfigBase = {
     entity_schema: string
     attribute: string
   }>
+  debounce?: {
+    quiet_period_seconds: number
+    max_wait_seconds?: number
+    wait_for_automations?: boolean
+  }
+}
+```
+
+### `EventDebounce`
+
+Org setting that gathers a burst of matching changes on one entity into a single event
+(trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
+data current at that moment. A 
+
+```ts
+type EventDebounce = {
+  quiet_period_seconds: number
+  max_wait_seconds?: number
+  wait_for_automations?: boolean
+}
+```
+
+### `DebounceMetadata`
+
+Present only on events published by a debounced entity trigger (see `EventDebounce`):
+how many matching changes the event merges and when they happened.
+
+
+```ts
+type DebounceMetadata = {
+  changes: number
+  first_change_at: string // date-time
+  last_change_at: string // date-time
+  fired_by: "quiet_period" | "max_wait" | "automations_finished"
+}
+```
+
+### `OnDemandSync`
+
+Marks a built-in event as the on-demand sync request for one entity schema: the event a
+client triggers to ask an external system (e.g. an ERP) to refresh a single entity now.
+Clients discover the entities that support on-demand sync from this marker instead of
+hardcoding event names, and trigger th
+
+```ts
+type OnDemandSync = {
+  entity_schema: string
+  seed_node: string
 }
 ```
 
@@ -1724,6 +1866,10 @@ type EventConfig = {
   api_trigger?: boolean
   automation_trigger_only?: boolean
   automation_trigger_seed_node?: string
+  on_demand_sync?: {
+    entity_schema: string
+    seed_node: string
+  }
   event_origin?: "builtin" | "custom"
   mapping?: {
     mode: "guided" | "jsonata"
@@ -1738,6 +1884,11 @@ type EventConfig = {
     entity_schema: string
     attribute: string
   }>
+  debounce?: {
+    quiet_period_seconds: number
+    max_wait_seconds?: number
+    wait_for_automations?: boolean
+  }
 }
 ```
 
@@ -1885,6 +2036,10 @@ type CustomEventVersionDraft = {
     api_trigger?: boolean
     automation_trigger_only?: boolean
     automation_trigger_seed_node?: string
+    on_demand_sync?: {
+      entity_schema: { ... }
+      seed_node: { ... }
+    }
     event_origin?: "builtin" | "custom"
     mapping?: {
       mode: { ... }
@@ -1899,6 +2054,11 @@ type CustomEventVersionDraft = {
       entity_schema: { ... }
       attribute: { ... }
     }>
+    debounce?: {
+      quiet_period_seconds: { ... }
+      max_wait_seconds?: { ... }
+      wait_for_automations?: { ... }
+    }
   }
   change_class: "none" | "minor" | "major" | "blocked"
   next_version?: string
@@ -1978,6 +2138,11 @@ type UpdateEventPayload = {
     entity_schema: string
     attribute: string
   }>
+  debounce?: {
+    quiet_period_seconds: number
+    max_wait_seconds?: number
+    wait_for_automations?: boolean
+  }
 }
 ```
 
@@ -2089,7 +2254,21 @@ type SuccessCriterion = {
 Common metadata fields present in all event payloads
 
 ```ts
-type CommonEventMetadata = object
+type CommonEventMetadata = {
+  _org_id: string
+  _event_time: string // date-time
+  _event_id: string
+  _event_name: string
+  _event_version: string
+  _event_source: string
+  _ack_id?: string
+  _debounce?: {
+    changes: number
+    first_change_at: string // date-time
+    last_change_at: string // date-time
+    fired_by: "quiet_period" | "max_wait" | "automations_finished"
+  }
+}
 ```
 
 ### `EventJsonSchema`
@@ -2131,6 +2310,12 @@ type Event = {
     jsonata: string
   }>
   _automation_chain?: string[]
+  _debounce?: {
+    changes: number
+    first_change_at: string // date-time
+    last_change_at: string // date-time
+    fired_by: "quiet_period" | "max_wait" | "automations_finished"
+  }
 }
 ```
 

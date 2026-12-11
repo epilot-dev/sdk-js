@@ -1146,6 +1146,9 @@
             "description": "Required entity-graph seed node for an Automation-only trigger. When configured, an\nexplicit trigger using any other node is rejected before hydration.\n",
             "example": "ticket"
           },
+          "on_demand_sync": {
+            "$ref": "#/components/schemas/OnDemandSync"
+          },
           "event_origin": {
             "type": "string",
             "readOnly": true,
@@ -1177,8 +1180,103 @@
                 "attribute": "due_date"
               }
             ]
+          },
+          "debounce": {
+            "$ref": "#/components/schemas/EventDebounce"
           }
         }
+      },
+      "EventDebounce": {
+        "type": "object",
+        "nullable": true,
+        "additionalProperties": false,
+        "description": "Org setting that gathers a burst of matching changes on one entity into a single event\n(trailing debounce). The event fires `quiet_period_seconds` after the last matching change\nof the burst, at the latest `max_wait_seconds` after the first one, and carries the entity\ndata current at that moment. A burst that started with a create is published with\n`operation: createEntity`.\n\nOnly for events with an `entity_operation` trigger, and only automatic entity triggers are\ndelayed: API and Automation triggers stay immediate. Send `null` to turn debounce off.\nResponses carry every setting with its default resolved.\n",
+        "required": [
+          "quiet_period_seconds"
+        ],
+        "properties": {
+          "quiet_period_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 900,
+            "description": "Seconds after the last matching change of a burst at which the event fires.",
+            "example": 5
+          },
+          "max_wait_seconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3600,
+            "description": "Seconds after the first change of a burst at which the event fires at the latest, so a\nconstantly changing entity cannot hold it back. At least `quiet_period_seconds`.\nDefaults to `min(5 * quiet_period_seconds, 900)`; responses carry the resolved value.\n",
+            "example": 25
+          },
+          "wait_for_automations": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also hold the burst while automation executions that made its changes are still\nrunning, and fire as soon as the last of them finished (or paused, failed or was\ncancelled) once the quiet period has passed. Still bounded by `max_wait_seconds`.\n",
+            "example": true
+          }
+        }
+      },
+      "DebounceMetadata": {
+        "type": "object",
+        "description": "Present only on events published by a debounced entity trigger (see `EventDebounce`):\nhow many matching changes the event merges and when they happened.\n",
+        "properties": {
+          "changes": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Number of matching entity changes merged into this event",
+            "example": 3
+          },
+          "first_change_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the first change of the burst was received",
+            "example": "2026-12-10T20:35:50.239Z"
+          },
+          "last_change_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the last change of the burst was received",
+            "example": "2026-12-10T20:35:53.271Z"
+          },
+          "fired_by": {
+            "type": "string",
+            "enum": [
+              "quiet_period",
+              "max_wait",
+              "automations_finished"
+            ],
+            "description": "What released the event: the quiet period after the last change passed, the maximum\nwait since the first change was reached, or the last automation execution that made\nchanges of the burst finished (`wait_for_automations`).\n",
+            "example": "quiet_period"
+          }
+        },
+        "required": [
+          "changes",
+          "first_change_at",
+          "last_change_at",
+          "fired_by"
+        ]
+      },
+      "OnDemandSync": {
+        "type": "object",
+        "readOnly": true,
+        "description": "Marks a built-in event as the on-demand sync request for one entity schema: the event a\nclient triggers to ask an external system (e.g. an ERP) to refresh a single entity now.\nClients discover the entities that support on-demand sync from this marker instead of\nhardcoding event names, and trigger the event with\n`seed: { entity_id, node_id: seed_node }`.\n",
+        "properties": {
+          "entity_schema": {
+            "type": "string",
+            "description": "Schema slug of the entity the sync is requested for",
+            "example": "contract"
+          },
+          "seed_node": {
+            "type": "string",
+            "description": "Entity-graph node to seed the trigger with; always a node of `entity_schema`",
+            "example": "contract"
+          }
+        },
+        "required": [
+          "entity_schema",
+          "seed_node"
+        ]
       },
       "EventConfig": {
         "description": "Event configuration with required fields",
@@ -1516,6 +1614,9 @@
             "items": {
               "$ref": "#/components/schemas/SuccessCriterion"
             }
+          },
+          "debounce": {
+            "$ref": "#/components/schemas/EventDebounce"
           }
         },
         "additionalProperties": false
@@ -1627,7 +1728,7 @@
       "CommonEventMetadata": {
         "type": "object",
         "description": "Common metadata fields present in all event payloads",
-        "example": {
+        "properties": {
           "_org_id": {
             "type": "string",
             "description": "epilot tenant/organization ID"
@@ -1656,6 +1757,9 @@
           "_ack_id": {
             "type": "string",
             "description": "Unique acknowledgment tracking ID for the event"
+          },
+          "_debounce": {
+            "$ref": "#/components/schemas/DebounceMetadata"
           }
         },
         "required": [
@@ -1880,6 +1984,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "_debounce": {
+            "$ref": "#/components/schemas/DebounceMetadata"
           }
         },
         "required": [
