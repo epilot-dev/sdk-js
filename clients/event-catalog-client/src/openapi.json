@@ -1728,7 +1728,7 @@
       "CommonEventMetadata": {
         "type": "object",
         "description": "Common metadata fields present in all event payloads",
-        "example": {
+        "properties": {
           "_org_id": {
             "type": "string",
             "description": "epilot tenant/organization ID"

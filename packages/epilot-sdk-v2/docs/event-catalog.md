@@ -2254,7 +2254,21 @@ type SuccessCriterion = {
 Common metadata fields present in all event payloads
 
 ```ts
-type CommonEventMetadata = object
+type CommonEventMetadata = {
+  _org_id: string
+  _event_time: string // date-time
+  _event_id: string
+  _event_name: string
+  _event_version: string
+  _event_source: string
+  _ack_id?: string
+  _debounce?: {
+    changes: number
+    first_change_at: string // date-time
+    last_change_at: string // date-time
+    fired_by: "quiet_period" | "max_wait" | "automations_finished"
+  }
+}
 ```
 
 ### `EventJsonSchema`

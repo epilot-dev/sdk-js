@@ -22,43 +22,42 @@ declare namespace Components {
         }
         /**
          * Common metadata fields present in all event payloads
-         * example:
-         * {
-         *   "_org_id": {
-         *     "type": "string",
-         *     "description": "epilot tenant/organization ID"
-         *   },
-         *   "_event_time": {
-         *     "type": "string",
-         *     "format": "date-time",
-         *     "description": "ISO 8601 timestamp when event occurred"
-         *   },
-         *   "_event_id": {
-         *     "type": "string",
-         *     "description": "Unique event identifier (ULID)"
-         *   },
-         *   "_event_name": {
-         *     "type": "string",
-         *     "description": "Event name from catalog"
-         *   },
-         *   "_event_version": {
-         *     "type": "string",
-         *     "description": "Schema version number"
-         *   },
-         *   "_event_source": {
-         *     "type": "string",
-         *     "description": "Source that triggered the event"
-         *   },
-         *   "_ack_id": {
-         *     "type": "string",
-         *     "description": "Unique acknowledgment tracking ID for the event"
-         *   },
-         *   "_debounce": {
-         *     "$ref": "#/components/schemas/DebounceMetadata"
-         *   }
-         * }
          */
         export interface CommonEventMetadata {
+            /**
+             * epilot tenant/organization ID
+             */
+            _org_id: string;
+            /**
+             * ISO 8601 timestamp when event occurred
+             */
+            _event_time: string; // date-time
+            /**
+             * Unique event identifier (ULID)
+             */
+            _event_id: string;
+            /**
+             * Event name from catalog
+             */
+            _event_name: string;
+            /**
+             * Schema version number
+             */
+            _event_version: string;
+            /**
+             * Source that triggered the event
+             */
+            _event_source: string;
+            /**
+             * Unique acknowledgment tracking ID for the event
+             */
+            _ack_id?: string;
+            _debounce?: /**
+             * Present only on events published by a debounced entity trigger (see `EventDebounce`):
+             * how many matching changes the event merges and when they happened.
+             *
+             */
+            DebounceMetadata;
         }
         export interface ContextEntity {
             /**
