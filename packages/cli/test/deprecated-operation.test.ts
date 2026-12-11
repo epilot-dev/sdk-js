@@ -21,6 +21,23 @@ beforeAll(() => {
         '/v2/portal/portal': {
           post: { operationId: 'upsertPortal', deprecated: true, responses: { '200': { description: 'ok' } } },
         },
+        '/v2/portal/config': {
+          get: {
+            operationId: 'getPortalConfig',
+            deprecated: true,
+            description:
+              'Use `getPortalConfigV3` instead, it addresses the portal by its id. Retrieves the portal configuration.',
+            responses: { '200': { description: 'ok' } },
+          },
+        },
+        '/v2/portal/extensions': {
+          get: {
+            operationId: 'getPortalExtensions',
+            deprecated: true,
+            description: 'Use `removedOperation` instead.',
+            responses: { '200': { description: 'ok' } },
+          },
+        },
         '/v3/portal/config': {
           get: { operationId: 'getPortalConfigV3', responses: { '200': { description: 'ok' } } },
         },
@@ -59,6 +76,22 @@ describe('deprecated operations', () => {
     await call('upsertPortal');
 
     expect(stderrOutput).toContain('customer-portal upsertPortal is deprecated');
+  });
+
+  it('names the replacement the description points to', async () => {
+    await call('getPortalConfig');
+
+    expect(stderrOutput).toContain(
+      "customer-portal getPortalConfig is deprecated. Use 'epilot customer-portal getPortalConfigV3' instead.",
+    );
+  });
+
+  it('falls back to --help when the named replacement is not an operation of the API', async () => {
+    await call('getPortalExtensions');
+
+    expect(stderrOutput).toContain(
+      "customer-portal getPortalExtensions is deprecated. Run 'epilot customer-portal --help'",
+    );
   });
 
   it('does not warn for an operation that is not deprecated', async () => {
