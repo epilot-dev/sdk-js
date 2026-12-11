@@ -86,6 +86,12 @@ const extractOperations = (spec: OpenAPIV3.Document): OperationChoice[] => {
   return operations;
 };
 
+/** The operation a deprecated one's description points to ("Use `x` instead"), if the API has it. */
+export const findReplacement = (description: string, operations: { operationId: string }[]): string | undefined => {
+  const named = description.match(/\bUse `?([A-Za-z][A-Za-z0-9]*)`? instead\b/)?.[1];
+  return named && operations.some((op) => op.operationId === named) ? named : undefined;
+};
+
 // ── Helpers for rich operation help ─────────────────────────────────────────
 
 const sampleParamValue = (p: OpenAPIV3.ParameterObject): string => {
@@ -430,8 +436,11 @@ export const callApi = async (apiName: string, args: CallArgs): Promise<void> =>
     process.exit(1);
   }
   if (selectedOp.deprecated) {
+    const replacement = findReplacement(selectedOp.description, operations);
     process.stderr.write(
-      `${YELLOW}Warning: ${apiName} ${operationId} is deprecated. Run 'epilot ${apiName} --help' for its replacement.${RESET}\n`,
+      replacement
+        ? `${YELLOW}Warning: ${apiName} ${operationId} is deprecated. Use 'epilot ${apiName} ${replacement}' instead.${RESET}\n`
+        : `${YELLOW}Warning: ${apiName} ${operationId} is deprecated. Run 'epilot ${apiName} --help' for its replacement.${RESET}\n`,
     );
   }
 
