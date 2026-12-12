@@ -1,3 +1,4 @@
+import { PassThrough } from 'node:stream';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { resolveBody, loadPayloadCache, savePayloadCache, clearPayloadCache } from '../src/lib/body-handler.js';
 
@@ -175,6 +176,45 @@ describe('resolveBody', () => {
 
       expect(editor).not.toHaveBeenCalled();
       expect(result).toBeNull();
+    });
+  });
+
+  describe('piped stdin', () => {
+    const originalStdin = Object.getOwnPropertyDescriptor(process, 'stdin')!;
+    let pipe: PassThrough;
+
+    beforeEach(() => {
+      pipe = new PassThrough();
+      Object.defineProperty(process, 'stdin', { value: pipe, configurable: true });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      Object.defineProperty(process, 'stdin', originalStdin);
+      pipe.destroy();
+    });
+
+    it('waits for EOF even when the first chunk is valid JSON', async () => {
+      vi.useFakeTimers();
+      const body = resolveBody({ dataFlag: undefined, hasRequestBody: true, isRequired: true });
+      pipe.write('1');
+      await vi.advanceTimersByTimeAsync(250);
+      pipe.end('00');
+      await expect(body).resolves.toBe(100);
+    });
+
+    it('waits for a delayed optional body', async () => {
+      vi.useFakeTimers();
+      const body = resolveBody({ dataFlag: undefined, hasRequestBody: true, isRequired: false });
+      await vi.advanceTimersByTimeAsync(250);
+      pipe.end('{"name":"example"}');
+      await expect(body).resolves.toEqual({ name: 'example' });
+    });
+
+    it('leaves stdin untouched for an operation without a request body', async () => {
+      pipe.end('not request data');
+      await expect(resolveBody({ dataFlag: undefined, hasRequestBody: false, isRequired: false })).resolves.toBeNull();
+      expect(pipe.readableEnded).toBe(false);
     });
   });
 
