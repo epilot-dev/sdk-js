@@ -11950,6 +11950,45 @@
           }
         ]
       },
+      "CouponInputMappings": {
+        "type": "array",
+        "description": "The consumption mapped to each tiered cashback coupon in a composite price's own coupon slot.\nAn entry without `value` means mapped but nothing entered (a consumption of 1 picks the tier);\na coupon without an entry is not applied.\n",
+        "items": {
+          "$ref": "#/components/schemas/CouponInputMapping"
+        },
+        "example": [
+          {
+            "coupon_id": "8f1c5b2e-0c7d-4a39-9e43-2f3c7b1d9a10",
+            "frequency_unit": "yearly",
+            "value": 3500
+          }
+        ]
+      },
+      "CouponInputMapping": {
+        "type": "object",
+        "required": [
+          "coupon_id"
+        ],
+        "properties": {
+          "coupon_id": {
+            "type": "string"
+          },
+          "frequency_unit": {
+            "type": "string",
+            "enum": [
+              "weekly",
+              "monthly",
+              "every_quarter",
+              "every_6_months",
+              "yearly",
+              "one_time"
+            ]
+          },
+          "value": {
+            "type": "number"
+          }
+        }
+      },
       "PriceInputMapping": {
         "type": "object",
         "properties": {
@@ -13922,6 +13961,9 @@
                   }
                 }
               },
+              "coupon_mappings": {
+                "$ref": "#/components/schemas/CouponInputMappings"
+              },
               "_price": {
                 "$ref": "#/components/schemas/CompositePrice"
               }
@@ -14162,6 +14204,9 @@
           "total_details": {
             "$ref": "#/components/schemas/TotalDetails"
           },
+          "coupon_mappings": {
+            "$ref": "#/components/schemas/CouponInputMappings"
+          },
           "_price": {
             "description": "The price snapshot data.",
             "anyOf": [
@@ -14172,7 +14217,7 @@
           },
           "_coupons": {
             "type": "array",
-            "description": "The coupons applicable to the composite price item + related (cashback) amounts",
+            "description": "The coupons applicable to the composite price item + related (cashback) amounts. An applied tiered cashback carries its band's amount in `fixed_value`.",
             "readOnly": true,
             "items": {
               "allOf": [
@@ -14412,7 +14457,7 @@
           },
           "_coupons": {
             "type": "array",
-            "description": "The coupons applicable to the price item",
+            "description": "The coupons applicable to the price item. An applied tiered cashback carries its band's amount in `fixed_value`.",
             "readOnly": true,
             "items": {
               "oneOf": [
@@ -15577,6 +15622,25 @@
           "cashback_period": {
             "$ref": "#/components/schemas/CashbackPeriod"
           },
+          "tier_model": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "tiered_flatfee"
+            ],
+            "description": "Use `tiered_flatfee` for a fixed cashback paid per consumption band: the yearly consumption\npicks one tier, whose amount replaces `fixed_value`. Only active on a fixed cashback\n(`type: fixed`, `category: cashback`); on any other coupon it is ignored.\n"
+          },
+          "unit": {
+            "type": "string",
+            "description": "The unit of the tier bounds, e.g. `kwh`. Uses the same values as the price unit. Required for `tier_model: tiered_flatfee`."
+          },
+          "tiers": {
+            "type": "array",
+            "description": "The consumption bands for `tier_model: tiered_flatfee`, in ascending order of `up_to`.",
+            "items": {
+              "$ref": "#/components/schemas/CouponTier"
+            }
+          },
           "active": {
             "type": "boolean"
           },
@@ -15681,6 +15745,25 @@
             "$ref": "#/components/schemas/BaseCouponCommon"
           }
         ]
+      },
+      "CouponTier": {
+        "type": "object",
+        "description": "A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own.",
+        "properties": {
+          "up_to": {
+            "type": "number",
+            "nullable": true,
+            "description": "The inclusive upper bound of the band, in the coupon's unit per year. `null` on the last tier."
+          },
+          "fixed_value": {
+            "type": "number",
+            "description": "The cashback amount of the band in cents, represented as a whole integer."
+          },
+          "fixed_value_decimal": {
+            "type": "string",
+            "description": "The cashback amount of the band as a decimal string, e.g. `\"100.00\"`."
+          }
+        }
       },
       "PromoCode": {
         "type": "object",
