@@ -196,7 +196,8 @@ declare namespace Components {
             /**
              * What released the event: the quiet period after the last change passed, the maximum
              * wait since the first change was reached, or the last automation execution that made
-             * changes of the burst finished (`wait_for_automations`).
+             * changes of the burst finished and the quiet period after its changes arrived passed
+             * (`wait_for_automations`).
              *
              * example:
              * quiet_period
@@ -989,8 +990,10 @@ declare namespace Components {
             max_wait_seconds?: number;
             /**
              * Also hold the burst while automation executions that made its changes are still
-             * running, and fire as soon as the last of them finished (or paused, failed or was
-             * cancelled) once the quiet period has passed. Still bounded by `max_wait_seconds`.
+             * running. Once the last of them finished (or paused, failed or was cancelled), the
+             * quiet period runs from when its changes have arrived: entity changes reach the event
+             * catalog a few seconds after they are written, so a run can end before its last
+             * changes arrive. Still bounded by `max_wait_seconds`.
              *
              * example:
              * true

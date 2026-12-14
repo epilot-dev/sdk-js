@@ -1212,7 +1212,7 @@
           "wait_for_automations": {
             "type": "boolean",
             "default": false,
-            "description": "Also hold the burst while automation executions that made its changes are still\nrunning, and fire as soon as the last of them finished (or paused, failed or was\ncancelled) once the quiet period has passed. Still bounded by `max_wait_seconds`.\n",
+            "description": "Also hold the burst while automation executions that made its changes are still\nrunning. Once the last of them finished (or paused, failed or was cancelled), the\nquiet period runs from when its changes have arrived: entity changes reach the event\ncatalog a few seconds after they are written, so a run can end before its last\nchanges arrive. Still bounded by `max_wait_seconds`.\n",
             "example": true
           }
         }
@@ -1246,7 +1246,7 @@
               "max_wait",
               "automations_finished"
             ],
-            "description": "What released the event: the quiet period after the last change passed, the maximum\nwait since the first change was reached, or the last automation execution that made\nchanges of the burst finished (`wait_for_automations`).\n",
+            "description": "What released the event: the quiet period after the last change passed, the maximum\nwait since the first change was reached, or the last automation execution that made\nchanges of the burst finished and the quiet period after its changes arrived passed\n(`wait_for_automations`).\n",
             "example": "quiet_period"
           }
         },
