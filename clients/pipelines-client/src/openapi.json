@@ -1,0 +1,1432 @@
+{
+  "openapi": "3.0.2",
+  "info": {
+    "version": "0.1.0",
+    "title": "Pipelines API",
+    "description": "Org-wide pipelines (ordered stages and outcomes), where each stage starts on a Flow, and the pipeline the customer and installer portals show. Behind the `flow-builder-pipelines` feature flag.",
+    "contact": {
+      "name": "epilot",
+      "url": "https://docs.epilot.io"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://pipelines.sls.epilot.io"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Pipelines"
+    }
+  ],
+  "security": [
+    {
+      "EpilotAuth": []
+    }
+  ],
+  "paths": {
+    "/v1/pipelines": {
+      "get": {
+        "operationId": "listPipelines",
+        "summary": "listPipelines",
+        "description": "All pipelines of the organization, with the number of Flows each is connected to.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:view"
+          },
+          {
+            "action": "workflow:execution:trigger"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pipelines",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ListPipelinesResp"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPipeline",
+        "summary": "createPipeline",
+        "description": "Creates a pipeline. Stage and outcome ids are assigned by the server.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:create"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePipelineReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pipeline"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid pipeline",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/pipelines/{pipelineId}": {
+      "get": {
+        "operationId": "getPipeline",
+        "summary": "getPipeline",
+        "description": "A pipeline with its stages and outcomes, and the number of Flows it is connected to.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:view"
+          },
+          {
+            "action": "workflow:execution:trigger"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pipeline",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pipeline"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updatePipeline",
+        "summary": "updatePipeline",
+        "description": "Renames, recolours, reorders, adds and removes stages and outcomes, for every connected Flow at once. Removed ids are never reused. A removed stage's start is dropped from every connection; a removed outcome's tasks move to the outcome named in `redirects`.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:edit"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePipelineReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pipeline"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Changed since it was read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid pipeline",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deletePipeline",
+        "summary": "deletePipeline",
+        "description": "Deletes a pipeline and disconnects it from every Flow. Refused with 409 `portal_in_use` while a portal shows it, unless `portal_replacements` names a replacement (or null) for each of those Flows.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:delete"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletePipelineReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A portal shows it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/flows/{flowId}/pipelines": {
+      "get": {
+        "operationId": "getFlowPipelines",
+        "summary": "getFlowPipelines",
+        "description": "Pipelines connected to a Flow with their connections, the fit of each on the current Flow and its newest published versions, and the pipelines the customer and installer portals show.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:view"
+          },
+          {
+            "action": "workflow:execution:trigger"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Pipelines of the Flow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowPipelinesResp"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/flows/{flowId}/pipelines/{pipelineId}": {
+      "put": {
+        "operationId": "putFlowPipeline",
+        "summary": "putFlowPipeline",
+        "description": "Connects a pipeline to a Flow, or saves where its stages start, its optional end and its outcomes. Checked against the Flow as it is now (422 with `issues` when a start is not a valid boundary). A start that moves keeps its previous entries in `fallback_entries` for older Flow versions.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:edit"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutConnectionReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowPipeline"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Changed since it was read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The pipeline does not fit this Flow",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteFlowPipeline",
+        "summary": "deleteFlowPipeline",
+        "description": "Disconnects a pipeline from a Flow. Refused with 409 `portal_in_use` while a portal of this Flow shows it, unless `portal_replacements` names a replacement or null.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:edit"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisconnectReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Disconnected"
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A portal shows it",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/flows/{flowId}/portals": {
+      "put": {
+        "operationId": "putFlowPortals",
+        "summary": "putFlowPortals",
+        "description": "Chooses the pipeline the customer portal (`ecp`) and the installer portal show for this Flow, or none. The pipeline must be connected to the Flow.",
+        "tags": [
+          "Pipelines"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "workflow:definition:edit"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutFlowPortalsReq"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Saved",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FlowPortals"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Missing permission, or pipelines are not enabled for the organization (`feature_disabled`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Pipeline, connection or Flow not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Changed since it was read",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Pipeline not connected",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelinesErrorResp"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "EpilotAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization header with epilot OAuth2 bearer token",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "ListPipelinesResp": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Pipeline"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
+      },
+      "Pipeline": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineStage"
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineOutcome"
+            },
+            "maxItems": 10
+          },
+          "version": {
+            "type": "integer"
+          },
+          "used_in_flows": {
+            "type": "integer",
+            "description": "Number of Flows connected"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "stages",
+          "outcomes",
+          "version",
+          "created_at",
+          "updated_at"
+        ]
+      },
+      "PipelineStage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "example": "#4920F2"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
+        ]
+      },
+      "PipelineOutcome": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "example": "#4920F2"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "color"
+        ],
+        "description": "End state such as Won or Lost. Not a stage."
+      },
+      "PipelinesErrorResp": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineIssue"
+            }
+          },
+          "portals": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "flow_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "portal": {
+                  "type": "string",
+                  "enum": [
+                    "ecp",
+                    "installer"
+                  ]
+                }
+              },
+              "required": [
+                "flow_id",
+                "portal"
+              ]
+            }
+          }
+        },
+        "required": [
+          "error",
+          "message"
+        ]
+      },
+      "PipelineIssue": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": [
+              "error",
+              "warning"
+            ]
+          },
+          "target": {
+            "type": "string"
+          },
+          "node_id": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ]
+      },
+      "CreatePipelineReq": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "stages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "example": "#4920F2"
+                }
+              },
+              "required": [
+                "name",
+                "color"
+              ]
+            },
+            "minItems": 1,
+            "maxItems": 20
+          },
+          "outcomes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64
+                },
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80
+                },
+                "color": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "example": "#4920F2"
+                }
+              },
+              "required": [
+                "name",
+                "color"
+              ]
+            },
+            "maxItems": 10,
+            "default": []
+          }
+        },
+        "required": [
+          "name",
+          "stages"
+        ]
+      },
+      "UpdatePipelineReq": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/CreatePipelineReq"
+          }
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The version read; 409 when it is no longer current"
+          },
+          "redirects": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "nullable": true,
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "description": "For each removed outcome, the outcome its tasks move to (null drops them). Removed stages need no redirect: their tasks fall into the previous stage."
+          }
+        },
+        "required": [
+          "version"
+        ]
+      },
+      "DeletePipelineReq": {
+        "type": "object",
+        "properties": {
+          "portal_replacements": {
+            "$ref": "#/components/schemas/PortalReplacement"
+          }
+        }
+      },
+      "PortalReplacement": {
+        "type": "object",
+        "additionalProperties": {
+          "type": "string",
+          "nullable": true,
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "description": "Flow id -> pipeline id (or null for none) for every portal that uses the pipeline being removed"
+      },
+      "FlowPipelinesResp": {
+        "type": "object",
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "pipelines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FlowPipeline"
+            }
+          },
+          "portals": {
+            "$ref": "#/components/schemas/FlowPortals"
+          }
+        },
+        "required": [
+          "flow_id",
+          "pipelines",
+          "portals"
+        ]
+      },
+      "FlowPipeline": {
+        "type": "object",
+        "properties": {
+          "pipeline": {
+            "$ref": "#/components/schemas/Pipeline"
+          },
+          "connection": {
+            "$ref": "#/components/schemas/PipelineConnection"
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineVersionFit"
+            }
+          }
+        },
+        "required": [
+          "pipeline",
+          "connection",
+          "versions"
+        ]
+      },
+      "PipelineConnection": {
+        "type": "object",
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "pipeline_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "version": {
+            "type": "integer"
+          },
+          "starts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PipelineStart"
+            }
+          },
+          "ends": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "minItems": 1,
+                "maxItems": 50
+              }
+            },
+            "required": [
+              "entries"
+            ]
+          },
+          "outcomes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              },
+              "required": [
+                "entries"
+              ]
+            }
+          },
+          "updated_at": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "flow_id",
+          "pipeline_id",
+          "version",
+          "starts",
+          "outcomes",
+          "updated_at"
+        ]
+      },
+      "PipelineStart": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "minItems": 1,
+            "maxItems": 50
+          },
+          "fallback_entries": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "description": "Previous start, used by Flow versions that lack the current entries. Kept by the server."
+          }
+        },
+        "required": [
+          "entries",
+          "fallback_entries"
+        ]
+      },
+      "PipelineVersionFit": {
+        "type": "object",
+        "properties": {
+          "revision_id": {
+            "type": "string",
+            "description": "`current` for the Flow as it is now"
+          },
+          "name": {
+            "type": "string"
+          },
+          "published_at": {
+            "type": "string"
+          },
+          "fit": {
+            "type": "string",
+            "enum": [
+              "placed",
+              "earlier_start",
+              "partial",
+              "invalid"
+            ]
+          },
+          "starts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "placed",
+                "earlier_start",
+                "not_placed",
+                "unconfigured"
+              ]
+            }
+          },
+          "issues": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineIssue"
+            }
+          }
+        },
+        "required": [
+          "revision_id",
+          "fit",
+          "starts",
+          "issues"
+        ]
+      },
+      "FlowPortals": {
+        "type": "object",
+        "properties": {
+          "flow_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "ecp": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "installer": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "flow_id",
+          "ecp",
+          "installer",
+          "version"
+        ]
+      },
+      "PutConnectionReq": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The version read; omit when connecting"
+          },
+          "starts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              },
+              "required": [
+                "entries"
+              ],
+              "description": "First tasks or phases below the line where the stage starts"
+            },
+            "default": {}
+          },
+          "ends": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "entries": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 128
+                },
+                "minItems": 1,
+                "maxItems": 50
+              }
+            },
+            "required": [
+              "entries"
+            ]
+          },
+          "outcomes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "object",
+              "properties": {
+                "entries": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 128
+                  },
+                  "minItems": 1,
+                  "maxItems": 50
+                }
+              },
+              "required": [
+                "entries"
+              ]
+            },
+            "default": {}
+          }
+        }
+      },
+      "DisconnectReq": {
+        "type": "object",
+        "properties": {
+          "portal_replacements": {
+            "$ref": "#/components/schemas/PortalReplacement"
+          }
+        }
+      },
+      "PutFlowPortalsReq": {
+        "type": "object",
+        "properties": {
+          "ecp": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "installer": {
+            "type": "string",
+            "nullable": true,
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "version": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "ecp",
+          "installer"
+        ]
+      }
+    }
+  }
+}
