@@ -7,6 +7,12 @@ import type {
 } from 'openapi-client-axios';
 
 declare namespace Components {
+    namespace Parameters {
+        export type GeneratedBlockIdPathParam = string; // uuid
+    }
+    export interface PathParameters {
+        GeneratedBlockIdPathParam?: Parameters.GeneratedBlockIdPathParam /* uuid */;
+    }
     namespace Responses {
         export type BadGateway = Schemas.ErrorResp;
         export interface ConfirmUserInvalidRequest {
@@ -33,6 +39,15 @@ declare namespace Components {
         export type Forbidden = Schemas.ErrorResp;
         export type ForbiddenByRule = Schemas.ErrorResp | Schemas.FailedRuleErrorResp;
         export type GatewayTimeout = Schemas.ErrorResp;
+        export type GeneratedBlockConflict = Schemas.GeneratedBlockLimitError;
+        export type GeneratedBlockConversationResponse = Schemas.GeneratedBlockConversation;
+        export type GeneratedBlockLimitReached = Schemas.GeneratedBlockLimitError;
+        export type GeneratedBlockResponse = /**
+         * A custom block generated from an admin's description. It has at most one draft and one approved version. Pages place it as a `custom_block` with `props.__customPortalBlock.generatedBlockId`.
+         *
+         */
+        Schemas.GeneratedBlock;
+        export type GeneratedBlocksNotFound = Schemas.ErrorResp;
         export type InternalServerError = Schemas.ErrorResp;
         export type InvalidPortalConfigWrite = Schemas.ErrorResp | /**
          * A write refused by the portal config validation (`reason: PORTAL_VALIDATION_FAILED`); nothing was saved.
@@ -391,6 +406,17 @@ declare namespace Components {
             cad?: string[];
             calendar?: string[];
             other?: string[];
+        }
+        export interface AppendGeneratedBlockConversationRequest {
+            turns: [
+                GeneratedBlockConversationTurn,
+                ...GeneratedBlockConversationTurn[]
+            ];
+            /**
+             * The kind of draft to start when there is none. Rebuilds and repairs count toward no limit. Must match the open draft's kind when there is one.
+             *
+             */
+            kind?: "generation" | "rebuild" | "repair";
         }
         /**
          * Dictionary of epilot user attributes to claims
@@ -1136,7 +1162,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -1742,14 +1769,14 @@ declare namespace Components {
                 [name: string]: Block;
             };
             /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+             * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
              */
             notification_triggers?: NotificationTriggerConfig[];
             /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+             * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
              */
             engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
+            engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
             /**
              * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
              * example:
@@ -1809,7 +1836,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -2900,6 +2928,9 @@ declare namespace Components {
              */
             validation_rule_id?: string;
         }
+        export interface CreateGeneratedBlockRequest {
+            description: string;
+        }
         export interface CreateSupportRequest {
             report_type: SupportReportType;
             description: string;
@@ -2953,6 +2984,12 @@ declare namespace Components {
              * 5da0a718-c822-403d-9f5d-20d4584e0528
              */
             EntityId /* uuid */;
+            /**
+             * The `invitation_token` query parameter of a registration link issued by the portal. Proves the
+             * `contactId` and `email` of that link.
+             *
+             */
+            invitation_token?: string;
             /**
              * ID of the organization
              * example:
@@ -3220,7 +3257,7 @@ declare namespace Components {
             EntityId /* uuid */;
         }
         /**
-         * Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config.
+         * Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config.
          */
         export interface EngagementCenterTaskTemplates {
             /**
@@ -5355,6 +5392,273 @@ declare namespace Components {
              */
             download_url?: string; // uri
         }
+        /**
+         * A custom block generated from an admin's description. It has at most one draft and one approved version. Pages place it as a `custom_block` with `props.__customPortalBlock.generatedBlockId`.
+         *
+         */
+        export interface GeneratedBlock {
+            block_id: string; // uuid
+            org_id: string;
+            description: string;
+            /**
+             * The version end customers see. Absent until the first approval.
+             */
+            approved_version_id?: string;
+            /**
+             * The version being worked on. Never served to end customers.
+             */
+            draft_version_id?: string;
+            /**
+             * Set while the block is hidden. Hidden blocks are removed from every page end customers load.
+             */
+            hidden_at?: string; // date-time
+            /**
+             * Set while the block is deleted. It can be restored for 30 days.
+             */
+            deleted_at?: string; // date-time
+            created_at: string; // date-time
+            created_by?: string;
+            updated_at: string; // date-time
+            /**
+             * Increases with every change.
+             */
+            rev: number;
+        }
+        export interface GeneratedBlockAttributeRead {
+            /**
+             * Slug of the entity schema the attribute belongs to. Missing when the schema is not known.
+             * example:
+             * contract
+             */
+            slug?: string;
+            /**
+             * example:
+             * tariff_label
+             */
+            attribute: string;
+        }
+        export interface GeneratedBlockAttributeUsage {
+            /**
+             * example:
+             * tariff_label
+             */
+            attribute: string;
+            blocks: {
+                block_id: string;
+                description: string;
+            }[];
+        }
+        export interface GeneratedBlockBuildUpload {
+            version_id: string;
+            /**
+             * Presigned S3 URL, valid for 15 minutes.
+             */
+            upload_url: string;
+            /**
+             * The draft's `index.html` on the generated blocks CDN.
+             */
+            build_url: string;
+        }
+        export interface GeneratedBlockCheck {
+            /**
+             * example:
+             * accessibility
+             */
+            id: string;
+            status: "passed" | "failed" | "skipped";
+            detail?: string;
+        }
+        export interface GeneratedBlockConversation {
+            version_id?: string;
+            turns: GeneratedBlockConversationTurn[];
+        }
+        export interface GeneratedBlockConversationTurn {
+            role: "admin" | "assistant" | "system";
+            content: string;
+            created_at?: string; // date-time
+        }
+        export interface GeneratedBlockLimitError {
+            /**
+             * Error message
+             */
+            message?: string;
+            /**
+             * `GENERATED_BLOCK_APPROVED_LIMIT` (409), `GENERATED_BLOCK_GENERATION_LIMIT` (429) or `GENERATED_BLOCK_TURN_LIMIT` (429) for a limit; other generated block conflicts name their own.
+             *
+             */
+            reason?: string;
+            /**
+             * The organization's value of the limit that was reached.
+             */
+            limit?: number;
+        }
+        export interface GeneratedBlockLimits {
+            /**
+             * example:
+             * 20
+             */
+            approved_blocks: number;
+            /**
+             * example:
+             * 100
+             */
+            generations_per_month: number;
+            /**
+             * example:
+             * 30
+             */
+            model_turns_per_generation: number;
+        }
+        export interface GeneratedBlockQuota {
+            /**
+             * example:
+             * 2026-11
+             */
+            month: string;
+            limits: GeneratedBlockLimits;
+            approved_blocks: number;
+            generations: number;
+        }
+        export interface GeneratedBlockSource {
+            /**
+             * File path to file content.
+             */
+            files: {
+                [name: string]: string;
+            };
+        }
+        export interface GeneratedBlockUsage {
+            source: "global_blocks" | "page" | "revision";
+            portal: {
+                id: string;
+                name?: string;
+            };
+            /**
+             * Set for placements in a revision.
+             */
+            revision_id?: string;
+            page?: {
+                id: string;
+                slug?: string;
+                name?: string;
+            };
+            /**
+             * The id of the placed block on the page.
+             */
+            block_id: string;
+        }
+        export interface GeneratedBlockUsages {
+            usages: GeneratedBlockUsage[];
+            live_page_count: number;
+            status: "ok" | "partial";
+            /**
+             * Number of portals scanned.
+             */
+            scanned: number;
+        }
+        export interface GeneratedBlockVersion {
+            version_id: string;
+            block_id: string;
+            org_id: string;
+            state?: "draft" | "approved" | "previous";
+            /**
+             * What produced the version.
+             */
+            kind: "generation" | "rebuild" | "repair";
+            /**
+             * Tag of the Spark toolchain image that built and checked the version.
+             */
+            spark_image_tag?: string;
+            checks: GeneratedBlockCheck[];
+            /**
+             * The data the block reads, from its source.
+             */
+            reads: string[];
+            /**
+             * The entity attributes the block reads, from its source, with the schema when it is known.
+             */
+            attribute_reads?: GeneratedBlockAttributeRead[];
+            /**
+             * The journeys and pages the block links to, from its source.
+             */
+            opens: string[];
+            /**
+             * The admin who made the version.
+             */
+            made_by?: string;
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            build_uploaded_at?: string; // date-time
+            approved_at?: string; // date-time
+            /**
+             * When the version stopped being the approved one. Removed with its files 12 months later.
+             */
+            superseded_at?: string; // date-time
+            /**
+             * The month, German time, whose generation limit this draft was counted against. Unset for rebuilds and repairs.
+             * example:
+             * 2026-11
+             */
+            generation_month?: string;
+            /**
+             * Model (`assistant`) turns appended to this generation so far.
+             */
+            model_turns?: number;
+        }
+        export interface GeneratedBlockVersionRef {
+            version_id: string;
+        }
+        export interface GeneratedBlockVersionWithSource {
+            version_id: string;
+            block_id: string;
+            org_id: string;
+            state?: "draft" | "approved" | "previous";
+            /**
+             * What produced the version.
+             */
+            kind: "generation" | "rebuild" | "repair";
+            /**
+             * Tag of the Spark toolchain image that built and checked the version.
+             */
+            spark_image_tag?: string;
+            checks: GeneratedBlockCheck[];
+            /**
+             * The data the block reads, from its source.
+             */
+            reads: string[];
+            /**
+             * The entity attributes the block reads, from its source, with the schema when it is known.
+             */
+            attribute_reads?: GeneratedBlockAttributeRead[];
+            /**
+             * The journeys and pages the block links to, from its source.
+             */
+            opens: string[];
+            /**
+             * The admin who made the version.
+             */
+            made_by?: string;
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            build_uploaded_at?: string; // date-time
+            approved_at?: string; // date-time
+            /**
+             * When the version stopped being the approved one. Removed with its files 12 months later.
+             */
+            superseded_at?: string; // date-time
+            /**
+             * The month, German time, whose generation limit this draft was counted against. Unset for rebuilds and repairs.
+             * example:
+             * 2026-11
+             */
+            generation_month?: string;
+            /**
+             * Model (`assistant`) turns appended to this generation so far.
+             */
+            model_turns?: number;
+            build_url?: string;
+            source?: GeneratedBlockSource;
+        }
         export interface Grant {
             /**
              * Action for granting permission
@@ -6067,7 +6371,7 @@ declare namespace Components {
                 store_url?: string;
                 last_build?: /* Latest build/upload status for a platform (system-written). */ MobileBuildStatus;
             };
-            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls. */ MobileOtaConfig;
+            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel. */ MobileOtaConfig;
         }
         /**
          * Editable mobile fields for PUT. Only mobile-relevant settings + app branding can be changed. Portal-derived values (display_name, app_host), the portal logo, and system-written fields (credentials_status, app_store_id, last_build, …) are ignored if sent.
@@ -6088,10 +6392,10 @@ declare namespace Components {
                 store_url?: string;
             };
             branding?: MobileBranding;
-            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls. */ MobileOtaConfig;
+            ota?: /* OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel. */ MobileOtaConfig;
         }
         /**
-         * OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls.
+         * OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel.
          */
         export interface MobileOtaConfig {
             [name: string]: any;
@@ -6100,7 +6404,7 @@ declare namespace Components {
              */
             enabled?: boolean;
             /**
-             * Release channel this portal follows.
+             * Release channel the web serves this portal (canary when its organization is in canary, else stable). The app follows it, so it always runs what the web portal runs. Read-only: ignored on write.
              */
             channel?: "canary" | "stable";
             /**
@@ -6148,9 +6452,9 @@ declare namespace Components {
         }
         export interface NotificationTriggerConfig {
             /**
-             * The 360 event that fires this notification trigger. `entity_added` is the unified trigger written by the Portal Builder: it fires for both the entity-created and the entity-assigned event of its `entity_schema`. `entity_created` / `entity_assigned` are the legacy per-event triggers and keep working; when a portal has both a legacy row and an `entity_added` row for the same schema, the legacy row wins for its event.
+             * The 360 event that fires this notification trigger. `entity_added` is the unified trigger written by the Portal Builder: it fires for both the entity-created and the entity-assigned event of its `entity_schema`. `entity_created` / `entity_assigned` are the legacy per-event triggers and keep working; when a portal has both a legacy row and an `entity_added` row for the same schema, the legacy row wins for its event. `workflow_step_assigned` fires when a workflow step is assigned to the portal user, `workflow_step_overdue` when a step assigned to them becomes overdue.
              */
-            trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_overdue";
+            trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_assigned" | "workflow_step_overdue";
             /**
              * For `entity_added` / `entity_created` / `entity_assigned` triggers, the entity schema slug (e.g. `opportunity`, `order`) whose creation or assignment fires this trigger. Ignored for other trigger types.
              * example:
@@ -6609,6 +6913,14 @@ declare namespace Components {
              */
             complete_task_automatically?: boolean;
             /**
+             * `mode` of the task's journey (absent means fill). `review` makes the to-do a session task: the portal opens it through the Journey Session API.
+             */
+            journey_mode?: "fill" | "review";
+            /**
+             * `create_submission` of the task's journey (absent means true). `false` makes the to-do a session task: the portal opens it through the Journey Session API.
+             */
+            create_submission?: boolean;
+            /**
              * Row title rendered from the portal's `engagement_center_task_templates.title`. Absent when the portal has no title template or it rendered blank for this task; the client then shows `step_name`.
              */
             title?: string;
@@ -6719,6 +7031,21 @@ declare namespace Components {
              * false
              */
             show_in_navigation?: boolean;
+            /**
+             * Built-in icon of the page in the portal navigation
+             * example:
+             * bolt
+             */
+            icon_name?: string;
+            /**
+             * Uploaded icon of the page in the portal navigation; takes precedence over icon_name
+             */
+            custom_icon?: {
+                file_id: string;
+                url: string;
+                name?: string;
+                keep_original_colors?: boolean;
+            };
             /**
              * Whether the page is public
              * example:
@@ -6890,6 +7217,21 @@ declare namespace Components {
              */
             show_in_navigation?: boolean;
             /**
+             * Built-in icon of the page in the portal navigation
+             * example:
+             * bolt
+             */
+            icon_name?: string;
+            /**
+             * Uploaded icon of the page in the portal navigation; takes precedence over icon_name
+             */
+            custom_icon?: {
+                file_id: string;
+                url: string;
+                name?: string;
+                keep_original_colors?: boolean;
+            };
+            /**
              * Whether the page is public
              * example:
              * true
@@ -6971,7 +7313,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -7577,14 +7920,14 @@ declare namespace Components {
                 [name: string]: Block;
             };
             /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+             * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
              */
             notification_triggers?: NotificationTriggerConfig[];
             /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+             * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
              */
             engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
+            engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
             /**
              * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
              * example:
@@ -7974,7 +8317,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -8700,7 +9044,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -9340,776 +9685,19 @@ declare namespace Components {
             };
         }
         /**
-         * The portal config as `upsertPortal` returns it, with the validation of what was written.
+         * The current state of one of the contact's consents, given for a consent definition.
          */
-        export interface PortalConfigWriteResult {
-            mobile_config?: /* Mobile app configuration for the portal. Stored inside the portal's config object. Identifiers/branding are non-secret; signing credentials live in a secure store, never here. */ MobileConfig;
+        export interface PortalContactConsent {
             /**
-             * Enable/Disable the portal access
-             */
-            enabled?: boolean;
-            /**
-             * A short name to identify your portal
-             * example:
-             * Installer Portal
-             */
-            name?: string;
-            /**
-             * The URL on which the portal is accessible
-             * example:
-             * abc.com
-             */
-            domain?: string;
-            /**
-             * Mark true if the domain is an Epilot domain
-             */
-            is_epilot_domain?: boolean;
-            /**
-             * The URL on which the portal is accessible
-             * example:
-             * example-portal-12345.ecp.epilot.cloud
-             */
-            epilot_domain?: string;
-            domain_settings?: /* Domain settings for the portal */ DomainSettings;
-            design_id?: /**
-             * Entity ID
+             * ID of the consent definition (one topic on one channel)
              * example:
              * 5da0a718-c822-403d-9f5d-20d4584e0528
              */
-            EntityId /* uuid */;
-            header?: /**
-             * Settings of the portal's header bar, stored once per portal.
-             *
-             */
-            PortalHeader;
+            definition_id: string;
             /**
-             * Allowed portal entities for the portal
-             * example:
-             * [
-             *   "contact",
-             *   "contract"
-             * ]
+             * `pending` waits for the double opt-in confirmation.
              */
-            allowed_portal_entities?: string[];
-            self_registration_setting?: "ALLOW_WITH_CONTACT_CREATION" | "ALLOW_WITHOUT_CONTACT_CREATION" | "DENY" | "ALWAYS_CREATE_CONTACT" | "DISALLOW_COMPLETELY" | "BLOCK_IF_PORTAL_USER_EXISTS";
-            /**
-             * Controls behavior of self-registration when account is the registration
-             * entity. `BLOCK_IF_PORTAL_USER_EXISTS` matches an existing account and
-             * rejects the request when any portal user is already linked to that
-             * account (no creation). Blocking can also be enabled on the other
-             * non-create modes via `block_registration_if_portal_user_exists`.
-             *
-             */
-            self_registration_account_setting?: "ALLOW_WITH_CREATION" | "DENY" | "ALWAYS_CREATE" | "BLOCK_IF_PORTAL_USER_EXISTS" | "DISALLOW_COMPLETELY";
-            /**
-             * Account-mode only. Reject registration when the resolved account already
-             * has any portal user (any portal user whose mapped contact is linked to
-             * the account).
-             *
-             */
-            block_registration_if_portal_user_exists?: boolean;
-            /**
-             * Entity type used as the primary identifier for self-registration
-             */
-            self_registration_entity?: "contact" | "account";
-            registration_target_group?: /**
-             * Limits who can get a portal user to existing contacts or accounts matching targets,
-             * with the same rules as page and block visibility. Targets are evaluated against the
-             * registration entity (`self_registration_entity`): the contact in contact mode, the
-             * account in account mode. Applies wherever an existing record is resolved for a new
-             * portal user: self-registration, SSO sign-in, journeys and invitations by contact id.
-             * Contacts and accounts created during registration (per `self_registration_setting`
-             * or `self_registration_account_setting`) are not checked. A self-registration outside
-             * the group is rejected exactly like one with no matching record
-             * (`SELF_REGISTRATION_NOT_ALLOWED`, or `ACCOUNT_NOT_VERIFIED` in account mode); a
-             * request naming the contact explicitly fails with `NOT_IN_REGISTRATION_TARGET_GROUP`.
-             * The registration pre-check (`checkContactExists`) answers `exists: false` for a
-             * record outside the group, so sign-up stops at the identification step.
-             * If target matching fails, registration is rejected. Without targets every matching
-             * record can register. The group also applies to `identifyContact`.
-             *
-             */
-            RegistrationTargetGroup;
-            /**
-             * Enable or disable user account self management
-             * example:
-             * false
-             */
-            user_account_self_management?: boolean;
-            feature_settings?: /* Feature settings for the portal */ PortalFeatureSettings;
-            /**
-             * Access token for the portal
-             */
-            accessToken?: string;
-            advanced_mfa?: {
-                /**
-                 * Advanced MFA feature flag
-                 */
-                enabled?: boolean;
-            };
-            /**
-             * Authentication settings for the portal
-             */
-            auth_settings?: {
-                passwordless_login?: {
-                    /**
-                     * Passwordless login feature flag
-                     */
-                    enabled?: boolean;
-                };
-                /**
-                 * Opt-in, set by the configuring user. When enabled, a second factor is enforced after the password and portal users can add passkeys (fingerprint, face or device PIN) as one variant of it, next to the email code of advanced_mfa. Users with a passkey use it by default; with advanced_mfa off, the passkey is the only second factor once a user has added one. On passwordless portals a passkey can replace the email code. Passkeys are bound to the domain they were added on. Default off; turning it off again restores the previous behaviour and keeps registered passkeys.
-                 *
-                 */
-                passkeys?: {
-                    /**
-                     * Enforce a second factor and allow passkeys as one variant of it
-                     */
-                    enabled?: boolean;
-                };
-                entry_point?: "PASSWORD" | "SSO";
-                preferred_sso_providers?: /**
-                 * URL-friendly slug to use as organization-unique identifier for Provider
-                 * example:
-                 * office-365-login
-                 */
-                ProviderSlug /* [0-9a-z_-]+ */[];
-                /**
-                 * Decide whether to automatically redirect to the provider page during login, which would completely bypass showing the portal authentication page.
-                 */
-                auto_redirect_to_sso?: boolean;
-                /**
-                 * Opt-in. When true, suppresses responses that reveal whether a user exists for public, pre-authentication actions (the login entry-point check and self-registration), at the expense of some UX. Already-authenticated actions are unaffected. Default false.
-                 *
-                 */
-                prevent_user_enumeration?: boolean;
-            };
-            /**
-             * AWS Cognito Pool details for the portal. Pool and client identifiers are server-managed and ignored on write.
-             */
-            cognito_details?: {
-                /**
-                 * Cognito user pool client ID
-                 * example:
-                 * 6bsd0jkgoie74k2i8mrhc1vest
-                 */
-                cognito_user_pool_client_id?: string;
-                /**
-                 * Cognito user pool client ID used by the native portal apps (longer refresh token validity)
-                 * example:
-                 * 3k9fj2l1m0n8b7v6c5x4z3a2s1
-                 */
-                cognito_mobile_client_id?: string;
-                /**
-                 * Cognito user pool ARN
-                 * example:
-                 * arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341
-                 */
-                cognito_user_pool_arn?: string;
-                /**
-                 * Cognito user pool ID
-                 * example:
-                 * eu-central-1_CUEQRNbUb
-                 */
-                cognito_user_pool_id?: string;
-                /**
-                 * Timeouts for the cognito tokens
-                 */
-                timeouts?: {
-                    /**
-                     * Timeout for the refresh token
-                     * example:
-                     * 300
-                     */
-                    refresh_token?: number;
-                    /**
-                     * Timeout for the access token
-                     * example:
-                     * 300
-                     */
-                    access_token?: number;
-                    /**
-                     * Timeout for the id token
-                     * example:
-                     * 300
-                     */
-                    id_token?: number;
-                };
-                /**
-                 * Advanced authentication settings for the portal
-                 */
-                advanced_authentication?: {
-                    /**
-                     * Enables detailed logging of user authentication attempts including risk assessments, IP addresses, user agents, and device information. These logs can be used for security analysis and monitoring.
-                     * example:
-                     * true
-                     */
-                    user_activity_logging?: boolean;
-                    /**
-                     * Automatically assesses risk for every authentication session. Based on risk ratings, can block authentication or require MFA for suspicious sign-in attempts. Helps protect user accounts from potential attacks by adapting security measures in real-time.
-                     * example:
-                     * true
-                     */
-                    adaptive_authentication?: boolean;
-                    /**
-                     * Checks passwords against databases of leaked and commonly-guessed passwords during sign-up, sign-in, and password reset. Blocks or warns users when insecure passwords are detected, preventing unauthorized access from compromised credentials.
-                     * example:
-                     * true
-                     */
-                    compromised_credentials_detection?: boolean;
-                };
-                /**
-                 * Password policy for the portal
-                 */
-                password_policy?: {
-                    /**
-                     * Minimum password length
-                     * example:
-                     * 8
-                     */
-                    minimum_length?: number;
-                    /**
-                     * Maximum password length
-                     * example:
-                     * 256
-                     */
-                    maximum_length?: number;
-                    /**
-                     * Require lowercase characters
-                     * example:
-                     * true
-                     */
-                    require_lowercase?: boolean;
-                    /**
-                     * Require uppercase characters
-                     * example:
-                     * true
-                     */
-                    require_uppercase?: boolean;
-                    /**
-                     * Require numbers
-                     * example:
-                     * true
-                     */
-                    require_numbers?: boolean;
-                    /**
-                     * Require symbols
-                     * example:
-                     * true
-                     */
-                    require_symbols?: boolean;
-                    /**
-                     * Number of previous passwords a user is prevented from reusing. Set to 0 to disable reuse prevention. Maps to Cognito's PasswordHistorySize and requires the user pool to be on the Essentials or Plus feature plan.
-                     * example:
-                     * 3
-                     */
-                    password_history_size?: number;
-                };
-            };
-            /**
-             * Stringified object with configuration details
-             */
-            config?: string;
-            /**
-             * Deprecated. Use registration_identifiers instead.
-             * example:
-             * [
-             *   "email",
-             *   "last_name"
-             * ]
-             */
-            contact_identifiers?: string[];
-            /**
-             * example:
-             * {
-             *   "contact": [
-             *     "name",
-             *     "address"
-             *   ],
-             *   "contract": [
-             *     "installment_amount"
-             *   ]
-             * }
-             */
-            approval_state_attributes?: {
-                [name: string]: string[];
-            };
-            email_templates?: /* Email templates used for authentication and internal processes */ EmailTemplates;
-            /**
-             * Teaser & Banner Image web links
-             */
-            images?: {
-                /**
-                 * URL of the order left teaser image
-                 * example:
-                 * https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg
-                 */
-                orderLeftTeaser?: string | null;
-                /**
-                 * URL of the order right teaser image
-                 * example:
-                 * https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg
-                 */
-                orderRightTeaser?: string | null;
-                /**
-                 * URL of the welcome banner image
-                 * example:
-                 * https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg
-                 */
-                welcomeBanner?: string | null;
-            };
-            /**
-             * Identifiers used to identify an entity by a portal user. Deprecated. Use contract_identifiers instead.
-             */
-            entity_identifiers?: {
-                type?: {
-                    /**
-                     * Enable/Disable the entity identifier
-                     */
-                    isEnabled?: boolean;
-                    /**
-                     * Attributes used to identify an entity
-                     */
-                    attributes?: string[];
-                };
-            };
-            /**
-             * Identifiers to identify a contract by a portal user.
-             * example:
-             * [
-             *   {
-             *     "name": "email",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "last_name",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "contract_number",
-             *     "schema": "contract"
-             *   }
-             * ]
-             */
-            contract_identifiers?: ContractIdentifier[];
-            /**
-             * What the built-in self-assignment (without a contractIdentification hook) assigns once the `contract_identifiers` match a Contract:
-             *   - `contracts`: the user's Contact is added as a customer of the Contract.
-             *   - `customer_to_portal_user`: the Contract's customers (Contacts and Accounts) are added to the Portal User's `represents`. The Portal User sees all their data, including Contracts, transitively. Mirrors the `contact_to_portal_user` assignment mode of the contractIdentification hook.
-             *
-             */
-            self_assignment_mode?: "contracts" | "customer_to_portal_user";
-            /**
-             * Configuration for contract selector in the portal
-             */
-            contract_selector_config?: {
-                /**
-                 * Whether to show inactive contracts in the selector
-                 */
-                show_inactive?: boolean;
-                /**
-                 * Path to the property to use as the contract title
-                 */
-                title_path?: string;
-            };
-            /**
-             * Identifiers to identify a contact of a portal user during the registration.
-             * example:
-             * [
-             *   {
-             *     "name": "last_name",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "contract_number",
-             *     "schema": "contract"
-             *   }
-             * ]
-             */
-            registration_identifiers?: ContractIdentifier[];
-            /**
-             * Slug of the portal role portal users of this portal get unless they have their own
-             * `role`. Unset means the built-in default role of the portal type, e.g.
-             * `default_end_customer_portal_role`.
-             *
-             * example:
-             * default_end_customer_portal_role
-             */
-            default_role?: string;
-            /**
-             * Slugs of the portal roles a portal user of this portal may be given (portal_user
-             * `role`). The default role is always allowed, whether or not it is listed.
-             *
-             * example:
-             * [
-             *   "b2b_admin",
-             *   "b2b_viewer"
-             * ]
-             */
-            allowed_roles?: string[];
-            record_access?: /**
-             * Which records portal users see in the portal's lists, per record type (schema slug). A
-             * record type without an entry uses its default rule (`record_access_defaults`), or else any
-             * of its relation attributes that can hold a contact. Entries for `contact`, `account`,
-             * `file` and `portal_user` are ignored.
-             *
-             * example:
-             * {
-             *   "contract": {
-             *     "conditions": [
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "customer"
-             *       },
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "property_manager"
-             *       }
-             *     ]
-             *   },
-             *   "meter": {
-             *     "conditions": [
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "customer"
-             *       },
-             *       {
-             *         "type": "relation_attribute",
-             *         "through": "contract",
-             *         "attribute": "customer"
-             *       },
-             *       {
-             *         "type": "relation_attribute",
-             *         "through": "contract",
-             *         "attribute": "property_manager"
-             *       }
-             *     ]
-             *   },
-             *   "ticket": {
-             *     "conditions": [
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "customer"
-             *       }
-             *     ]
-             *   }
-             * }
-             */
-            RecordAccess;
-            record_access_defaults?: /**
-             * Read-only. The default rule per record type, in the shape of `record_access`. Ignored on
-             * write.
-             *
-             */
-            RecordAccessDefaults;
-            /**
-             * Surfaces this portal's data is reached from besides the portal UI itself (public journeys on the website, chat). Configured under Security > Surfaces. Each surface defines how a caller authenticates and what data access applies on it; the portal UI is the implicit default surface (login, default scope) and is not listed here. A surface with `authentication: registration_identifiers` is what makes `identifyContact` issue tokens for this portal: without one, `identifyContact` returns 403.
-             *
-             */
-            surfaces?: /**
-             * One surface a portal's data is reached from (see `surfaces` on the portal config).
-             *
-             * A surface names how callers authenticate on it and what they may reach once they
-             * have. Data access is always a subset of the portal's own: a schema not in
-             * `allowed_portal_entities` cannot be opened up by a surface, and the portal's
-             * contact-relation rules still apply underneath the surface's own.
-             *
-             * Tokens minted for a surface (currently: contact identification tokens for
-             * `registration_identifiers` surfaces) carry the surface id. The surface's data
-             * access is resolved from the portal config on every request, not baked into the
-             * token, so tightening a surface applies to tokens already in circulation.
-             *
-             */
-            PortalSurface[];
-            /**
-             * Account-mode only. Identifiers on the contact entity of the primarily
-             * identified account. Used to pick an existing related contact within the
-             * resolved account; if none matches, the values are written onto the new
-             * contact that is created and linked to the account.
-             *
-             * example:
-             * [
-             *   {
-             *     "name": "first_name",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "last_name",
-             *     "schema": "contact"
-             *   }
-             * ]
-             */
-            contact_identifiers_for_account?: RegistrationIdentifier[];
-            /**
-             * Contact attributes collected from the user during self-registration that are
-             * written onto the newly created contact but are not used to identify an
-             * existing one.
-             *
-             * example:
-             * [
-             *   {
-             *     "name": "first_name",
-             *     "required": true
-             *   },
-             *   {
-             *     "name": "last_name",
-             *     "required": true
-             *   }
-             * ]
-             */
-            additional_contact_attributes?: /**
-             * A contact attribute that is collected from the user during self-registration
-             * and written onto the newly created contact, but is NOT used to identify
-             * an existing contact.
-             *
-             */
-            AdditionalContactAttribute[];
-            /**
-             * Journeys automatically opened on a portal user action
-             */
-            triggered_journeys?: {
-                trigger_name?: "FIRST_LOGIN" | "ACCEPT_ORDER" | "DECLINE_ORDER";
-                journey_id?: /**
-                 * Entity ID
-                 * example:
-                 * 5da0a718-c822-403d-9f5d-20d4584e0528
-                 */
-                EntityId /* uuid */;
-                /**
-                 * Context parameters forwarded to the journey when it is
-                 * auto-triggered. Values may contain handlebars templates
-                 * that reference the available context (e.g.
-                 * `{{contact._id}}`, `{{portal_user.email}}`,
-                 * `{{order._id}}`) — these are resolved at trigger time by
-                 * `GET /v2/portal/config/triggered-journeys/{trigger_name}`
-                 * using the caller's auth context plus runtime entities
-                 * supplied via the `context_entities` query param.
-                 *
-                 */
-                context_params?: {
-                    key?: string;
-                    value?: string;
-                }[];
-            }[];
-            /**
-             * Rules for editing an entity by a portal user
-             */
-            entity_edit_rules?: {
-                slug?: /**
-                 * URL-friendly identifier for the entity schema
-                 * example:
-                 * contact
-                 */
-                EntitySlug;
-                /**
-                 * example:
-                 * first_name
-                 */
-                attribute?: string;
-                rule_type?: "cadence" | "relative_to_current_value" | "days_before_date" | "overdue_payments";
-                cadence_period_type?: "days" | "weeks" | "months";
-                /**
-                 * example:
-                 * 1
-                 */
-                cadence_period?: number;
-                /**
-                 * example:
-                 * 1
-                 */
-                changes_allowed?: number;
-                /**
-                 * example:
-                 * 1
-                 */
-                grace_period?: number;
-                /**
-                 * example:
-                 * 10%
-                 */
-                allowed_increment?: string;
-                /**
-                 * example:
-                 * 10%
-                 */
-                allowed_decrement?: string;
-                /**
-                 * example:
-                 * 10
-                 */
-                number_of_days_before_restriction?: number;
-            }[];
-            allowed_file_extensions?: /* Allowed file extensions for upload */ AllowedFileExtensions;
-            /**
-             * Prevent indexing by search engines
-             */
-            prevent_search_engine_indexing?: boolean;
-            /**
-             * Grace period in days for meter readings
-             */
-            meter_reading_grace_period?: number;
-            /**
-             * Number of years to look back for showing inactive contracts in the portal
-             */
-            inactive_contract_cutoff_years?: number;
-            /**
-             * Whether this is a dummy/test portal configuration
-             */
-            is_dummy?: boolean;
-            /**
-             * Always true. Legacy v2 storage was migrated; field kept for compatibility and will be removed.
-             */
-            is_v3_item?: boolean;
-            /**
-             * The revision currently live on this portal. Absent until the first publish.
-             * example:
-             * 2026-08-25T14:03:11.482Z-a7f3c1d9
-             */
-            published_revision_id?: string;
-            portal_id?: /**
-             * ID of the portal
-             * example:
-             * 453ad7bf-86d5-46c8-8252-bcc868df5e3c
-             */
-            PortalId;
-            /**
-             * Key of the portal config
-             * example:
-             * PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c
-             */
-            portal_sk_v3?: string;
-            origin?: /* Origin of the portal */ Origin;
-            pages?: {
-                [name: string]: Page;
-            };
-            /**
-             * Portal-level blocks shared across all pages (e.g. footer). Keyed by block id.
-             */
-            global_blocks?: {
-                [name: string]: Block;
-            };
-            /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
-             */
-            notification_triggers?: NotificationTriggerConfig[];
-            /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
-             */
-            engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
-            /**
-             * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
-             * example:
-             * {
-             *   "de": "Mein Postfach",
-             *   "en": "My inbox"
-             * }
-             */
-            engagement_center_title?: {
-                [name: string]: string;
-            };
-            /**
-             * ID of the organization
-             * example:
-             * 12345
-             */
-            id?: string;
-            /**
-             * ID of the organization
-             * example:
-             * 12345
-             */
-            organization_id?: string;
-            /**
-             * Blueprint instance ids managing this portal. Server-managed: ignored (stripped) on every write from a user.
-             *
-             */
-            _manifest?: string[];
-            /**
-             * Id of this portal in the blueprint source. Set once: a blueprint install or update (portal create, `page_upsert_mode=slug`, or a revision with `revision_source` `blueprint_sync`) may give a portal the lineage it does not have yet, unless another portal of the organization holds it. A portal created as a copy next to the organization's live portal of its origin (downgraded to `ADDITIONAL_PORTAL`) never takes it. After that it never changes; every other write keeps the stored value. Locks nothing on its own.
-             *
-             */
-            _lineage_id?: string;
-            /**
-             * Lineage ids of pages detached from their blueprint; a blueprint sync leaves them alone. Server-managed.
-             *
-             */
-            detached_lineage_ids?: string[];
-            /**
-             * Only present on write responses: blueprint-managed pages/blocks the request tried to change. Their stored version was kept and the rest of the save succeeded.
-             *
-             */
-            held_back?: /* A blueprint-managed page or block a write tried to change; the stored version was kept. */ HeldBackNode[];
-            /**
-             * Organization settings
-             */
-            org_settings?: {
-                /**
-                 * Canary feature flag
-                 */
-                canary?: {
-                    /**
-                     * Enable/Disable the canary feature
-                     */
-                    enabled?: boolean;
-                };
-                /**
-                 * Disable Advanced Usage Metrics
-                 */
-                notracking?: {
-                    /**
-                     * Disable browser-side scripts that track advanced usage metrics
-                     */
-                    enabled?: boolean;
-                };
-            };
-            /**
-             * Feature flags for the portal
-             */
-            feature_flags?: {
-                [name: string]: boolean;
-            };
-            /**
-             * Public portal config only. The validation rules referenced by `validation_rule_id` on the
-             * registration fields and the `contract_identifiers`, keyed by rule ID, so the registration and
-             * add-contract forms can check values as they are typed. Present only when such rules are configured.
-             *
-             */
-            registration_validation_rules?: {
-                [name: string]: /* A validation rule of the organization, as embedded in the public portal config. */ RegistrationValidationRule;
-            };
-            /**
-             * Permissions granted to a portal user while accessing entities
-             */
-            grants?: Grant[];
-            identity_providers?: ProviderPublicConfig[];
-            /**
-             * Present only when the request carried a valid `x-portal-preview-token`: the config is this revision's, not the live one.
-             *
-             */
-            preview_revision?: {
-                /**
-                 * example:
-                 * 2026-08-25T14:03:11.482Z-a7f3c1d9
-                 */
-                revision_id: string;
-                name?: string;
-                created_at: string; // date-time
-            };
-            /**
-             * Findings for the portal this write leaves behind; absent when the validation could not run.
-             *
-             */
-            validation?: {
-                /**
-                 * `true` when there is no finding with severity `error`.
-                 */
-                valid: boolean;
-                /**
-                 * Errors first, then warnings.
-                 */
-                findings: /* One thing the portal config validation found. */ PortalValidationFinding[];
-            };
+            status: "active" | "pending" | "declined" | "unknown";
         }
         /**
          * Contact attributes a portal user can change. Other attributes are ignored.
@@ -10482,9 +10070,129 @@ declare namespace Components {
              */
             read: boolean;
             /**
+             * Identity of the notification trigger that created the notification (`<trigger_type>:<entity_schema>:<template_id>`). Absent for notifications that no trigger created.
+             * example:
+             * entity_added:contract:0d3a1f2b-9b4e-4c53-8a35-0c5f1a7d2e61
+             */
+            trigger_key?: string;
+            /**
              * Optional URL the notification points to.
              */
             redirect_url?: string;
+            /**
+             * Notification category of the notification's template: the value of the template's `category` attribute (an option of the `notification_template` schema, see `GET /v2/portal/notification-categories`). Absent for notifications of templates without a category.
+             * example:
+             * invoices_payments
+             */
+            category?: string;
+            call_to_action?: /* Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`. */ PortalNotificationJourneyCallToAction;
+        }
+        /**
+         * A notification category of the organization as shown in the portal: an option of the `category` select attribute of the organization's `notification_template` schema. Custom notification templates belong to at most one category, and a portal user switches each category's channels on or off in their notification preferences. A template without a category is always sent.
+         */
+        export interface PortalNotificationCategory {
+            /**
+             * The option value: what a template stores in its `category` attribute and the key of the portal user's per-category preferences.
+             * example:
+             * invoices_payments
+             */
+            id: string; // ^[a-z0-9_]{1,64}$
+            /**
+             * The option title as entered by the admin. The portal translates the preset categories by `id` and shows this for custom ones.
+             * example:
+             * Invoices and payments
+             */
+            name: string;
+            /**
+             * One line shown under the name (the option's description). Absent when not set.
+             * example:
+             * New invoice, payment received, payment reminder
+             */
+            description?: string;
+            /**
+             * Whether the category is one of the preset categories the portal has translations for.
+             * example:
+             * true
+             */
+            preset: boolean;
+            /**
+             * The calling portal user's effective channel state for this category, computed from their stored notification preferences exactly as delivery decides it: the user's stored per-category switch, else their legacy global `email` / `in_app` preference (`in_app` absent = on, `email` absent = off). The portal renders these as the switch state instead of deriving it client-side.
+             */
+            channels: {
+                /**
+                 * Whether notifications of this category are emailed to the user.
+                 * example:
+                 * false
+                 */
+                email: boolean;
+                /**
+                 * Whether notifications of this category appear in the portal.
+                 * example:
+                 * true
+                 */
+                in_app: boolean;
+            };
+        }
+        export interface PortalNotificationCategoryList {
+            results: /* A notification category of the organization as shown in the portal: an option of the `category` select attribute of the organization's `notification_template` schema. Custom notification templates belong to at most one category, and a portal user switches each category's channels on or off in their notification preferences. A template without a category is always sent. */ PortalNotificationCategory[];
+        }
+        /**
+         * Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`.
+         */
+        export interface PortalNotificationJourneyCallToAction {
+            type: "journey";
+            /**
+             * example:
+             * 3fa85f64-5717-4562-b3fc-2c963f66afa6
+             */
+            journey_id: string;
+            /**
+             * Button label the flow author set for the task's journey (`portal_button_label`).
+             * example:
+             * Zählerstand melden
+             */
+            label?: string;
+            /**
+             * Context parameters to open the journey with: the task's own, the context entity (`<schema>_id`), and `wf_execution_id` / `wf_task_id` so the Workflows API completes the task on submission.
+             */
+            context_params: {
+                /**
+                 * example:
+                 * wf_execution_id
+                 */
+                key: string;
+                /**
+                 * example:
+                 * 7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f
+                 */
+                value: string;
+            }[];
+            /**
+             * The task the journey belongs to, with its journey session settings. A task that reviews a journey session (`mode: review`) or hands over without a submission (`create_submission: false`) is opened through the Journey Session API (`open_for_task`), not as a fresh journey.
+             */
+            task?: {
+                /**
+                 * example:
+                 * 7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f
+                 */
+                flow_execution_id: string;
+                /**
+                 * example:
+                 * 2mukrc46bqq
+                 */
+                task_id: string;
+                /**
+                 * The execution's context entity the journey is opened for.
+                 */
+                entity_id?: string;
+                /**
+                 * example:
+                 * contract
+                 */
+                entity_schema?: string;
+                mode?: "fill" | "review";
+                create_submission?: boolean;
+            };
         }
         export interface PortalRevision {
             /**
@@ -10848,7 +10556,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -11724,6 +11433,28 @@ declare namespace Components {
             _schema: "portal_user";
         }
         /**
+         * Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal user's legacy global `email` / `in_app` choice (`in_app` absent = on, `email` absent = off: email is opt-in). Ignored while `portal-notification-categories` is off for the org.
+         * example:
+         * {
+         *   "invoices_payments": {
+         *     "email": false,
+         *     "in_app": true
+         *   }
+         * }
+         */
+        export interface PortalUserNotificationCategoryPreferences {
+            [name: string]: {
+                /**
+                 * Whether the portal user receives this category by email.
+                 */
+                email?: boolean;
+                /**
+                 * Whether the portal user receives this category in the portal.
+                 */
+                in_app?: boolean;
+            };
+        }
+        /**
          * Resolved notification preferences of a portal user. In-app notifications are opt-out: when never stored on the portal user they resolve to enabled (true). Email notifications are opt-in: when never stored they resolve to disabled (false).
          */
         export interface PortalUserNotificationPreferences {
@@ -11739,6 +11470,17 @@ declare namespace Components {
              * false
              */
             email: boolean;
+            categories?: /**
+             * Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal user's legacy global `email` / `in_app` choice (`in_app` absent = on, `email` absent = off: email is opt-in). Ignored while `portal-notification-categories` is off for the org.
+             * example:
+             * {
+             *   "invoices_payments": {
+             *     "email": false,
+             *     "in_app": true
+             *   }
+             * }
+             */
+            PortalUserNotificationCategoryPreferences;
         }
         export interface PortalUserPasskey {
             /**
@@ -12048,6 +11790,18 @@ declare namespace Components {
                  * If true, the task is auto completed when the journey is completed
                  */
                 complete_task_automatically?: boolean;
+                /**
+                 * Who runs the journey session of the task, relayed from the Workflows API (absent means person). The Workflows API hides automated tasks from portals.
+                 */
+                run_by?: "person" | "automated";
+                /**
+                 * How the journey session opens for the task, relayed from the Workflows API (absent means fill). `review` makes the task a session task: the portal opens it through the Journey Session API.
+                 */
+                mode?: "fill" | "review";
+                /**
+                 * Whether finishing the journey creates a submission, relayed from the Workflows API (absent means true). `false` makes the task a session task: the portal opens it through the Journey Session API.
+                 */
+                create_submission?: boolean;
             };
             assigned_to?: string[];
             /**
@@ -13037,6 +12791,21 @@ declare namespace Components {
              */
             show_in_navigation?: boolean;
             /**
+             * Built-in icon of the page in the portal navigation
+             * example:
+             * bolt
+             */
+            icon_name?: string;
+            /**
+             * Uploaded icon of the page in the portal navigation; takes precedence over icon_name
+             */
+            custom_icon?: {
+                file_id: string;
+                url: string;
+                name?: string;
+                keep_original_colors?: boolean;
+            };
+            /**
              * Whether the page is public
              * example:
              * true
@@ -13373,13 +13142,26 @@ declare namespace Components {
                 };
             }[];
         }
+        export interface SaveGeneratedBlockDraftRequest {
+            source: GeneratedBlockSource;
+            kind?: "generation" | "rebuild" | "repair";
+            spark_image_tag?: string;
+            checks?: GeneratedBlockCheck[];
+            reads?: string[];
+            /**
+             * The entity attributes the block reads, from its source, with the schema when it is known.
+             */
+            attribute_reads?: GeneratedBlockAttributeRead[];
+            opens?: string[];
+            made_by?: string;
+        }
         export interface SavePortalFile {
             /**
              * Origin of the portal
              */
             origin: /* Origin of the portal */ Origin;
             /**
-             * Only for portals with versioning enabled. `true` uploads the files and returns their URLs without changing the portal: the caller puts them into its next revision, and they go live when that revision is published. Otherwise the uploaded images are committed as a published revision named `Updated via API`.
+             * `true` uploads the files and returns their URLs without changing the portal: the caller puts them into its next revision, and they go live when that revision is published. Otherwise the uploaded images are committed as a published revision named `Updated via API`.
              *
              */
             draft?: boolean;
@@ -13599,6 +13381,14 @@ declare namespace Components {
                     _tags?: string[];
                 };
             };
+            /**
+             * Files the triggering entity change is about (the file itself, or files added to the entity's `_files`). Used only when the activity does not name a file.
+             */
+            file_ids?: string[];
+        }
+        export interface UpdateGeneratedBlockRequest {
+            description?: string;
+            hidden?: boolean;
         }
         export interface UpdateOnlyPortalConfigAttributes {
             /**
@@ -13680,743 +13470,6 @@ declare namespace Components {
              * FAQ page launch
              */
             name: string;
-        }
-        export interface UpsertPortalConfig {
-            /**
-             * Journey actions allowed on an entity by a portal user
-             */
-            entity_actions?: {
-                journey_id?: /**
-                 * Entity ID
-                 * example:
-                 * 5da0a718-c822-403d-9f5d-20d4584e0528
-                 */
-                EntityId /* uuid */;
-                slug?: /**
-                 * URL-friendly identifier for the entity schema
-                 * example:
-                 * contact
-                 */
-                EntitySlug;
-                action_Label?: {
-                    en?: string;
-                    de?: string;
-                };
-            }[];
-            /**
-             * Configured Portal extensions
-             */
-            extensions?: ExtensionConfig[];
-            /**
-             * Configured Portal extensions hooks
-             */
-            extension_hooks?: {
-                [name: string]: ExtensionHookSelection;
-            };
-            /**
-             * Default 360 user to notify upon an internal notification
-             */
-            default_user_to_notify?: {
-                /**
-                 * Default admin users for pending user notification to notify
-                 */
-                onPendingUser?: AdminUser[];
-            };
-            /**
-             * SSO identity providers for the portal. When sent on a portal save (PUT/POST),
-             * the list is fully synced — incoming providers are upserted and any existing
-             * providers not in the list are deleted. Omit the field to leave SSO
-             * configuration unchanged; send an empty array to remove all providers.
-             *
-             * Secrets: a provider sent without `oidc_config.client_secret` keeps the
-             * stored secret for the same slug; an explicit empty string clears it.
-             * A sent secret must be an `{{ env.VAR }}` reference (unless
-             * `expose_client_secret` is set): a plaintext value is rejected with 400
-             * (`PLAINTEXT_CLIENT_SECRET`).
-             * `getPortalConfigV3` returns providers with raw secrets redacted;
-             * `{{ env.VAR }}` references pass through.
-             *
-             */
-            identity_providers?: /**
-             * SSO identity provider configuration.
-             *
-             * Env var interpolation: only string fields under `oidc_config` and
-             * `mobile_oidc_config` (incl. their nested `metadata`) are passed through
-             * Liquid templating, so they may contain `{{ env.VAR }}` placeholders that
-             * get resolved at runtime against the organization's environment.
-             *
-             * The following fields are used as literal values and MUST NOT contain
-             * template syntax: `slug`, `display_name`, `provider_type`, all keys and
-             * values under `attribute_mappings` (used as JSONPath-like accessors into
-             * token claims), and all keys and values under `entity_matching`.
-             *
-             */
-            ProviderConfig[];
-            mobile_config?: /* Mobile app configuration for the portal. Stored inside the portal's config object. Identifiers/branding are non-secret; signing credentials live in a secure store, never here. */ MobileConfig;
-            /**
-             * Enable/Disable the portal access
-             */
-            enabled?: boolean;
-            /**
-             * A short name to identify your portal
-             * example:
-             * Installer Portal
-             */
-            name?: string;
-            /**
-             * The URL on which the portal is accessible
-             * example:
-             * abc.com
-             */
-            domain?: string;
-            /**
-             * Mark true if the domain is an Epilot domain
-             */
-            is_epilot_domain?: boolean;
-            /**
-             * The URL on which the portal is accessible
-             * example:
-             * example-portal-12345.ecp.epilot.cloud
-             */
-            epilot_domain?: string;
-            domain_settings?: /* Domain settings for the portal */ DomainSettings;
-            design_id?: /**
-             * Entity ID
-             * example:
-             * 5da0a718-c822-403d-9f5d-20d4584e0528
-             */
-            EntityId /* uuid */;
-            header?: /**
-             * Settings of the portal's header bar, stored once per portal.
-             *
-             */
-            PortalHeader;
-            /**
-             * Allowed portal entities for the portal
-             * example:
-             * [
-             *   "contact",
-             *   "contract"
-             * ]
-             */
-            allowed_portal_entities?: string[];
-            self_registration_setting?: "ALLOW_WITH_CONTACT_CREATION" | "ALLOW_WITHOUT_CONTACT_CREATION" | "DENY" | "ALWAYS_CREATE_CONTACT" | "DISALLOW_COMPLETELY" | "BLOCK_IF_PORTAL_USER_EXISTS";
-            /**
-             * Controls behavior of self-registration when account is the registration
-             * entity. `BLOCK_IF_PORTAL_USER_EXISTS` matches an existing account and
-             * rejects the request when any portal user is already linked to that
-             * account (no creation). Blocking can also be enabled on the other
-             * non-create modes via `block_registration_if_portal_user_exists`.
-             *
-             */
-            self_registration_account_setting?: "ALLOW_WITH_CREATION" | "DENY" | "ALWAYS_CREATE" | "BLOCK_IF_PORTAL_USER_EXISTS" | "DISALLOW_COMPLETELY";
-            /**
-             * Account-mode only. Reject registration when the resolved account already
-             * has any portal user (any portal user whose mapped contact is linked to
-             * the account).
-             *
-             */
-            block_registration_if_portal_user_exists?: boolean;
-            /**
-             * Entity type used as the primary identifier for self-registration
-             */
-            self_registration_entity?: "contact" | "account";
-            registration_target_group?: /**
-             * Limits who can get a portal user to existing contacts or accounts matching targets,
-             * with the same rules as page and block visibility. Targets are evaluated against the
-             * registration entity (`self_registration_entity`): the contact in contact mode, the
-             * account in account mode. Applies wherever an existing record is resolved for a new
-             * portal user: self-registration, SSO sign-in, journeys and invitations by contact id.
-             * Contacts and accounts created during registration (per `self_registration_setting`
-             * or `self_registration_account_setting`) are not checked. A self-registration outside
-             * the group is rejected exactly like one with no matching record
-             * (`SELF_REGISTRATION_NOT_ALLOWED`, or `ACCOUNT_NOT_VERIFIED` in account mode); a
-             * request naming the contact explicitly fails with `NOT_IN_REGISTRATION_TARGET_GROUP`.
-             * The registration pre-check (`checkContactExists`) answers `exists: false` for a
-             * record outside the group, so sign-up stops at the identification step.
-             * If target matching fails, registration is rejected. Without targets every matching
-             * record can register. The group also applies to `identifyContact`.
-             *
-             */
-            RegistrationTargetGroup;
-            /**
-             * Enable or disable user account self management
-             * example:
-             * false
-             */
-            user_account_self_management?: boolean;
-            feature_settings?: /* Feature settings for the portal */ PortalFeatureSettings;
-            /**
-             * Access token for the portal
-             */
-            accessToken?: string;
-            advanced_mfa?: {
-                /**
-                 * Advanced MFA feature flag
-                 */
-                enabled?: boolean;
-            };
-            /**
-             * Authentication settings for the portal
-             */
-            auth_settings?: {
-                passwordless_login?: {
-                    /**
-                     * Passwordless login feature flag
-                     */
-                    enabled?: boolean;
-                };
-                /**
-                 * Opt-in, set by the configuring user. When enabled, a second factor is enforced after the password and portal users can add passkeys (fingerprint, face or device PIN) as one variant of it, next to the email code of advanced_mfa. Users with a passkey use it by default; with advanced_mfa off, the passkey is the only second factor once a user has added one. On passwordless portals a passkey can replace the email code. Passkeys are bound to the domain they were added on. Default off; turning it off again restores the previous behaviour and keeps registered passkeys.
-                 *
-                 */
-                passkeys?: {
-                    /**
-                     * Enforce a second factor and allow passkeys as one variant of it
-                     */
-                    enabled?: boolean;
-                };
-                entry_point?: "PASSWORD" | "SSO";
-                preferred_sso_providers?: /**
-                 * URL-friendly slug to use as organization-unique identifier for Provider
-                 * example:
-                 * office-365-login
-                 */
-                ProviderSlug /* [0-9a-z_-]+ */[];
-                /**
-                 * Decide whether to automatically redirect to the provider page during login, which would completely bypass showing the portal authentication page.
-                 */
-                auto_redirect_to_sso?: boolean;
-                /**
-                 * Opt-in. When true, suppresses responses that reveal whether a user exists for public, pre-authentication actions (the login entry-point check and self-registration), at the expense of some UX. Already-authenticated actions are unaffected. Default false.
-                 *
-                 */
-                prevent_user_enumeration?: boolean;
-            };
-            /**
-             * AWS Cognito Pool details for the portal. Pool and client identifiers are server-managed and ignored on write.
-             */
-            cognito_details?: {
-                /**
-                 * Cognito user pool client ID
-                 * example:
-                 * 6bsd0jkgoie74k2i8mrhc1vest
-                 */
-                cognito_user_pool_client_id?: string;
-                /**
-                 * Cognito user pool client ID used by the native portal apps (longer refresh token validity)
-                 * example:
-                 * 3k9fj2l1m0n8b7v6c5x4z3a2s1
-                 */
-                cognito_mobile_client_id?: string;
-                /**
-                 * Cognito user pool ARN
-                 * example:
-                 * arn:aws:cognito-idp:us-east-1:123412341234:userpool/us-east-1_123412341
-                 */
-                cognito_user_pool_arn?: string;
-                /**
-                 * Cognito user pool ID
-                 * example:
-                 * eu-central-1_CUEQRNbUb
-                 */
-                cognito_user_pool_id?: string;
-                /**
-                 * Timeouts for the cognito tokens
-                 */
-                timeouts?: {
-                    /**
-                     * Timeout for the refresh token
-                     * example:
-                     * 300
-                     */
-                    refresh_token?: number;
-                    /**
-                     * Timeout for the access token
-                     * example:
-                     * 300
-                     */
-                    access_token?: number;
-                    /**
-                     * Timeout for the id token
-                     * example:
-                     * 300
-                     */
-                    id_token?: number;
-                };
-                /**
-                 * Advanced authentication settings for the portal
-                 */
-                advanced_authentication?: {
-                    /**
-                     * Enables detailed logging of user authentication attempts including risk assessments, IP addresses, user agents, and device information. These logs can be used for security analysis and monitoring.
-                     * example:
-                     * true
-                     */
-                    user_activity_logging?: boolean;
-                    /**
-                     * Automatically assesses risk for every authentication session. Based on risk ratings, can block authentication or require MFA for suspicious sign-in attempts. Helps protect user accounts from potential attacks by adapting security measures in real-time.
-                     * example:
-                     * true
-                     */
-                    adaptive_authentication?: boolean;
-                    /**
-                     * Checks passwords against databases of leaked and commonly-guessed passwords during sign-up, sign-in, and password reset. Blocks or warns users when insecure passwords are detected, preventing unauthorized access from compromised credentials.
-                     * example:
-                     * true
-                     */
-                    compromised_credentials_detection?: boolean;
-                };
-                /**
-                 * Password policy for the portal
-                 */
-                password_policy?: {
-                    /**
-                     * Minimum password length
-                     * example:
-                     * 8
-                     */
-                    minimum_length?: number;
-                    /**
-                     * Maximum password length
-                     * example:
-                     * 256
-                     */
-                    maximum_length?: number;
-                    /**
-                     * Require lowercase characters
-                     * example:
-                     * true
-                     */
-                    require_lowercase?: boolean;
-                    /**
-                     * Require uppercase characters
-                     * example:
-                     * true
-                     */
-                    require_uppercase?: boolean;
-                    /**
-                     * Require numbers
-                     * example:
-                     * true
-                     */
-                    require_numbers?: boolean;
-                    /**
-                     * Require symbols
-                     * example:
-                     * true
-                     */
-                    require_symbols?: boolean;
-                    /**
-                     * Number of previous passwords a user is prevented from reusing. Set to 0 to disable reuse prevention. Maps to Cognito's PasswordHistorySize and requires the user pool to be on the Essentials or Plus feature plan.
-                     * example:
-                     * 3
-                     */
-                    password_history_size?: number;
-                };
-            };
-            /**
-             * Stringified object with configuration details
-             */
-            config?: string;
-            /**
-             * Deprecated. Use registration_identifiers instead.
-             * example:
-             * [
-             *   "email",
-             *   "last_name"
-             * ]
-             */
-            contact_identifiers?: string[];
-            /**
-             * example:
-             * {
-             *   "contact": [
-             *     "name",
-             *     "address"
-             *   ],
-             *   "contract": [
-             *     "installment_amount"
-             *   ]
-             * }
-             */
-            approval_state_attributes?: {
-                [name: string]: string[];
-            };
-            email_templates?: /* Email templates used for authentication and internal processes */ EmailTemplates;
-            /**
-             * Teaser & Banner Image web links
-             */
-            images?: {
-                /**
-                 * URL of the order left teaser image
-                 * example:
-                 * https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-left-teaser.jpeg
-                 */
-                orderLeftTeaser?: string | null;
-                /**
-                 * URL of the order right teaser image
-                 * example:
-                 * https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/order-right-teaser.jpeg
-                 */
-                orderRightTeaser?: string | null;
-                /**
-                 * URL of the welcome banner image
-                 * example:
-                 * https://epilot-bucket.s3.eu-central-1.amazonaws.com/12344/6538fddb-f0e9-4f0f-af51-6e57891ff20a/welcome-banner.jpeg
-                 */
-                welcomeBanner?: string | null;
-            };
-            /**
-             * Identifiers used to identify an entity by a portal user. Deprecated. Use contract_identifiers instead.
-             */
-            entity_identifiers?: {
-                type?: {
-                    /**
-                     * Enable/Disable the entity identifier
-                     */
-                    isEnabled?: boolean;
-                    /**
-                     * Attributes used to identify an entity
-                     */
-                    attributes?: string[];
-                };
-            };
-            /**
-             * Identifiers to identify a contract by a portal user.
-             * example:
-             * [
-             *   {
-             *     "name": "email",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "last_name",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "contract_number",
-             *     "schema": "contract"
-             *   }
-             * ]
-             */
-            contract_identifiers?: ContractIdentifier[];
-            /**
-             * What the built-in self-assignment (without a contractIdentification hook) assigns once the `contract_identifiers` match a Contract:
-             *   - `contracts`: the user's Contact is added as a customer of the Contract.
-             *   - `customer_to_portal_user`: the Contract's customers (Contacts and Accounts) are added to the Portal User's `represents`. The Portal User sees all their data, including Contracts, transitively. Mirrors the `contact_to_portal_user` assignment mode of the contractIdentification hook.
-             *
-             */
-            self_assignment_mode?: "contracts" | "customer_to_portal_user";
-            /**
-             * Configuration for contract selector in the portal
-             */
-            contract_selector_config?: {
-                /**
-                 * Whether to show inactive contracts in the selector
-                 */
-                show_inactive?: boolean;
-                /**
-                 * Path to the property to use as the contract title
-                 */
-                title_path?: string;
-            };
-            /**
-             * Identifiers to identify a contact of a portal user during the registration.
-             * example:
-             * [
-             *   {
-             *     "name": "last_name",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "contract_number",
-             *     "schema": "contract"
-             *   }
-             * ]
-             */
-            registration_identifiers?: ContractIdentifier[];
-            /**
-             * Slug of the portal role portal users of this portal get unless they have their own
-             * `role`. Unset means the built-in default role of the portal type, e.g.
-             * `default_end_customer_portal_role`.
-             *
-             * example:
-             * default_end_customer_portal_role
-             */
-            default_role?: string;
-            /**
-             * Slugs of the portal roles a portal user of this portal may be given (portal_user
-             * `role`). The default role is always allowed, whether or not it is listed.
-             *
-             * example:
-             * [
-             *   "b2b_admin",
-             *   "b2b_viewer"
-             * ]
-             */
-            allowed_roles?: string[];
-            record_access?: /**
-             * Which records portal users see in the portal's lists, per record type (schema slug). A
-             * record type without an entry uses its default rule (`record_access_defaults`), or else any
-             * of its relation attributes that can hold a contact. Entries for `contact`, `account`,
-             * `file` and `portal_user` are ignored.
-             *
-             * example:
-             * {
-             *   "contract": {
-             *     "conditions": [
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "customer"
-             *       },
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "property_manager"
-             *       }
-             *     ]
-             *   },
-             *   "meter": {
-             *     "conditions": [
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "customer"
-             *       },
-             *       {
-             *         "type": "relation_attribute",
-             *         "through": "contract",
-             *         "attribute": "customer"
-             *       },
-             *       {
-             *         "type": "relation_attribute",
-             *         "through": "contract",
-             *         "attribute": "property_manager"
-             *       }
-             *     ]
-             *   },
-             *   "ticket": {
-             *     "conditions": [
-             *       {
-             *         "type": "relation_attribute",
-             *         "attribute": "customer"
-             *       }
-             *     ]
-             *   }
-             * }
-             */
-            RecordAccess;
-            record_access_defaults?: /**
-             * Read-only. The default rule per record type, in the shape of `record_access`. Ignored on
-             * write.
-             *
-             */
-            RecordAccessDefaults;
-            /**
-             * Surfaces this portal's data is reached from besides the portal UI itself (public journeys on the website, chat). Configured under Security > Surfaces. Each surface defines how a caller authenticates and what data access applies on it; the portal UI is the implicit default surface (login, default scope) and is not listed here. A surface with `authentication: registration_identifiers` is what makes `identifyContact` issue tokens for this portal: without one, `identifyContact` returns 403.
-             *
-             */
-            surfaces?: /**
-             * One surface a portal's data is reached from (see `surfaces` on the portal config).
-             *
-             * A surface names how callers authenticate on it and what they may reach once they
-             * have. Data access is always a subset of the portal's own: a schema not in
-             * `allowed_portal_entities` cannot be opened up by a surface, and the portal's
-             * contact-relation rules still apply underneath the surface's own.
-             *
-             * Tokens minted for a surface (currently: contact identification tokens for
-             * `registration_identifiers` surfaces) carry the surface id. The surface's data
-             * access is resolved from the portal config on every request, not baked into the
-             * token, so tightening a surface applies to tokens already in circulation.
-             *
-             */
-            PortalSurface[];
-            /**
-             * Account-mode only. Identifiers on the contact entity of the primarily
-             * identified account. Used to pick an existing related contact within the
-             * resolved account; if none matches, the values are written onto the new
-             * contact that is created and linked to the account.
-             *
-             * example:
-             * [
-             *   {
-             *     "name": "first_name",
-             *     "schema": "contact"
-             *   },
-             *   {
-             *     "name": "last_name",
-             *     "schema": "contact"
-             *   }
-             * ]
-             */
-            contact_identifiers_for_account?: RegistrationIdentifier[];
-            /**
-             * Contact attributes collected from the user during self-registration that are
-             * written onto the newly created contact but are not used to identify an
-             * existing one.
-             *
-             * example:
-             * [
-             *   {
-             *     "name": "first_name",
-             *     "required": true
-             *   },
-             *   {
-             *     "name": "last_name",
-             *     "required": true
-             *   }
-             * ]
-             */
-            additional_contact_attributes?: /**
-             * A contact attribute that is collected from the user during self-registration
-             * and written onto the newly created contact, but is NOT used to identify
-             * an existing contact.
-             *
-             */
-            AdditionalContactAttribute[];
-            /**
-             * Journeys automatically opened on a portal user action
-             */
-            triggered_journeys?: {
-                trigger_name?: "FIRST_LOGIN" | "ACCEPT_ORDER" | "DECLINE_ORDER";
-                journey_id?: /**
-                 * Entity ID
-                 * example:
-                 * 5da0a718-c822-403d-9f5d-20d4584e0528
-                 */
-                EntityId /* uuid */;
-                /**
-                 * Context parameters forwarded to the journey when it is
-                 * auto-triggered. Values may contain handlebars templates
-                 * that reference the available context (e.g.
-                 * `{{contact._id}}`, `{{portal_user.email}}`,
-                 * `{{order._id}}`) — these are resolved at trigger time by
-                 * `GET /v2/portal/config/triggered-journeys/{trigger_name}`
-                 * using the caller's auth context plus runtime entities
-                 * supplied via the `context_entities` query param.
-                 *
-                 */
-                context_params?: {
-                    key?: string;
-                    value?: string;
-                }[];
-            }[];
-            /**
-             * Rules for editing an entity by a portal user
-             */
-            entity_edit_rules?: {
-                slug?: /**
-                 * URL-friendly identifier for the entity schema
-                 * example:
-                 * contact
-                 */
-                EntitySlug;
-                /**
-                 * example:
-                 * first_name
-                 */
-                attribute?: string;
-                rule_type?: "cadence" | "relative_to_current_value" | "days_before_date" | "overdue_payments";
-                cadence_period_type?: "days" | "weeks" | "months";
-                /**
-                 * example:
-                 * 1
-                 */
-                cadence_period?: number;
-                /**
-                 * example:
-                 * 1
-                 */
-                changes_allowed?: number;
-                /**
-                 * example:
-                 * 1
-                 */
-                grace_period?: number;
-                /**
-                 * example:
-                 * 10%
-                 */
-                allowed_increment?: string;
-                /**
-                 * example:
-                 * 10%
-                 */
-                allowed_decrement?: string;
-                /**
-                 * example:
-                 * 10
-                 */
-                number_of_days_before_restriction?: number;
-            }[];
-            allowed_file_extensions?: /* Allowed file extensions for upload */ AllowedFileExtensions;
-            /**
-             * Prevent indexing by search engines
-             */
-            prevent_search_engine_indexing?: boolean;
-            /**
-             * Grace period in days for meter readings
-             */
-            meter_reading_grace_period?: number;
-            /**
-             * Number of years to look back for showing inactive contracts in the portal
-             */
-            inactive_contract_cutoff_years?: number;
-            /**
-             * Whether this is a dummy/test portal configuration
-             */
-            is_dummy?: boolean;
-            /**
-             * Always true. Legacy v2 storage was migrated; field kept for compatibility and will be removed.
-             */
-            is_v3_item?: boolean;
-            /**
-             * The revision currently live on this portal. Absent until the first publish.
-             * example:
-             * 2026-08-25T14:03:11.482Z-a7f3c1d9
-             */
-            published_revision_id?: string;
-            portal_id?: /**
-             * ID of the portal
-             * example:
-             * 453ad7bf-86d5-46c8-8252-bcc868df5e3c
-             */
-            PortalId;
-            /**
-             * Key of the portal config
-             * example:
-             * PORTAL_CONFIG#453ad7bf-86d5-46c8-8252-bcc868df5e3c
-             */
-            portal_sk_v3?: string;
-            origin?: /* Origin of the portal */ Origin;
-            pages?: {
-                [name: string]: Page;
-            };
-            /**
-             * Portal-level blocks shared across all pages (e.g. footer). Keyed by block id.
-             */
-            global_blocks?: {
-                [name: string]: Block;
-            };
-            /**
-             * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
-             */
-            notification_triggers?: NotificationTriggerConfig[];
-            /**
-             * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
-             */
-            engagement_center_enabled?: boolean;
-            engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ EngagementCenterTaskTemplates;
-            /**
-             * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
-             * example:
-             * {
-             *   "de": "Mein Postfach",
-             *   "en": "My inbox"
-             * }
-             */
-            engagement_center_title?: {
-                [name: string]: string;
-            };
         }
         export interface UpsertPortalConfigV3 {
             /**
@@ -14529,7 +13582,8 @@ declare namespace Components {
              */
             PortalHeader;
             /**
-             * Allowed portal entities for the portal
+             * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+             *
              * example:
              * [
              *   "contact",
@@ -15146,7 +14200,11 @@ declare namespace Components {
              */
             last_name?: string;
             /**
-             * ID of the contact
+             * ID of the contact to map the new portal user to. Honoured only when the request proves it: a matching
+             * `invitation_token`, an `email` that is one of the contact's e-mails, or the portal's registration
+             * identifiers resolving to this contact. Otherwise it is ignored and the request is handled as a
+             * self-registration.
+             *
              */
             contactId?: /**
              * Entity ID
@@ -15154,6 +14212,12 @@ declare namespace Components {
              * 5da0a718-c822-403d-9f5d-20d4584e0528
              */
             EntityId /* uuid */;
+            /**
+             * The `invitation_token` query parameter of a registration link issued by the portal. Proves the
+             * `contactId` and `email` of that link.
+             *
+             */
+            invitation_token?: string;
         }
         /**
          * Earliest / latest timestamps for which data is available in the current context.
@@ -15417,6 +14481,10 @@ declare namespace Paths {
                  * true
                  */
                 can_trigger?: boolean;
+                /**
+                 * The file the flow was matched for, when resolved.
+                 */
+                file_id?: string;
             }
         }
     }
@@ -16949,6 +16017,14 @@ declare namespace Paths {
                 files?: /* The file entity */ Components.Schemas.File[];
                 relations?: Components.Schemas.EntityItem[];
                 journey_actions?: Components.Schemas.JourneyActions[];
+                /**
+                 * The contact's own consent states, one per consent definition, read with the
+                 * organization's rights so they do not depend on the portal role's attribute grants
+                 * (`entity` stays as the role sees it). Empty when the contact has none. Not returned
+                 * for a contact identification token.
+                 *
+                 */
+                consents?: /* The current state of one of the contact's consents, given for a consent definition. */ Components.Schemas.PortalContactConsent[];
             }
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
@@ -18254,6 +17330,23 @@ declare namespace Paths {
             export type $500 = Components.Responses.InternalServerError;
         }
     }
+    namespace GetGeneratedBlockAttributeUsages {
+        namespace Parameters {
+            export type Slug = string;
+        }
+        export interface QueryParameters {
+            slug: Parameters.Slug;
+        }
+        namespace Responses {
+            export interface $200 {
+                results: Components.Schemas.GeneratedBlockAttributeUsage[];
+            }
+            export type $400 = Components.Responses.InvalidRequest;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $500 = Components.Responses.InternalServerError;
+        }
+    }
     namespace GetMeter {
         namespace Parameters {
             export type MeterId = string;
@@ -18606,7 +17699,8 @@ declare namespace Paths {
                  */
                 Components.Schemas.PortalHeader;
                 /**
-                 * Allowed portal entities for the portal
+                 * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+                 *
                  * example:
                  * [
                  *   "contact",
@@ -19212,14 +18306,14 @@ declare namespace Paths {
                     [name: string]: Components.Schemas.Block;
                 };
                 /**
-                 * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+                 * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
                  */
                 notification_triggers?: Components.Schemas.NotificationTriggerConfig[];
                 /**
-                 * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+                 * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
                  */
                 engagement_center_enabled?: boolean;
-                engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
+                engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
                 /**
                  * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
                  * example:
@@ -19412,7 +18506,8 @@ declare namespace Paths {
                  */
                 Components.Schemas.PortalHeader;
                 /**
-                 * Allowed portal entities for the portal
+                 * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+                 *
                  * example:
                  * [
                  *   "contact",
@@ -20018,14 +19113,14 @@ declare namespace Paths {
                     [name: string]: Components.Schemas.Block;
                 };
                 /**
-                 * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+                 * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
                  */
                 notification_triggers?: Components.Schemas.NotificationTriggerConfig[];
                 /**
-                 * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+                 * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
                  */
                 engagement_center_enabled?: boolean;
-                engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
+                engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
                 /**
                  * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
                  * example:
@@ -20198,6 +19293,12 @@ declare namespace Paths {
         }
     }
     namespace GetOutstandingTasks {
+        namespace Parameters {
+            export type BlockId = string;
+        }
+        export interface QueryParameters {
+            block_id?: Parameters.BlockId;
+        }
         namespace Responses {
             export interface $200 {
                 tasks: Components.Schemas.OutstandingTask[];
@@ -20837,7 +19938,8 @@ declare namespace Paths {
                  */
                 Components.Schemas.PortalHeader;
                 /**
-                 * Allowed portal entities for the portal
+                 * Allowed portal entities for the portal. The default schemas are always included. An update that leaves this out keeps the stored selection; send it only to change the selection.
+                 *
                  * example:
                  * [
                  *   "contact",
@@ -21443,14 +20545,14 @@ declare namespace Paths {
                     [name: string]: Components.Schemas.Block;
                 };
                 /**
-                 * Configures which 360 events generate an in-app notification for the portal user. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
+                 * Legacy: configures which 360 events generate an in-app notification for the portal user. Portals whose pages carry an `engagement_center` block configure their triggers on `notifications` blocks instead (`props.content.notification_triggers`, same items); this field is then ignored. Each enabled trigger renders the referenced notification template and creates a notification addressed to the portal user. When the notification template references an email template (`email_template_id`), portal users who opted in to email notifications additionally receive that email. Admin/builder-only — never exposed via the public portal config.
                  */
                 notification_triggers?: Components.Schemas.NotificationTriggerConfig[];
                 /**
-                 * Master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it.
+                 * Legacy master toggle for the portal's engagement center (in-app notifications including the notification triggers above). Off when absent — portal users only see the engagement center and receive trigger notifications after an admin enables it. Ignored once the pages carry an `engagement_center` block, whose `props.content.enabled` takes over.
                  */
                 engagement_center_enabled?: boolean;
-                engagement_center_task_templates?: /* Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
+                engagement_center_task_templates?: /* Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step, e.g. `{{task.name}}`), `workflow.*` (the execution, e.g. `{{workflow.name}}`) and `entity.*` (the task's entity regardless of its schema, e.g. `{{entity._title}}`). A template that is absent or blank keeps the portal's default rendering for that line. Admin/builder-only — never exposed via the public portal config. */ Components.Schemas.EngagementCenterTaskTemplates;
                 /**
                  * Name of the engagement center shown to portal users (header button and drawer title), keyed by language (de, en). A blank or absent language keeps the portal's own translated default.
                  * example:
@@ -21892,7 +20994,7 @@ declare namespace Paths {
              * 123
              */
             export type OrgId = string;
-            export type Origin = "END_CUSTOMER_PORTAL" | "INSTALLER_PORTAL";
+            export type Origin = /* Origin of the portal */ Components.Schemas.Origin;
             export type PortalId = /**
              * ID of the portal
              * example:
@@ -22290,14 +21392,24 @@ declare namespace Paths {
             export type $500 = Components.Responses.InternalServerError;
         }
     }
+    namespace ListPortalNotificationCategories {
+        namespace Responses {
+            export type $200 = Components.Schemas.PortalNotificationCategoryList;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $500 = Components.Responses.InternalServerError;
+        }
+    }
     namespace ListPortalNotifications {
         namespace Parameters {
+            export type BlockId = string;
             export type Cursor = string;
             export type Limit = number;
         }
         export interface QueryParameters {
             cursor?: Parameters.Cursor;
             limit?: Parameters.Limit;
+            block_id?: Parameters.BlockId;
         }
         namespace Responses {
             export interface $200 {
@@ -23445,7 +22557,7 @@ declare namespace Paths {
              */
             Components.Schemas.SwappableConfig[];
             /**
-             * Requires portal versioning (flag on, V3 target portal), otherwise 400. `copy` saves an unpublished revision on the target holding the source's setup; neither portal changes live and the source is untouched. Omit for the original live swap. Cannot be combined with the `portal_references` item, which only applies to a live swap.
+             * `copy` saves an unpublished revision on the target holding the source's setup; neither portal changes live and the source is untouched. Omit for the original live swap. Cannot be combined with the `portal_references` item, which only applies to a live swap.
              */
             mode?: "copy";
         }
@@ -23818,6 +22930,17 @@ declare namespace Paths {
              * Whether the portal user wants to additionally receive engagement center notifications by email (opt-in).
              */
             email?: boolean;
+            categories?: /**
+             * Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal user's legacy global `email` / `in_app` choice (`in_app` absent = on, `email` absent = off: email is opt-in). Ignored while `portal-notification-categories` is off for the org.
+             * example:
+             * {
+             *   "invoices_payments": {
+             *     "email": false,
+             *     "in_app": true
+             *   }
+             * }
+             */
+            Components.Schemas.PortalUserNotificationCategoryPreferences;
         }
         namespace Responses {
             export type $200 = /* Resolved notification preferences of a portal user. In-app notifications are opt-out: when never stored on the portal user they resolve to enabled (true). Email notifications are opt-in: when never stored they resolve to disabled (false). */ Components.Schemas.PortalUserNotificationPreferences;
@@ -23933,26 +23056,6 @@ declare namespace Paths {
                 emailTemplates: /* Email templates used for authentication and internal processes */ Components.Schemas.EmailTemplates;
             }
             export type $400 = Components.Responses.InvalidRequest;
-            export type $401 = Components.Responses.Unauthorized;
-            export type $403 = Components.Responses.Forbidden;
-            export type $409 = Components.Responses.Conflict;
-            export type $500 = Components.Responses.InternalServerError;
-        }
-    }
-    namespace UpsertPortal {
-        namespace Parameters {
-            export type Origin = /* Origin of the portal */ Components.Schemas.Origin;
-            export type PortalId = string;
-        }
-        export interface QueryParameters {
-            origin: Parameters.Origin;
-            portal_id?: Parameters.PortalId;
-        }
-        export type RequestBody = Components.Schemas.UpsertPortalConfig;
-        namespace Responses {
-            export type $200 = /* The portal config as `upsertPortal` returns it, with the validation of what was written. */ Components.Schemas.PortalConfigWriteResult;
-            export type $201 = /* The portal config as `upsertPortal` returns it, with the validation of what was written. */ Components.Schemas.PortalConfigWriteResult;
-            export type $400 = Components.Responses.InvalidPortalConfigWrite;
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
             export type $409 = Components.Responses.Conflict;
@@ -24402,16 +23505,6 @@ declare namespace Paths {
 
 export interface OperationMethods {
   /**
-   * upsertPortal - upsertPortal
-   * 
-   * Upserts the settings for a portal of an organization.
-   */
-  'upsertPortal'(
-    parameters?: Parameters<Paths.UpsertPortal.QueryParameters> | null,
-    data?: Paths.UpsertPortal.RequestBody,
-    config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.UpsertPortal.Responses.$200 | Paths.UpsertPortal.Responses.$201>
-  /**
    * createUser - createUser
    * 
    * Registers a portal user
@@ -24743,7 +23836,7 @@ export interface OperationMethods {
   /**
    * upsertEmailTemplatesByPortalId - upsertEmailTemplatesByPortalId
    * 
-   * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'upsertEmailTemplatesByPortalId'(
@@ -25621,9 +24714,10 @@ export interface OperationMethods {
    * getOutstandingTasks - Get outstanding workflow tasks for the portal user
    * 
    * Returns all outstanding workflow journey tasks for the authenticated portal user, across their opportunity, order and contract entities. Each task is an active workflow step that exposes a journey the customer still needs to fill out. A step whose start date still lies in the future is left out until that date.
+   * Each task carries its rendered `title` / `subtitle` when row templates are configured: the `task_templates` of the to-do block given as `block_id`, else those of the engagement center's own to-do block (legacy portals: `engagement_center_task_templates`). Without `block_id` the list is empty while the portal's engagement center is off.
    */
   'getOutstandingTasks'(
-    parameters?: Parameters<UnknownParamsObject> | null,
+    parameters?: Parameters<Paths.GetOutstandingTasks.QueryParameters> | null,
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetOutstandingTasks.Responses.$200>
@@ -25889,7 +24983,7 @@ export interface OperationMethods {
   /**
    * updatePortalPage - updatePortalPage
    * 
-   * Update a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'updatePortalPage'(
@@ -25900,7 +24994,7 @@ export interface OperationMethods {
   /**
    * deletePortalPage - deletePortalPage
    * 
-   * Delete a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'deletePortalPage'(
@@ -25943,7 +25037,7 @@ export interface OperationMethods {
   /**
    * createPortalPage - createPortalPage
    * 
-   * Create a new portal page. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'createPortalPage'(
@@ -26009,7 +25103,7 @@ export interface OperationMethods {
   /**
    * createPortalPageBlock - createPortalPageBlock
    * 
-   * Create a new portal page block. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'createPortalPageBlock'(
@@ -26030,7 +25124,7 @@ export interface OperationMethods {
   /**
    * updatePortalPageBlock - updatePortalPageBlock
    * 
-   * Update a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'updatePortalPageBlock'(
@@ -26041,7 +25135,7 @@ export interface OperationMethods {
   /**
    * deletePortalPageBlock - deletePortalPageBlock
    * 
-   * Delete a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'deletePortalPageBlock'(
@@ -26090,6 +25184,16 @@ export interface OperationMethods {
     data?: Paths.UpdateCampaignPortalBlockStatus.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UpdateCampaignPortalBlockStatus.Responses.$200>
+  /**
+   * listPortalNotificationCategories - listPortalNotificationCategories
+   * 
+   * Lists the organization's notification categories in the portal shape, for the per-category notification preferences and the category chip on notifications. The organization is derived from the authenticated session. Returns an empty list while the `portal-notification-categories` feature is not enabled for the organization.
+   */
+  'listPortalNotificationCategories'(
+    parameters?: Parameters<UnknownParamsObject> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListPortalNotificationCategories.Responses.$200>
   /**
    * listPortalNotifications - listPortalNotifications
    * 
@@ -26198,7 +25302,7 @@ export interface OperationMethods {
   /**
    * putPortalConfig - putPortalConfig
    * 
-   * Updates a specific portal configuration by ID. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+   * Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
    * 
    */
   'putPortalConfig'(
@@ -26284,7 +25388,7 @@ export interface OperationMethods {
    * 
    * The portal sends the token back in the `x-portal-preview-token` header. Public and portal-user config, page, widget and extension reads that honour it answer with the revision's config and pages instead of the live ones and add `preview_revision` to config responses. Server-owned fields (ids, domains, Cognito pool identifiers, extension secrets) always come from the live portal. SSO reads it too: the bundled provider list, the provider lookup, the callback and the SSO login use the revision's identity providers, so a revision that adds or changes SSO can be signed into. Nothing is written: the live portal, its pages and which revision is published stay as they are.
    * 
-   * Requires view permission on the portal. Returns `404` when portal versioning or revision preview is not enabled for the organization, or when the revision does not exist.
+   * Requires view permission on the portal. Returns `404` when the revision does not exist.
    * 
    */
   'createPortalRevisionPreview'(
@@ -26301,7 +25405,7 @@ export interface OperationMethods {
    * 
    * The same atomic publish stamps `name`, `description` and `published_at` onto the revision being published — permanently, on that revision, and not on any later one that supersedes it as live. `name` is generated server-side when the request omits it, so every published revision carries one.
    * 
-   * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to a versioned portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
+   * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to the portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
    * 
    */
   'publishPortalRevision'(
@@ -26360,7 +25464,7 @@ export interface OperationMethods {
   /**
    * swapPortalConfig - swapPortalConfig
    * 
-   * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` (portal versioning only) nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
+   * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
    */
   'swapPortalConfig'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -26518,9 +25622,8 @@ export interface OperationMethods {
    * (deep merge). Only mobile_config is modified; all other portal settings
    * are left untouched.
    * 
-   * With portal versioning on, the change is published as a revision, like
-   * every other write to a versioned portal. `409` when the portal kept
-   * changing while the write was retried.
+   * The change is published as a revision, like every other write to the
+   * portal. `409` when the portal kept changing while the write was retried.
    * 
    */
   'putMobileConfig'(
@@ -26528,21 +25631,20 @@ export interface OperationMethods {
     data?: Paths.PutMobileConfig.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PutMobileConfig.Responses.$200>
+  /**
+   * getGeneratedBlockAttributeUsages - getGeneratedBlockAttributeUsages
+   * 
+   * The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with the blocks that read it. Deleted blocks and drafts are left out; hidden blocks count. A read recorded without a schema counts for every schema. The schema editor warns with it before an attribute is removed or renamed.
+   * 
+   */
+  'getGeneratedBlockAttributeUsages'(
+    parameters?: Parameters<Paths.GetGeneratedBlockAttributeUsages.QueryParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetGeneratedBlockAttributeUsages.Responses.$200>
 }
 
 export interface PathsDictionary {
-  ['/v2/portal/portal']: {
-    /**
-     * upsertPortal - upsertPortal
-     * 
-     * Upserts the settings for a portal of an organization.
-     */
-    'post'(
-      parameters?: Parameters<Paths.UpsertPortal.QueryParameters> | null,
-      data?: Paths.UpsertPortal.RequestBody,
-      config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.UpsertPortal.Responses.$200 | Paths.UpsertPortal.Responses.$201>
-  }
   ['/v2/portal/public/user']: {
     /**
      * createUser - createUser
@@ -26920,7 +26022,7 @@ export interface PathsDictionary {
     /**
      * upsertEmailTemplatesByPortalId - upsertEmailTemplatesByPortalId
      * 
-     * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Upserts the email templates of a portal by portal ID. A slot can only be set to an email template of the organization (or to `null`): a template id the organization does not have fails with `400` (`reason: EMAIL_TEMPLATE_NOT_FOUND`) and nothing is changed. Ids the portal already stores never fail the call. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'post'(
@@ -27950,9 +27052,10 @@ export interface PathsDictionary {
      * getOutstandingTasks - Get outstanding workflow tasks for the portal user
      * 
      * Returns all outstanding workflow journey tasks for the authenticated portal user, across their opportunity, order and contract entities. Each task is an active workflow step that exposes a journey the customer still needs to fill out. A step whose start date still lies in the future is left out until that date.
+     * Each task carries its rendered `title` / `subtitle` when row templates are configured: the `task_templates` of the to-do block given as `block_id`, else those of the engagement center's own to-do block (legacy portals: `engagement_center_task_templates`). Without `block_id` the list is empty while the portal's engagement center is off.
      */
     'get'(
-      parameters?: Parameters<UnknownParamsObject> | null,
+      parameters?: Parameters<Paths.GetOutstandingTasks.QueryParameters> | null,
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.GetOutstandingTasks.Responses.$200>
@@ -28256,7 +27359,7 @@ export interface PathsDictionary {
     /**
      * updatePortalPage - updatePortalPage
      * 
-     * Update a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'put'(
@@ -28267,7 +27370,7 @@ export interface PathsDictionary {
     /**
      * deletePortalPage - deletePortalPage
      * 
-     * Delete a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'delete'(
@@ -28316,7 +27419,7 @@ export interface PathsDictionary {
     /**
      * createPortalPage - createPortalPage
      * 
-     * Create a new portal page. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'post'(
@@ -28382,7 +27485,7 @@ export interface PathsDictionary {
     /**
      * createPortalPageBlock - createPortalPageBlock
      * 
-     * Create a new portal page block. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'post'(
@@ -28415,7 +27518,7 @@ export interface PathsDictionary {
     /**
      * updatePortalPageBlock - updatePortalPageBlock
      * 
-     * Update a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'put'(
@@ -28426,7 +27529,7 @@ export interface PathsDictionary {
     /**
      * deletePortalPageBlock - deletePortalPageBlock
      * 
-     * Delete a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'delete'(
@@ -28483,6 +27586,18 @@ export interface PathsDictionary {
       data?: Paths.UpdateCampaignPortalBlockStatus.RequestBody,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.UpdateCampaignPortalBlockStatus.Responses.$200>
+  }
+  ['/v2/portal/notification-categories']: {
+    /**
+     * listPortalNotificationCategories - listPortalNotificationCategories
+     * 
+     * Lists the organization's notification categories in the portal shape, for the per-category notification preferences and the category chip on notifications. The organization is derived from the authenticated session. Returns an empty list while the `portal-notification-categories` feature is not enabled for the organization.
+     */
+    'get'(
+      parameters?: Parameters<UnknownParamsObject> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListPortalNotificationCategories.Responses.$200>
   }
   ['/v2/portal/notifications']: {
     /**
@@ -28609,7 +27724,7 @@ export interface PathsDictionary {
     /**
      * putPortalConfig - putPortalConfig
      * 
-     * Updates a specific portal configuration by ID. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
+     * Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the server; if it keeps conflicting the call fails with `409` and nothing is changed.
      * 
      */
     'put'(
@@ -28701,7 +27816,7 @@ export interface PathsDictionary {
      * 
      * The portal sends the token back in the `x-portal-preview-token` header. Public and portal-user config, page, widget and extension reads that honour it answer with the revision's config and pages instead of the live ones and add `preview_revision` to config responses. Server-owned fields (ids, domains, Cognito pool identifiers, extension secrets) always come from the live portal. SSO reads it too: the bundled provider list, the provider lookup, the callback and the SSO login use the revision's identity providers, so a revision that adds or changes SSO can be signed into. Nothing is written: the live portal, its pages and which revision is published stay as they are.
      * 
-     * Requires view permission on the portal. Returns `404` when portal versioning or revision preview is not enabled for the organization, or when the revision does not exist.
+     * Requires view permission on the portal. Returns `404` when the revision does not exist.
      * 
      */
     'post'(
@@ -28720,7 +27835,7 @@ export interface PathsDictionary {
      * 
      * The same atomic publish stamps `name`, `description` and `published_at` onto the revision being published — permanently, on that revision, and not on any later one that supersedes it as live. `name` is generated server-side when the request omits it, so every published revision carries one.
      * 
-     * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to a versioned portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
+     * Publish is rejected with `409` (`reason: PORTAL_CHANGED`) when the revision was built on a published revision that is no longer live: publishing it would revert every write published since. Reload, re-apply the change and save again, or send `force: true` to publish it anyway. A revision that was published before is a rollback and is never refused for this. Publish is also rejected with `409` when the live config changed after publish read it. Every write to the portal publishes a revision, so these checks cover pages and email templates too. `409` is also returned when the revision's stored config or email templates cannot be read, or when two of its pages would resolve to the same slug. A domain the revision claims that another portal already owns is a `400`.
      * 
      */
     'post'(
@@ -28787,7 +27902,7 @@ export interface PathsDictionary {
     /**
      * swapPortalConfig - swapPortalConfig
      * 
-     * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` (portal versioning only) nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
+     * Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` nothing live changes: the source's setup is saved as an unpublished revision on the target to review and publish. Domain and access/security settings never move.
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -28971,9 +28086,8 @@ export interface PathsDictionary {
      * (deep merge). Only mobile_config is modified; all other portal settings
      * are left untouched.
      * 
-     * With portal versioning on, the change is published as a revision, like
-     * every other write to a versioned portal. `409` when the portal kept
-     * changing while the write was retried.
+     * The change is published as a revision, like every other write to the
+     * portal. `409` when the portal kept changing while the write was retried.
      * 
      */
     'put'(
@@ -28981,6 +28095,19 @@ export interface PathsDictionary {
       data?: Paths.PutMobileConfig.RequestBody,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PutMobileConfig.Responses.$200>
+  }
+  ['/v3/portal/generated-blocks:attribute-usages']: {
+    /**
+     * getGeneratedBlockAttributeUsages - getGeneratedBlockAttributeUsages
+     * 
+     * The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with the blocks that read it. Deleted blocks and drafts are left out; hidden blocks count. A read recorded without a schema counts for every schema. The schema editor warns with it before an attribute is removed or renamed.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetGeneratedBlockAttributeUsages.QueryParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetGeneratedBlockAttributeUsages.Responses.$200>
   }
 }
 
@@ -28998,6 +28125,7 @@ export type ActivityItem = Components.Schemas.ActivityItem;
 export type AdditionalContactAttribute = Components.Schemas.AdditionalContactAttribute;
 export type AdminUser = Components.Schemas.AdminUser;
 export type AllowedFileExtensions = Components.Schemas.AllowedFileExtensions;
+export type AppendGeneratedBlockConversationRequest = Components.Schemas.AppendGeneratedBlockConversationRequest;
 export type AttributeMappingConfig = Components.Schemas.AttributeMappingConfig;
 export type AuthConfig = Components.Schemas.AuthConfig;
 export type Balance = Components.Schemas.Balance;
@@ -29025,6 +28153,7 @@ export type ContextEntities = Components.Schemas.ContextEntities;
 export type ContextEntity = Components.Schemas.ContextEntity;
 export type Contract = Components.Schemas.Contract;
 export type ContractIdentifier = Components.Schemas.ContractIdentifier;
+export type CreateGeneratedBlockRequest = Components.Schemas.CreateGeneratedBlockRequest;
 export type CreateSupportRequest = Components.Schemas.CreateSupportRequest;
 export type CreateUserRequest = Components.Schemas.CreateUserRequest;
 export type Currency = Components.Schemas.Currency;
@@ -29074,6 +28203,22 @@ export type FailedRuleErrorResp = Components.Schemas.FailedRuleErrorResp;
 export type File = Components.Schemas.File;
 export type FileItem = Components.Schemas.FileItem;
 export type FilePreviewResult = Components.Schemas.FilePreviewResult;
+export type GeneratedBlock = Components.Schemas.GeneratedBlock;
+export type GeneratedBlockAttributeRead = Components.Schemas.GeneratedBlockAttributeRead;
+export type GeneratedBlockAttributeUsage = Components.Schemas.GeneratedBlockAttributeUsage;
+export type GeneratedBlockBuildUpload = Components.Schemas.GeneratedBlockBuildUpload;
+export type GeneratedBlockCheck = Components.Schemas.GeneratedBlockCheck;
+export type GeneratedBlockConversation = Components.Schemas.GeneratedBlockConversation;
+export type GeneratedBlockConversationTurn = Components.Schemas.GeneratedBlockConversationTurn;
+export type GeneratedBlockLimitError = Components.Schemas.GeneratedBlockLimitError;
+export type GeneratedBlockLimits = Components.Schemas.GeneratedBlockLimits;
+export type GeneratedBlockQuota = Components.Schemas.GeneratedBlockQuota;
+export type GeneratedBlockSource = Components.Schemas.GeneratedBlockSource;
+export type GeneratedBlockUsage = Components.Schemas.GeneratedBlockUsage;
+export type GeneratedBlockUsages = Components.Schemas.GeneratedBlockUsages;
+export type GeneratedBlockVersion = Components.Schemas.GeneratedBlockVersion;
+export type GeneratedBlockVersionRef = Components.Schemas.GeneratedBlockVersionRef;
+export type GeneratedBlockVersionWithSource = Components.Schemas.GeneratedBlockVersionWithSource;
 export type Grant = Components.Schemas.Grant;
 export type HeldBackNode = Components.Schemas.HeldBackNode;
 export type IdentifierAttribute = Components.Schemas.IdentifierAttribute;
@@ -29112,7 +28257,7 @@ export type PortalConfig = Components.Schemas.PortalConfig;
 export type PortalConfigSummaryV3 = Components.Schemas.PortalConfigSummaryV3;
 export type PortalConfigV3 = Components.Schemas.PortalConfigV3;
 export type PortalConfigV3WriteResult = Components.Schemas.PortalConfigV3WriteResult;
-export type PortalConfigWriteResult = Components.Schemas.PortalConfigWriteResult;
+export type PortalContactConsent = Components.Schemas.PortalContactConsent;
 export type PortalContactUpdate = Components.Schemas.PortalContactUpdate;
 export type PortalContractUpdate = Components.Schemas.PortalContractUpdate;
 export type PortalCopilotVisibility = Components.Schemas.PortalCopilotVisibility;
@@ -29125,6 +28270,9 @@ export type PortalId = Components.Schemas.PortalId;
 export type PortalMeterReading = Components.Schemas.PortalMeterReading;
 export type PortalNameOverrides = Components.Schemas.PortalNameOverrides;
 export type PortalNotification = Components.Schemas.PortalNotification;
+export type PortalNotificationCategory = Components.Schemas.PortalNotificationCategory;
+export type PortalNotificationCategoryList = Components.Schemas.PortalNotificationCategoryList;
+export type PortalNotificationJourneyCallToAction = Components.Schemas.PortalNotificationJourneyCallToAction;
 export type PortalRevision = Components.Schemas.PortalRevision;
 export type PortalRevisionActor = Components.Schemas.PortalRevisionActor;
 export type PortalRevisionCreated = Components.Schemas.PortalRevisionCreated;
@@ -29138,6 +28286,7 @@ export type PortalSurfaceDataAccess = Components.Schemas.PortalSurfaceDataAccess
 export type PortalSurfaceEntityAccess = Components.Schemas.PortalSurfaceEntityAccess;
 export type PortalTaskConfig = Components.Schemas.PortalTaskConfig;
 export type PortalUser = Components.Schemas.PortalUser;
+export type PortalUserNotificationCategoryPreferences = Components.Schemas.PortalUserNotificationCategoryPreferences;
 export type PortalUserNotificationPreferences = Components.Schemas.PortalUserNotificationPreferences;
 export type PortalUserPasskey = Components.Schemas.PortalUserPasskey;
 export type PortalUserRegistrationStatus = Components.Schemas.PortalUserRegistrationStatus;
@@ -29195,6 +28344,7 @@ export type SSODebugInfo = Components.Schemas.SSODebugInfo;
 export type SSOErrorResp = Components.Schemas.SSOErrorResp;
 export type SSOLoginToken = Components.Schemas.SSOLoginToken;
 export type SaveEntityFile = Components.Schemas.SaveEntityFile;
+export type SaveGeneratedBlockDraftRequest = Components.Schemas.SaveGeneratedBlockDraftRequest;
 export type SavePortalFile = Components.Schemas.SavePortalFile;
 export type Schema = Components.Schemas.Schema;
 export type SearchIncludes = Components.Schemas.SearchIncludes;
@@ -29211,9 +28361,9 @@ export type TariffType = Components.Schemas.TariffType;
 export type TeaserWidget = Components.Schemas.TeaserWidget;
 export type TemplatesRef = Components.Schemas.TemplatesRef;
 export type TriggerPortalFlow = Components.Schemas.TriggerPortalFlow;
+export type UpdateGeneratedBlockRequest = Components.Schemas.UpdateGeneratedBlockRequest;
 export type UpdateOnlyPortalConfigAttributes = Components.Schemas.UpdateOnlyPortalConfigAttributes;
 export type UpdatePortalRevisionRequest = Components.Schemas.UpdatePortalRevisionRequest;
-export type UpsertPortalConfig = Components.Schemas.UpsertPortalConfig;
 export type UpsertPortalConfigV3 = Components.Schemas.UpsertPortalConfigV3;
 export type UpsertPortalWidget = Components.Schemas.UpsertPortalWidget;
 export type UserRequest = Components.Schemas.UserRequest;

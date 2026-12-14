@@ -34,6 +34,7 @@ CLIENTS=(
   "message-client"
   "metering-client"
   "notes-client"
+  "pipelines-client"
   "notification-client"
   "organization-client"
   "partner-directory-client"

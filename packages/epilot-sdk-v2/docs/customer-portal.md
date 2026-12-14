@@ -9,7 +9,7 @@
 import { epilot } from '@epilot/sdk'
 
 epilot.authorize(() => '<token>')
-const { data } = await epilot.customerPortal.upsertPortal(...)
+const { data } = await epilot.customerPortal.createUser(...)
 ```
 
 ### Tree-shakeable import
@@ -19,7 +19,7 @@ import { getClient, authorize } from '@epilot/sdk/customer-portal'
 
 const customerPortalClient = getClient()
 authorize(customerPortalClient, () => '<token>')
-const { data } = await customerPortalClient.upsertPortal(...)
+const { data } = await customerPortalClient.createUser(...)
 ```
 
 ## Operations
@@ -110,6 +110,7 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`getPortalPageBlocks`](#getportalpageblocks)
 - [`getPortalPageBlock`](#getportalpageblock)
 - [`updateCampaignPortalBlockStatus`](#updatecampaignportalblockstatus)
+- [`listPortalNotificationCategories`](#listportalnotificationcategories)
 - [`listPortalNotifications`](#listportalnotifications)
 - [`getPortalNotificationsUnreadCount`](#getportalnotificationsunreadcount)
 - [`markAllPortalNotificationsRead`](#markallportalnotificationsread)
@@ -179,6 +180,7 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`verifyDns`](#verifydns)
 - [`getMobileConfig`](#getmobileconfig)
 - [`putMobileConfig`](#putmobileconfig)
+- [`getGeneratedBlockAttributeUsages`](#getgeneratedblockattributeusages)
 
 **Balance**
 - [`getCustomerBalance`](#getcustomerbalance)
@@ -190,10 +192,34 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`ssoLoginV3`](#ssologinv3)
 
 **Schemas**
+- [`GeneratedBlock`](#generatedblock)
+- [`GeneratedBlockCheck`](#generatedblockcheck)
+- [`GeneratedBlockVersion`](#generatedblockversion)
+- [`GeneratedBlockSource`](#generatedblocksource)
+- [`GeneratedBlockVersionWithSource`](#generatedblockversionwithsource)
+- [`GeneratedBlockConversationTurn`](#generatedblockconversationturn)
+- [`GeneratedBlockConversation`](#generatedblockconversation)
+- [`CreateGeneratedBlockRequest`](#creategeneratedblockrequest)
+- [`UpdateGeneratedBlockRequest`](#updategeneratedblockrequest)
+- [`AppendGeneratedBlockConversationRequest`](#appendgeneratedblockconversationrequest)
+- [`SaveGeneratedBlockDraftRequest`](#savegeneratedblockdraftrequest)
+- [`GeneratedBlockAttributeRead`](#generatedblockattributeread)
+- [`GeneratedBlockAttributeUsage`](#generatedblockattributeusage)
+- [`GeneratedBlockLimits`](#generatedblocklimits)
+- [`GeneratedBlockQuota`](#generatedblockquota)
+- [`GeneratedBlockLimitError`](#generatedblocklimiterror)
+- [`GeneratedBlockVersionRef`](#generatedblockversionref)
+- [`GeneratedBlockUsage`](#generatedblockusage)
+- [`GeneratedBlockUsages`](#generatedblockusages)
+- [`GeneratedBlockBuildUpload`](#generatedblockbuildupload)
 - [`PortalUserPasskey`](#portaluserpasskey)
 - [`MeterReadingCounterDetails`](#meterreadingcounterdetails)
 - [`PortalNotification`](#portalnotification)
+- [`PortalNotificationJourneyCallToAction`](#portalnotificationjourneycalltoaction)
+- [`PortalUserNotificationCategoryPreferences`](#portalusernotificationcategorypreferences)
 - [`PortalUserNotificationPreferences`](#portalusernotificationpreferences)
+- [`PortalNotificationCategory`](#portalnotificationcategory)
+- [`PortalNotificationCategoryList`](#portalnotificationcategorylist)
 - [`MobileBuildStatus`](#mobilebuildstatus)
 - [`MobileBranding`](#mobilebranding)
 - [`MobileConfig`](#mobileconfig)
@@ -216,7 +242,6 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`CommonConfigAttributes`](#commonconfigattributes)
 - [`EngagementCenterTaskTemplates`](#engagementcentertasktemplates)
 - [`NotificationTriggerConfig`](#notificationtriggerconfig)
-- [`UpsertPortalConfig`](#upsertportalconfig)
 - [`PortalConfig`](#portalconfig)
 - [`UpsertPortalWidget`](#upsertportalwidget)
 - [`DomainSettings`](#domainsettings)
@@ -281,6 +306,7 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`ActionLabel`](#actionlabel)
 - [`Rule`](#rule)
 - [`JourneyActions`](#journeyactions)
+- [`PortalContactConsent`](#portalcontactconsent)
 - [`JourneyContextUsagesRequest`](#journeycontextusagesrequest)
 - [`JourneyContextUsagesResponse`](#journeycontextusagesresponse)
 - [`ExternalLink`](#externallink)
@@ -405,7 +431,6 @@ const { data } = await customerPortalClient.upsertPortal(...)
 - [`PortalValidationFinding`](#portalvalidationfinding)
 - [`PortalValidationResult`](#portalvalidationresult)
 - [`PortalWriteValidation`](#portalwritevalidation)
-- [`PortalConfigWriteResult`](#portalconfigwriteresult)
 - [`PortalConfigV3WriteResult`](#portalconfigv3writeresult)
 - [`PortalValidationFailedResp`](#portalvalidationfailedresp)
 - [`PublishResult`](#publishresult)
@@ -448,6 +473,7 @@ const { data } = await client.createUserV3(
     first_name: 'John',
     last_name: 'Doe',
     contactId: '5da0a718-c822-403d-9f5d-20d4584e0528',
+    invitation_token: 'string',
     orgId: 728,
     password: '124n$aAJs*d41h4',
     contactIdentifiers: {},
@@ -3170,6 +3196,12 @@ const { data } = await client.getContact()
         }
       ]
     }
+  ],
+  "consents": [
+    {
+      "definition_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "status": "active"
+    }
   ]
 }
 ```
@@ -3556,7 +3588,13 @@ const { data } = await client.getPortalUserNotificationPreferences()
 ```json
 {
   "in_app": true,
-  "email": false
+  "email": false,
+  "categories": {
+    "invoices_payments": {
+      "email": false,
+      "in_app": true
+    }
+  }
 }
 ```
 
@@ -3575,7 +3613,13 @@ const { data } = await client.updatePortalUserNotificationPreferences(
   null,
   {
     in_app: true,
-    email: true
+    email: true,
+    categories: {
+      invoices_payments: {
+        email: false,
+        in_app: true
+      }
+    }
   },
 )
 ```
@@ -3586,7 +3630,13 @@ const { data } = await client.updatePortalUserNotificationPreferences(
 ```json
 {
   "in_app": true,
-  "email": false
+  "email": false,
+  "categories": {
+    "invoices_payments": {
+      "email": false,
+      "in_app": true
+    }
+  }
 }
 ```
 
@@ -5012,7 +5062,8 @@ const { data } = await client.canTriggerPortalFlow(
         shared_with_end_customer: true,
         _tags: ['example', 'mock']
       }
-    }
+    },
+    file_ids: ['string']
   },
 )
 ```
@@ -5022,7 +5073,8 @@ const { data } = await client.canTriggerPortalFlow(
 
 ```json
 {
-  "can_trigger": true
+  "can_trigger": true,
+  "file_id": "string"
 }
 ```
 
@@ -5167,7 +5219,9 @@ Get outstanding workflow tasks for the portal user
 `GET /v2/portal/engagement/tasks`
 
 ```ts
-const { data } = await client.getOutstandingTasks()
+const { data } = await client.getOutstandingTasks({
+  block_id: 'example',
+})
 ```
 
 <details>
@@ -5186,6 +5240,8 @@ const { data } = await client.getOutstandingTasks()
       "step_name": "string",
       "journey_id": "string",
       "complete_task_automatically": true,
+      "journey_mode": "fill",
+      "create_submission": true,
       "title": "string",
       "subtitle": "string"
     }
@@ -5274,7 +5330,10 @@ const { data } = await client.getEntityPortalWorkflows({
             "journeyId": "string",
             "name": "string",
             "portal_button_label": "string",
-            "complete_task_automatically": true
+            "complete_task_automatically": true,
+            "run_by": "person",
+            "mode": "fill",
+            "create_submission": true
           },
           "assigned_to": ["string"],
           "phase_id": "string",
@@ -5401,7 +5460,10 @@ const { data } = await client.getEntityPortalWorkflowsBatch(
                 "journeyId": "string",
                 "name": "string",
                 "portal_button_label": "string",
-                "complete_task_automatically": true
+                "complete_task_automatically": true,
+                "run_by": "person",
+                "mode": "fill",
+                "create_submission": true
               },
               "assigned_to": ["string"],
               "phase_id": "string",
@@ -6127,6 +6189,13 @@ const { data } = await client.getPortalPage({
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6147,7 +6216,7 @@ const { data } = await client.getPortalPage({
 
 ### `updatePortalPage`
 
-Update a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A 
+Update a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the se
 
 `PUT /v2/portal/pages/{id}`
 
@@ -6178,6 +6247,13 @@ const { data } = await client.updatePortalPage(
     is_detail: false,
     detail_schema: 'contact',
     show_in_navigation: false,
+    icon_name: 'bolt',
+    custom_icon: {
+      file_id: 'string',
+      url: 'string',
+      name: 'string',
+      keep_original_colors: true
+    },
     is_public: true,
     parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
     is_entry_route: false,
@@ -6212,6 +6288,13 @@ const { data } = await client.updatePortalPage(
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6232,7 +6315,7 @@ const { data } = await client.updatePortalPage(
 
 ### `deletePortalPage`
 
-Delete a portal page by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A 
+Delete a portal page by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the se
 
 `DELETE /v2/portal/pages/{id}`
 
@@ -6282,6 +6365,13 @@ const { data } = await client.detachPortalPage({
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6391,6 +6481,13 @@ const { data } = await client.getPortalPages({
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -6412,7 +6509,7 @@ const { data } = await client.getPortalPages({
 
 ### `createPortalPage`
 
-Create a new portal page. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A co
+Create a new portal page. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on the serv
 
 `POST /v2/portal/pages`
 
@@ -6443,6 +6540,13 @@ const { data } = await client.createPortalPage(
     is_detail: false,
     detail_schema: 'contact',
     show_in_navigation: false,
+    icon_name: 'bolt',
+    custom_icon: {
+      file_id: 'string',
+      url: 'string',
+      name: 'string',
+      keep_original_colors: true
+    },
     is_public: true,
     parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
     is_entry_route: false,
@@ -6477,6 +6581,13 @@ const { data } = await client.createPortalPage(
   "is_detail": false,
   "detail_schema": "contact",
   "show_in_navigation": false,
+  "icon_name": "bolt",
+  "custom_icon": {
+    "file_id": "string",
+    "url": "string",
+    "name": "string",
+    "keep_original_colors": true
+  },
   "is_public": true,
   "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
   "is_entry_route": false,
@@ -6536,6 +6647,13 @@ const { data } = await client.getPublicPages({
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -6588,6 +6706,13 @@ const { data } = await client.interpolatePortalPages(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: {
+          file_id: 'string',
+          url: 'string',
+          name: 'string',
+          keep_original_colors: true
+        },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -6639,6 +6764,13 @@ const { data } = await client.interpolatePortalPages(
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -6731,6 +6863,13 @@ const { data } = await client.getDefaultPages()
     "is_detail": false,
     "detail_schema": "contact",
     "show_in_navigation": false,
+    "icon_name": "bolt",
+    "custom_icon": {
+      "file_id": "string",
+      "url": "string",
+      "name": "string",
+      "keep_original_colors": true
+    },
     "is_public": true,
     "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
     "is_entry_route": false,
@@ -6752,7 +6891,7 @@ const { data } = await client.getDefaultPages()
 
 ### `createPortalPageBlock`
 
-Create a new portal page block. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision
+Create a new portal page block. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on th
 
 `POST /v2/portal/pages/{id}/blocks`
 
@@ -6919,7 +7058,7 @@ const { data } = await client.getPortalPageBlock({
 
 ### `updatePortalPageBlock`
 
-Update a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revisi
+Update a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on 
 
 `PUT /v2/portal/pages/{id}/blocks/{block_id}`
 
@@ -6990,7 +7129,7 @@ const { data } = await client.updatePortalPageBlock(
 
 ### `deletePortalPageBlock`
 
-Delete a portal page block by id. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revisi
+Delete a portal page block by id. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write is retried on 
 
 `DELETE /v2/portal/pages/{id}/blocks/{block_id}`
 
@@ -7134,6 +7273,40 @@ const { data } = await client.updateCampaignPortalBlockStatus(
 
 ---
 
+### `listPortalNotificationCategories`
+
+Lists the organization's notification categories in the portal shape, for the per-category notification preferences and the category chip on notifications. The organization is derived from the authent
+
+`GET /v2/portal/notification-categories`
+
+```ts
+const { data } = await client.listPortalNotificationCategories()
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "id": "invoices_payments",
+      "name": "Invoices and payments",
+      "description": "New invoice, payment received, payment reminder",
+      "preset": true,
+      "channels": {
+        "email": false,
+        "in_app": true
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ### `listPortalNotifications`
 
 Lists the 360 notifications addressed to the authenticated portal user, newest first. The organization and the portal user are derived from the authenticated session, so a user can only ever read thei
@@ -7144,6 +7317,7 @@ Lists the 360 notifications addressed to the authenticated portal user, newest f
 const { data } = await client.listPortalNotifications({
   cursor: 'example',
   limit: 1,
+  block_id: 'example',
 })
 ```
 
@@ -7169,7 +7343,28 @@ const { data } = await client.listPortalNotifications({
       },
       "created_at": "1970-01-01T00:00:00.000Z",
       "read": false,
-      "redirect_url": "string"
+      "trigger_key": "entity_added:contract:0d3a1f2b-9b4e-4c53-8a35-0c5f1a7d2e61",
+      "redirect_url": "string",
+      "category": "invoices_payments",
+      "call_to_action": {
+        "type": "journey",
+        "journey_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "label": "Zählerstand melden",
+        "context_params": [
+          {
+            "key": "wf_execution_id",
+            "value": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f"
+          }
+        ],
+        "task": {
+          "flow_execution_id": "7b6f0e2c-1d1a-4c2c-9f0e-3f2a1c4d5e6f",
+          "task_id": "2mukrc46bqq",
+          "entity_id": "string",
+          "entity_schema": "contract",
+          "mode": "fill",
+          "create_submission": true
+        }
+      }
     }
   ]
 }
@@ -7630,6 +7825,8 @@ const { data } = await client.createPortalConfig(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: { /* ... */ },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -7976,6 +8173,8 @@ const { data } = await client.createPortalConfig(
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -8350,6 +8549,8 @@ const { data } = await client.getPortalConfigV3({
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -8372,7 +8573,7 @@ const { data } = await client.getPortalConfigV3({
 
 ### `putPortalConfig`
 
-Updates a specific portal configuration by ID. On a portal with versioning enabled, the change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal
+Updates a specific portal configuration by ID. The change is stored as a revision (`Updated via API`) and published in the same call, so every change to the portal has a revision. A concurrent write i
 
 `PUT /v3/portal/config/{portal_id}`
 
@@ -8716,6 +8917,8 @@ const { data } = await client.putPortalConfig(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: { /* ... */ },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -9069,6 +9272,8 @@ const { data } = await client.putPortalConfig(
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -9641,6 +9846,8 @@ const { data } = await client.getPortalRevision({
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -10181,6 +10388,8 @@ const { data } = await client.validatePortalConfig(
         is_detail: false,
         detail_schema: 'contact',
         show_in_navigation: false,
+        icon_name: 'bolt',
+        custom_icon: { /* ... */ },
         is_public: true,
         parentId: 'c495fef9-eeca-4019-a989-8390dcd9825b',
         is_entry_route: false,
@@ -10364,7 +10573,7 @@ const { data } = await client.listPortalConfigSummaries()
 
 ### `swapPortalConfig`
 
-Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` (portal versioning only) nothing live changes: the so
+Swaps the portal configuration of two portals. Without `mode` both portals exchange pages and experience config live, as before. With `mode: copy` nothing live changes: the source's setup is saved as 
 
 `POST /v3/portal/config/swap`
 
@@ -10791,6 +11000,8 @@ const { data } = await client.clonePortalConfig(
       "is_detail": false,
       "detail_schema": "contact",
       "show_in_navigation": false,
+      "icon_name": "bolt",
+      "custom_icon": {},
       "is_public": true,
       "parentId": "c495fef9-eeca-4019-a989-8390dcd9825b",
       "is_entry_route": false,
@@ -11326,7 +11537,343 @@ const { data } = await client.putMobileConfig(
 
 ---
 
+### `getGeneratedBlockAttributeUsages`
+
+The attributes of one entity schema that the approved versions of the organization's generated blocks read, each with the blocks that read it. Deleted blocks and drafts are left out; hidden blocks cou
+
+`GET /v3/portal/generated-blocks:attribute-usages`
+
+```ts
+const { data } = await client.getGeneratedBlockAttributeUsages({
+  slug: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "attribute": "tariff_label",
+      "blocks": [
+        {
+          "block_id": "string",
+          "description": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ## Schemas
+
+### `GeneratedBlock`
+
+A custom block generated from an admin's description. It has at most one draft and one approved version. Pages place it as a `custom_block` with `props.__customPortalBlock.generatedBlockId`.
+
+
+```ts
+type GeneratedBlock = {
+  block_id: string // uuid
+  org_id: string
+  description: string
+  approved_version_id?: string
+  draft_version_id?: string
+  hidden_at?: string // date-time
+  deleted_at?: string // date-time
+  created_at: string // date-time
+  created_by?: string
+  updated_at: string // date-time
+  rev: number
+}
+```
+
+### `GeneratedBlockCheck`
+
+```ts
+type GeneratedBlockCheck = {
+  id: string
+  status: "passed" | "failed" | "skipped"
+  detail?: string
+}
+```
+
+### `GeneratedBlockVersion`
+
+```ts
+type GeneratedBlockVersion = {
+  version_id: string
+  block_id: string
+  org_id: string
+  state?: "draft" | "approved" | "previous"
+  kind: "generation" | "rebuild" | "repair"
+  spark_image_tag?: string
+  checks: Array<{
+    id: string
+    status: "passed" | "failed" | "skipped"
+    detail?: string
+  }>
+  reads: string[]
+  attribute_reads?: Array<{
+    slug?: string
+    attribute: string
+  }>
+  opens: string[]
+  made_by?: string
+  created_at: string // date-time
+  updated_at: string // date-time
+  build_uploaded_at?: string // date-time
+  approved_at?: string // date-time
+  superseded_at?: string // date-time
+  generation_month?: string
+  model_turns?: number
+}
+```
+
+### `GeneratedBlockSource`
+
+```ts
+type GeneratedBlockSource = {
+  files: Record<string, string>
+}
+```
+
+### `GeneratedBlockVersionWithSource`
+
+```ts
+type GeneratedBlockVersionWithSource = {
+  version_id: string
+  block_id: string
+  org_id: string
+  state?: "draft" | "approved" | "previous"
+  kind: "generation" | "rebuild" | "repair"
+  spark_image_tag?: string
+  checks: Array<{
+    id: string
+    status: "passed" | "failed" | "skipped"
+    detail?: string
+  }>
+  reads: string[]
+  attribute_reads?: Array<{
+    slug?: string
+    attribute: string
+  }>
+  opens: string[]
+  made_by?: string
+  created_at: string // date-time
+  updated_at: string // date-time
+  build_uploaded_at?: string // date-time
+  approved_at?: string // date-time
+  superseded_at?: string // date-time
+  generation_month?: string
+  model_turns?: number
+  build_url?: string
+  source?: {
+    files: Record<string, string>
+  }
+}
+```
+
+### `GeneratedBlockConversationTurn`
+
+```ts
+type GeneratedBlockConversationTurn = {
+  role: "admin" | "assistant" | "system"
+  content: string
+  created_at?: string // date-time
+}
+```
+
+### `GeneratedBlockConversation`
+
+```ts
+type GeneratedBlockConversation = {
+  version_id?: string
+  turns: Array<{
+    role: "admin" | "assistant" | "system"
+    content: string
+    created_at?: string // date-time
+  }>
+}
+```
+
+### `CreateGeneratedBlockRequest`
+
+```ts
+type CreateGeneratedBlockRequest = {
+  description: string
+}
+```
+
+### `UpdateGeneratedBlockRequest`
+
+```ts
+type UpdateGeneratedBlockRequest = {
+  description?: string
+  hidden?: boolean
+}
+```
+
+### `AppendGeneratedBlockConversationRequest`
+
+```ts
+type AppendGeneratedBlockConversationRequest = {
+  turns: Array<{
+    role: "admin" | "assistant" | "system"
+    content: string
+    created_at?: string // date-time
+  }>
+  kind?: "generation" | "rebuild" | "repair"
+}
+```
+
+### `SaveGeneratedBlockDraftRequest`
+
+```ts
+type SaveGeneratedBlockDraftRequest = {
+  source: {
+    files: Record<string, string>
+  }
+  kind?: "generation" | "rebuild" | "repair"
+  spark_image_tag?: string
+  checks?: Array<{
+    id: string
+    status: "passed" | "failed" | "skipped"
+    detail?: string
+  }>
+  reads?: string[]
+  attribute_reads?: Array<{
+    slug?: string
+    attribute: string
+  }>
+  opens?: string[]
+  made_by?: string
+}
+```
+
+### `GeneratedBlockAttributeRead`
+
+```ts
+type GeneratedBlockAttributeRead = {
+  slug?: string
+  attribute: string
+}
+```
+
+### `GeneratedBlockAttributeUsage`
+
+```ts
+type GeneratedBlockAttributeUsage = {
+  attribute: string
+  blocks: Array<{
+    block_id: string
+    description: string
+  }>
+}
+```
+
+### `GeneratedBlockLimits`
+
+```ts
+type GeneratedBlockLimits = {
+  approved_blocks: number
+  generations_per_month: number
+  model_turns_per_generation: number
+}
+```
+
+### `GeneratedBlockQuota`
+
+```ts
+type GeneratedBlockQuota = {
+  month: string
+  limits: {
+    approved_blocks: number
+    generations_per_month: number
+    model_turns_per_generation: number
+  }
+  approved_blocks: number
+  generations: number
+}
+```
+
+### `GeneratedBlockLimitError`
+
+```ts
+type GeneratedBlockLimitError = {
+  message?: string
+  reason?: string
+  limit?: number
+}
+```
+
+### `GeneratedBlockVersionRef`
+
+```ts
+type GeneratedBlockVersionRef = {
+  version_id: string
+}
+```
+
+### `GeneratedBlockUsage`
+
+```ts
+type GeneratedBlockUsage = {
+  source: "global_blocks" | "page" | "revision"
+  portal: {
+    id: string
+    name?: string
+  }
+  revision_id?: string
+  page?: {
+    id: string
+    slug?: string
+    name?: string
+  }
+  block_id: string
+}
+```
+
+### `GeneratedBlockUsages`
+
+```ts
+type GeneratedBlockUsages = {
+  usages: Array<{
+    source: "global_blocks" | "page" | "revision"
+    portal: {
+      id: { ... }
+      name?: { ... }
+    }
+    revision_id?: string
+    page?: {
+      id: { ... }
+      slug?: { ... }
+      name?: { ... }
+    }
+    block_id: string
+  }>
+  live_page_count: number
+  status: "ok" | "partial"
+  scanned: number
+}
+```
+
+### `GeneratedBlockBuildUpload`
+
+```ts
+type GeneratedBlockBuildUpload = {
+  version_id: string
+  upload_url: string
+  build_url: string
+}
+```
 
 ### `PortalUserPasskey`
 
@@ -11375,8 +11922,62 @@ type PortalNotification = {
   }
   created_at?: string // date-time
   read: boolean
+  trigger_key?: string
   redirect_url?: string
+  category?: string
+  call_to_action?: {
+    type: "journey"
+    journey_id: string
+    label?: string
+    context_params: Array<{
+      key: { ... }
+      value: { ... }
+    }>
+    task?: {
+      flow_execution_id: { ... }
+      task_id: { ... }
+      entity_id?: { ... }
+      entity_schema?: { ... }
+      mode?: { ... }
+      create_submission?: { ... }
+    }
+  }
 }
+```
+
+### `PortalNotificationJourneyCallToAction`
+
+Opens the journey linked to the workflow task the notification is about, bound to the task and the execution's context entity through its context parameters. Set on `workflow_step_assigned` notifications whose task links a journey; the portal prefers it over `redirect_url`.
+
+```ts
+type PortalNotificationJourneyCallToAction = {
+  type: "journey"
+  journey_id: string
+  label?: string
+  context_params: Array<{
+    key: string
+    value: string
+  }>
+  task?: {
+    flow_execution_id: string
+    task_id: string
+    entity_id?: string
+    entity_schema?: string
+    mode?: "fill" | "review"
+    create_submission?: boolean
+  }
+}
+```
+
+### `PortalUserNotificationCategoryPreferences`
+
+Per notification category channel preferences, keyed by the category: the value of the template's `category` attribute (`^[a-z0-9_]{1,64}$`; at most 100 entries per request; other keys and non-boolean values are dropped). Only the channels present are stored. An absent channel follows the portal use
+
+```ts
+type PortalUserNotificationCategoryPreferences = Record<string, {
+  email?: boolean
+  in_app?: boolean
+}>
 ```
 
 ### `PortalUserNotificationPreferences`
@@ -11387,6 +11988,44 @@ Resolved notification preferences of a portal user. In-app notifications are opt
 type PortalUserNotificationPreferences = {
   in_app: boolean
   email: boolean
+  categories?: Record<string, {
+    email?: boolean
+    in_app?: boolean
+  }>
+}
+```
+
+### `PortalNotificationCategory`
+
+A notification category of the organization as shown in the portal: an option of the `category` select attribute of the organization's `notification_template` schema. Custom notification templates belong to at most one category, and a portal user switches each category's channels on or off in their 
+
+```ts
+type PortalNotificationCategory = {
+  id: string
+  name: string
+  description?: string
+  preset: boolean
+  channels: {
+    email: boolean
+    in_app: boolean
+  }
+}
+```
+
+### `PortalNotificationCategoryList`
+
+```ts
+type PortalNotificationCategoryList = {
+  results: Array<{
+    id: string
+    name: string
+    description?: string
+    preset: boolean
+    channels: {
+      email: { ... }
+      in_app: { ... }
+    }
+  }>
 }
 ```
 
@@ -11515,7 +12154,7 @@ type MobileConfigUpdate = {
 
 ### `MobileOtaConfig`
 
-OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. channel / update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls.
+OTA (over-the-air) update settings for the portal's mobile app. Drives the OTA build pipeline and the per-portal manifest. update_strategy / recommended_native_version / min_supported_native_version are epilot-internal controls; channel follows the portal's web release channel.
 
 ```ts
 type MobileOtaConfig = {
@@ -11913,7 +12552,7 @@ type CommonConfigAttributes = {
 
 ### `EngagementCenterTaskTemplates`
 
-Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Resolved server-side per task against the task's entity (same variable syntax as page block templates, e.g. `{{order.order_number}}`, custom and environment variables) plus `task.*` (the workflow step
+Legacy: Handlebars templates rendering each outstanding task (to-do) row in the portal's engagement center. Portals whose pages carry an `engagement_center` block configure them on their `todo` blocks instead (`props.content.task_templates`, same shape); this field is then ignored. Resolved server-s
 
 ```ts
 type EngagementCenterTaskTemplates = {
@@ -11926,118 +12565,11 @@ type EngagementCenterTaskTemplates = {
 
 ```ts
 type NotificationTriggerConfig = {
-  trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_overdue"
+  trigger_type: "entity_added" | "entity_created" | "entity_assigned" | "workflow_step_assigned" | "workflow_step_overdue"
   entity_schema?: string
   enabled?: boolean
   template_id?: string // uuid
   target_ids?: string[]
-}
-```
-
-### `UpsertPortalConfig`
-
-```ts
-type UpsertPortalConfig = {
-  entity_actions?: Array<{
-    journey_id?: string // uuid
-    slug?: string
-    action_Label?: {
-      en?: { ... }
-      de?: { ... }
-    }
-  }>
-  extensions?: Array<{
-    id: string
-    status: "installed" | "enabled"
-    options?: Record<string, string>
-  }>
-  extension_hooks?: Record<string, {
-    app_id: string
-    extension_id: string
-    hook_id: string
-  }>
-  default_user_to_notify?: {
-    onPendingUser?: Array<{
-      type?: { ... }
-      user_id?: { ... }
-      display_name?: { ... }
-      image_uri?: { ... }
-      org_id?: { ... }
-      email?: { ... }
-      phone?: { ... }
-    }>
-  }
-  identity_providers?: Array<{
-    slug?: string
-    display_name: string
-    provider_type: "OIDC"
-    attribute_mappings?: {
-      contact: { ... }
-      account?: { ... }
-      portal_user?: { ... }
-      concession_attributes?: { ... }
-    }
-    entity_matching?: {
-      portal_user?: { ... }
-      contact?: { ... }
-      auto_create_cognito_user?: { ... }
-    }
-    oidc_config?: {
-      type?: { ... }
-      oidc_issuer: { ... }
-      redirect_uri?: { ... }
-      client_id: { ... }
-      client_secret?: { ... }
-      has_client_secret?: { ... }
-      scope: { ... }
-      metadata?: { ... }
-      prompt?: { ... }
-    }
-    mobile_oidc_config?: {
-      client_id?: { ... }
-      client_secret?: { ... }
-    }
-    expose_client_secret?: boolean
-    debug_mode_until?: string // date-time
-  }>
-  mobile_config?: {
-    portal_id?: string
-    enabled?: boolean
-    display_name?: string
-    app_host?: string
-    environment?: "prod" | "staging" | "dev"
-    branding?: {
-      app_icon?: { ... }
-      splash?: { ... }
-      splash_dark?: { ... }
-      icon_background_color?: { ... }
-      splash_background_color?: { ... }
-      splash_background_color_dark?: { ... }
-    }
-    ios?: {
-      bundle_id?: { ... }
-      team_id?: { ... }
-      credentials_status?: { ... }
-      app_store_id?: { ... }
-      store_url?: { ... }
-      last_build?: { ... }
-    }
-    android?: {
-      package_name?: { ... }
-      credentials_status?: { ... }
-      upload_key_status?: { ... }
-      store_url?: { ... }
-      last_build?: { ... }
-    }
-    ota?: {
-      enabled?: { ... }
-      channel?: { ... }
-      auto_update?: { ... }
-      update_strategy?: { ... }
-      recommended_native_version?: { ... }
-      min_supported_native_version?: { ... }
-    }
-  // ...
 }
 ```
 
@@ -12664,6 +13196,7 @@ type UserRequest = {
   first_name?: string
   last_name?: string
   contactId?: string // uuid
+  invitation_token?: string
 }
 ```
 
@@ -12675,6 +13208,7 @@ type CreateUserRequest = {
   first_name?: string
   last_name?: string
   contactId?: string // uuid
+  invitation_token?: string
   orgId?: string
   password?: string
   contactIdentifiers?: Record<string, string>
@@ -13435,6 +13969,17 @@ type JourneyActions = {
 }
 ```
 
+### `PortalContactConsent`
+
+The current state of one of the contact's consents, given for a consent definition.
+
+```ts
+type PortalContactConsent = {
+  definition_id: string
+  status: "active" | "pending" | "declined" | "unknown"
+}
+```
+
 ### `JourneyContextUsagesRequest`
 
 ```ts
@@ -13506,6 +14051,8 @@ type OutstandingTask = {
   step_name: string
   journey_id: string
   complete_task_automatically?: boolean
+  journey_mode?: "fill" | "review"
+  create_submission?: boolean
   title?: string
   subtitle?: string
 }
@@ -13573,6 +14120,9 @@ type PortalWorkflow = {
       name?: { ... }
       portal_button_label?: { ... }
       complete_task_automatically?: { ... }
+      run_by?: { ... }
+      mode?: { ... }
+      create_submission?: { ... }
     }
     assigned_to?: string[]
     phase_id?: string
@@ -13701,6 +14251,9 @@ type PortalWorkflowTask = {
     name?: string
     portal_button_label?: string
     complete_task_automatically?: boolean
+    run_by?: "person" | "automated"
+    mode?: "fill" | "review"
+    create_submission?: boolean
   }
   assigned_to?: string[]
   phase_id?: string
@@ -14064,6 +14617,7 @@ type TriggerPortalFlow = {
       _tags?: { ... }
     }
   }
+  file_ids?: string[]
 }
 ```
 
@@ -15544,6 +16098,13 @@ type PageRequest = {
   is_detail?: boolean
   detail_schema?: string
   show_in_navigation?: boolean
+  icon_name?: string
+  custom_icon?: {
+    file_id: string
+    url: string
+    name?: string
+    keep_original_colors?: boolean
+  }
   is_public?: boolean
   parentId?: string
   is_entry_route?: boolean
@@ -15589,6 +16150,13 @@ type Page = {
   is_detail?: boolean
   detail_schema?: string
   show_in_navigation?: boolean
+  icon_name?: string
+  custom_icon?: {
+    file_id: string
+    url: string
+    name?: string
+    keep_original_colors?: boolean
+  }
   is_public?: boolean
   parentId?: string
   is_entry_route?: boolean
@@ -16684,24 +17252,6 @@ What a portal config write adds to its response; never stored and never returned
 
 ```ts
 type PortalWriteValidation = {
-  validation?: {
-    valid: boolean
-    findings: Array<{
-      code: { ... }
-      severity: { ... }
-      path: { ... }
-      message: { ... }
-    }>
-  }
-}
-```
-
-### `PortalConfigWriteResult`
-
-The portal config as `upsertPortal` returns it, with the validation of what was written.
-
-```ts
-type PortalConfigWriteResult = {
   validation?: {
     valid: boolean
     findings: Array<{

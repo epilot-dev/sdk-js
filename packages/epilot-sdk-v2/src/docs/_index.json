@@ -42,6 +42,7 @@
   "partnerDirectory": "partner-directory",
   "permissions": "permissions",
   "phoneIntegration": "phone-integration",
+  "pipelines": "pipelines",
   "presence": "presence",
   "pricing": "pricing",
   "pricingTier": "pricing-tier",

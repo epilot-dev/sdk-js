@@ -1555,6 +1555,23 @@ declare namespace Components {
             warnings?: string[];
         }
         /**
+         * One environment of the integration's middleware and where its lifecycle webhooks go.
+         */
+        export interface ConfigPushEnvironment {
+            /**
+             * Stable key, e.g. `preprod` or `prod`; sent with `CREATE`.
+             */
+            id: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
+            /**
+             * Display name, e.g. "TAP PreProd".
+             */
+            name: string;
+            /**
+             * Where lifecycle webhooks go; https, a public address.
+             */
+            webhook_url: string; // uri
+        }
+        /**
          * Shared configuration for connector-type integrations
          */
         export interface ConnectorConfig {
@@ -2033,7 +2050,7 @@ declare namespace Components {
              */
             protected?: boolean;
             config_push?: /**
-             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and where they go. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
+             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and the environments they can go to. Part of the integration's definition, the same in every org; each org picks an environment with `config_push_environment`. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
              *
              */
             IntegrationConfigPush;
@@ -2042,6 +2059,11 @@ declare namespace Components {
              *
              */
             api_key_role?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
+            /**
+             * The `config_push.environments` id this org's lifecycle webhooks go to (e.g. the external system's test or production instance). Org-specific: config sync between orgs keeps the target org's choice. Optional when only one environment is declared.
+             *
+             */
+            config_push_environment?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
             /**
              * The manifest IDs associated with this integration
              */
@@ -3022,6 +3044,12 @@ declare namespace Components {
              */
             type: "managed_call";
             configuration?: /* Configuration for managed_call use cases. Defines a single API operation with JSONata mapping. */ ManagedCallOperationConfig;
+            type_annotations?: /* Developer-provided type annotations for a use case's request and response fields */ TypeAnnotations;
+            /**
+             * Whether types have been generated for this use case. Send type_annotations and types_locked as returned by GET to copy an integration (GET, then upsert) with its generated types. Either one omitted on an update keeps the stored value.
+             *
+             */
+            types_locked?: boolean;
         }
         export interface EmbeddedOutboundUseCaseRequest {
             /**
@@ -4126,7 +4154,7 @@ declare namespace Components {
              */
             correlation_id?: string;
             /**
-             * List of ERP events to process
+             * List of ERP events to process. At most 10,000 per request (400 above that).
              */
             events: ErpEvent[];
         }
@@ -4170,6 +4198,8 @@ declare namespace Components {
              * - Up to 20 groups per integration are processed concurrently. Using
              *   more distinct values than that yields no additional parallelism.
              * - Omit this field if strict per-integration ordering is required.
+             * - Groups are scoped to your organization: the same `group_id` sent by
+             *   another organization never shares ordering with yours.
              * - 1 to 128 printable ASCII characters without spaces: letters, digits and
              *   punctuation (`!` to `~`). Anything else is a 400.
              *
@@ -4259,6 +4289,9 @@ declare namespace Components {
              * List of ERP events to process. At least one is required, unless
              * `correlation_complete` is `true` - a request that only closes a correlation
              * may send an empty array.
+             *
+             * At most 10,000 events per request; a larger request is refused with 400.
+             * Split it into several requests.
              *
              * Note: ingest never blocks. A `wait` field, on the request or on an event, is
              * ignored; poll `GET /v3/erp/updates/events` to wait for a correlation.
@@ -6301,7 +6334,7 @@ declare namespace Components {
              */
             protected?: boolean;
             config_push?: /**
-             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and where they go. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
+             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and the environments they can go to. Part of the integration's definition, the same in every org; each org picks an environment with `config_push_environment`. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
              *
              */
             IntegrationConfigPush;
@@ -6310,6 +6343,11 @@ declare namespace Components {
              *
              */
             api_key_role?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
+            /**
+             * The `config_push.environments` id this org's lifecycle webhooks go to (e.g. the external system's test or production instance). Org-specific: config sync between orgs keeps the target org's choice. Optional when only one environment is declared.
+             *
+             */
+            config_push_environment?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
             /**
              * The manifest IDs associated with this integration
              */
@@ -6352,7 +6390,7 @@ declare namespace Components {
             };
         }
         /**
-         * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and where they go. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
+         * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and the environments they can go to. Part of the integration's definition, the same in every org; each org picks an environment with `config_push_environment`. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
          *
          */
         export interface IntegrationConfigPush {
@@ -6361,10 +6399,10 @@ declare namespace Components {
              */
             enabled: boolean;
             /**
-             * Where lifecycle webhooks go: https, a public address. Required to bootstrap. Whoever can change it receives the apiKey on the next bootstrap.
+             * The middleware's environments (at most 10), ids unique. Whoever can change a URL receives the apiKey on the next bootstrap to that environment.
              *
              */
-            webhook_url?: string; // uri
+            environments?: /* One environment of the integration's middleware and where its lifecycle webhooks go. */ ConfigPushEnvironment[];
         }
         export interface IntegrationConfigurationV1 {
             /**
@@ -6436,7 +6474,7 @@ declare namespace Components {
              */
             protected?: boolean;
             config_push?: /**
-             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and where they go. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
+             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and the environments they can go to. Part of the integration's definition, the same in every org; each org picks an environment with `config_push_environment`. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
              *
              */
             IntegrationConfigPush;
@@ -6445,6 +6483,11 @@ declare namespace Components {
              *
              */
             api_key_role?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
+            /**
+             * The `config_push.environments` id this org's lifecycle webhooks go to (e.g. the external system's test or production instance). Org-specific: config sync between orgs keeps the target org's choice. Optional when only one environment is declared.
+             *
+             */
+            config_push_environment?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
             /**
              * The manifest IDs associated with this integration
              */
@@ -6696,6 +6739,11 @@ declare namespace Components {
              */
             enabled: boolean;
             /**
+             * Whether the org has lifecycle webhooks (rollout feature flag), whatever the integration's `config_push` says. Clients show the config push settings only when it is true.
+             *
+             */
+            feature_enabled: boolean;
+            /**
              * Whether an apiKey and a signing secret were issued.
              */
             bootstrapped: boolean;
@@ -6703,6 +6751,35 @@ declare namespace Components {
              * The current lifecycle version.
              */
             version: number;
+            /**
+             * The environment the next bootstrap goes to (`config_push_environment`, or the only declared one). Absent when none is picked or the pick names no declared environment.
+             *
+             */
+            environment?: {
+                /**
+                 * Stable key, e.g. `preprod` or `prod`; sent with `CREATE`.
+                 */
+                id: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
+                /**
+                 * Display name, e.g. "TAP PreProd".
+                 */
+                name: string;
+                /**
+                 * Where lifecycle webhooks go; https, a public address.
+                 */
+                webhook_url: string; // uri
+            };
+            /**
+             * Where the middleware was bootstrapped to; `UPDATE` and `DELETE` go there until the next bootstrap. Differs from `environment`: bootstrap again to switch.
+             *
+             */
+            bootstrapped_target?: {
+                /**
+                 * The `config_push.environments` id.
+                 */
+                environment: string;
+                webhook_url: string; // uri
+            };
             last_delivery?: /* One lifecycle webhook delivery, without its body */ IntegrationLifecycleDelivery;
         }
         /**
@@ -6895,7 +6972,7 @@ declare namespace Components {
              */
             protected?: boolean;
             config_push?: /**
-             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and where they go. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
+             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and the environments they can go to. Part of the integration's definition, the same in every org; each org picks an environment with `config_push_environment`. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
              *
              */
             IntegrationConfigPush;
@@ -6905,6 +6982,11 @@ declare namespace Components {
              */
             api_key_role?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
             /**
+             * The `config_push.environments` id this org's lifecycle webhooks go to (e.g. the external system's test or production instance). Org-specific: config sync between orgs keeps the target org's choice. Optional when only one environment is declared.
+             *
+             */
+            config_push_environment?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
+            /**
              * The manifest IDs associated with this integration
              */
             _manifest?: string[];
@@ -6912,6 +6994,16 @@ declare namespace Components {
              * All use cases belonging to this integration
              */
             use_cases: UseCase[];
+        }
+        /**
+         * Where an integration's middleware was bootstrapped to.
+         */
+        export interface LifecycleTarget {
+            /**
+             * The `config_push.environments` id.
+             */
+            environment: string;
+            webhook_url: string; // uri
         }
         /**
          * Authentication configuration for managed call requests
@@ -10189,7 +10281,7 @@ declare namespace Components {
              */
             protected?: boolean;
             config_push?: /**
-             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and where they go. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
+             * Config push: whether the integration's middleware takes lifecycle webhooks (`CREATE` with apiKey and signing secret, signed `UPDATE` and `DELETE`; see `bootstrapIntegrationLifecycle`), and the environments they can go to. Part of the integration's definition, the same in every org; each org picks an environment with `config_push_environment`. Absent or disabled: the Integration Hub offers no bootstrap for the integration.
              *
              */
             IntegrationConfigPush;
@@ -10198,6 +10290,11 @@ declare namespace Components {
              *
              */
             api_key_role?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
+            /**
+             * The `config_push.environments` id this org's lifecycle webhooks go to (e.g. the external system's test or production instance). Org-specific: config sync between orgs keeps the target org's choice. Optional when only one environment is declared.
+             *
+             */
+            config_push_environment?: string; // ^[a-z0-9][a-z0-9_-]{0,63}$
             /**
              * The manifest IDs associated with this integration
              */
@@ -10453,6 +10550,8 @@ declare namespace Paths {
             export interface $400 {
             }
             export interface $401 {
+            }
+            export interface $403 {
             }
             export interface $404 {
             }
@@ -11529,7 +11628,7 @@ declare namespace Paths {
                 correlation_id?: string;
             };
             /**
-             * List of ERP events to process
+             * List of ERP events to process. At most 10,000 per request (400 above that).
              */
             events: Components.Schemas.ErpEvent[];
         }
@@ -11877,6 +11976,8 @@ declare namespace Paths {
             }
             export interface $401 {
             }
+            export interface $403 {
+            }
             export interface $500 {
             }
         }
@@ -12068,7 +12169,15 @@ export interface OperationMethods {
   /**
    * acknowledgeTracking - acknowledgeTracking
    * 
-   * Acknowledges an ERP tracking record by removing it from the tracking table, requires public authentication
+   * Acknowledges an ERP tracking record by removing it from the tracking table.
+   * 
+   * Requires the `integration:ingest` grant on the integration the acknowledged
+   * outbound event belongs to, or on every integration (`integration:*`) for a
+   * record without one; the wildcard grants `integration:*` and `*` (the owner
+   * role) include it. Without it the request is refused with 403 before anything
+   * is acknowledged. *Being rolled out:* until a stage enforces it, a missing grant
+   * is logged and the acknowledgement is still processed.
+   * 
    */
   'acknowledgeTracking'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -12078,7 +12187,12 @@ export interface OperationMethods {
   /**
    * triggerErp - triggerErp
    * 
-   * Triggers the ERP integration process
+   * Triggers the ERP integration process.
+   * 
+   * Internal: called by epilot's automation (the inform-ERP action) with an
+   * internal service token. Any other token is refused with 403. *Being rolled
+   * out:* until a stage enforces it, such a call is logged and still processed.
+   * 
    */
   'triggerErp'(
     parameters?: Parameters<UnknownParamsObject> | null,
@@ -12094,8 +12208,7 @@ export interface OperationMethods {
    * mapped to, or on every integration (`integration:*`) for an app component
    * without an integration mapping; the wildcard grants `integration:*` and `*`
    * (the owner role) include it. Without it the request is refused with 403 before
-   * any event is processed. *Being rolled out:* until a stage enforces it, a missing
-   * grant is logged and the request is still processed.
+   * any event is processed.
    * 
    */
   'processErpUpdatesEvents'(
@@ -12112,8 +12225,7 @@ export interface OperationMethods {
    * 
    * Requires the `integration:ingest` grant on `integration_id`; the wildcard grants
    * `integration:*` and `*` (the owner role) include it. Without it the request is
-   * refused with 403 before any event is processed. *Being rolled out:* until a
-   * stage enforces it, a missing grant is logged and the request is still processed.
+   * refused with 403 before any event is processed.
    * 
    */
   'processErpUpdatesEventsV2'(
@@ -12236,8 +12348,6 @@ export interface OperationMethods {
    * `integration:*` and `*` (the owner role) include it. Without it the request is
    * refused with 403 before anything is processed, charged to the interactive rate
    * limit or recorded — closing a correlation (`correlation_complete`) included.
-   * *Being rolled out:* until a stage enforces it, a missing grant is logged and the
-   * request is still processed.
    * 
    */
   'processErpUpdatesEventsV3'(
@@ -12609,9 +12719,16 @@ export interface OperationMethods {
    * revoked), a new signing secret and a new lifecycle version, and sends the
    * lifecycle webhook `CREATE` to the integration's lifecycle webhook URL.
    * 
-   * The URL comes from the integration's `config_push.webhook_url`, the role
-   * from its `api_key_role`. `409 config_push_not_enabled` when the
-   * integration's `config_push` is not enabled.
+   * The URL is the `webhook_url` of the `config_push.environments` entry the
+   * integration's `config_push_environment` picks (the only entry when it
+   * picks none); `CREATE` names that environment. The role comes from
+   * `api_key_role`. `409 config_push_not_enabled` when the integration's
+   * `config_push` is not enabled.
+   * 
+   * The target is kept: `UPDATE` and `DELETE` go there until the next
+   * bootstrap, so a changed environment takes effect only by bootstrapping
+   * again. A re-bootstrap to another URL first sends a signed `DELETE` to the
+   * previous one (best effort).
    * 
    * `CREATE` carries the apiKey and the signing secret and is not signed; the
    * middleware authenticates it by reading the configuration with the apiKey.
@@ -13562,7 +13679,15 @@ export interface PathsDictionary {
     /**
      * acknowledgeTracking - acknowledgeTracking
      * 
-     * Acknowledges an ERP tracking record by removing it from the tracking table, requires public authentication
+     * Acknowledges an ERP tracking record by removing it from the tracking table.
+     * 
+     * Requires the `integration:ingest` grant on the integration the acknowledged
+     * outbound event belongs to, or on every integration (`integration:*`) for a
+     * record without one; the wildcard grants `integration:*` and `*` (the owner
+     * role) include it. Without it the request is refused with 403 before anything
+     * is acknowledged. *Being rolled out:* until a stage enforces it, a missing grant
+     * is logged and the acknowledgement is still processed.
+     * 
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -13574,7 +13699,12 @@ export interface PathsDictionary {
     /**
      * triggerErp - triggerErp
      * 
-     * Triggers the ERP integration process
+     * Triggers the ERP integration process.
+     * 
+     * Internal: called by epilot's automation (the inform-ERP action) with an
+     * internal service token. Any other token is refused with 403. *Being rolled
+     * out:* until a stage enforces it, such a call is logged and still processed.
+     * 
      */
     'post'(
       parameters?: Parameters<UnknownParamsObject> | null,
@@ -13592,8 +13722,7 @@ export interface PathsDictionary {
      * mapped to, or on every integration (`integration:*`) for an app component
      * without an integration mapping; the wildcard grants `integration:*` and `*`
      * (the owner role) include it. Without it the request is refused with 403 before
-     * any event is processed. *Being rolled out:* until a stage enforces it, a missing
-     * grant is logged and the request is still processed.
+     * any event is processed.
      * 
      */
     'post'(
@@ -13612,8 +13741,7 @@ export interface PathsDictionary {
      * 
      * Requires the `integration:ingest` grant on `integration_id`; the wildcard grants
      * `integration:*` and `*` (the owner role) include it. Without it the request is
-     * refused with 403 before any event is processed. *Being rolled out:* until a
-     * stage enforces it, a missing grant is logged and the request is still processed.
+     * refused with 403 before any event is processed.
      * 
      */
     'post'(
@@ -13634,8 +13762,6 @@ export interface PathsDictionary {
      * `integration:*` and `*` (the owner role) include it. Without it the request is
      * refused with 403 before anything is processed, charged to the interactive rate
      * limit or recorded — closing a correlation (`correlation_complete`) included.
-     * *Being rolled out:* until a stage enforces it, a missing grant is logged and the
-     * request is still processed.
      * 
      */
     'post'(
@@ -14147,9 +14273,16 @@ export interface PathsDictionary {
      * revoked), a new signing secret and a new lifecycle version, and sends the
      * lifecycle webhook `CREATE` to the integration's lifecycle webhook URL.
      * 
-     * The URL comes from the integration's `config_push.webhook_url`, the role
-     * from its `api_key_role`. `409 config_push_not_enabled` when the
-     * integration's `config_push` is not enabled.
+     * The URL is the `webhook_url` of the `config_push.environments` entry the
+     * integration's `config_push_environment` picks (the only entry when it
+     * picks none); `CREATE` names that environment. The role comes from
+     * `api_key_role`. `409 config_push_not_enabled` when the integration's
+     * `config_push` is not enabled.
+     * 
+     * The target is kept: `UPDATE` and `DELETE` go there until the next
+     * bootstrap, so a changed environment takes effect only by bootstrapping
+     * again. A re-bootstrap to another URL first sends a signed `DELETE` to the
+     * previous one (best effort).
      * 
      * `CREATE` carries the apiKey and the signing secret and is not signed; the
      * middleware authenticates it by reading the configuration with the apiKey.
@@ -15218,6 +15351,7 @@ export type BulkImportWindowRequest = Components.Schemas.BulkImportWindowRequest
 export type BulkImportWindowStatus = Components.Schemas.BulkImportWindowStatus;
 export type CommitTypesRequest = Components.Schemas.CommitTypesRequest;
 export type CommitTypesResponse = Components.Schemas.CommitTypesResponse;
+export type ConfigPushEnvironment = Components.Schemas.ConfigPushEnvironment;
 export type ConnectorConfig = Components.Schemas.ConnectorConfig;
 export type CorrelationCloseResult = Components.Schemas.CorrelationCloseResult;
 export type CorrelationStatus = Components.Schemas.CorrelationStatus;
@@ -15347,6 +15481,7 @@ export type IntegrationNotificationConfig = Components.Schemas.IntegrationNotifi
 export type IntegrationObjectV1 = Components.Schemas.IntegrationObjectV1;
 export type IntegrationSettings = Components.Schemas.IntegrationSettings;
 export type IntegrationWithUseCases = Components.Schemas.IntegrationWithUseCases;
+export type LifecycleTarget = Components.Schemas.LifecycleTarget;
 export type ManagedCallAuth = Components.Schemas.ManagedCallAuth;
 export type ManagedCallErrorResponse = Components.Schemas.ManagedCallErrorResponse;
 export type ManagedCallExecuteRequest = Components.Schemas.ManagedCallExecuteRequest;

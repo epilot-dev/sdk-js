@@ -7,6 +7,7 @@ export type OperationChoice = {
   path: string;
   summary: string;
   description: string;
+  deprecated?: boolean;
 };
 
 /**

@@ -28,7 +28,16 @@ const { data } = await journeyClient.getJourneysByOrgId(...)
 - [`getJourneysByOrgId`](#getjourneysbyorgid)
 - [`getJourney`](#getjourney)
 - [`removeJourney`](#removejourney)
+- [`extractPartial`](#extractpartial)
 - [`getPartialUsages`](#getpartialusages)
+- [`listPartialVersions`](#listpartialversions)
+- [`getPartialVersion`](#getpartialversion)
+- [`startPartialRollout`](#startpartialrollout)
+- [`getLatestPartialRollout`](#getlatestpartialrollout)
+- [`getPartialRollout`](#getpartialrollout)
+- [`applyPartialRollout`](#applypartialrollout)
+- [`cancelPartialRollout`](#cancelpartialrollout)
+- [`retryPartialRollout`](#retrypartialrollout)
 - [`createJourneyRevision`](#createjourneyrevision)
 - [`listJourneyRevisions`](#listjourneyrevisions)
 - [`getJourneyRevision`](#getjourneyrevision)
@@ -55,6 +64,11 @@ const { data } = await journeyClient.getJourneysByOrgId(...)
 - [`getJourneyV2`](#getjourneyv2)
 - [`removeJourneyV2`](#removejourneyv2)
 
+**Journeys V4**
+- [`getJourneyConfigV4`](#getjourneyconfigv4)
+- [`getJourneyConfigRevisionV4`](#getjourneyconfigrevisionv4)
+- [`getPublicJourneyConfigV4`](#getpublicjourneyconfigv4)
+
 **Schemas**
 - [`EnvironmentMapEntry`](#environmentmapentry)
 - [`EnvironmentMap`](#environmentmap)
@@ -66,6 +80,10 @@ const { data } = await journeyClient.getJourneysByOrgId(...)
 - [`JourneyExternalValuesResponse`](#journeyexternalvaluesresponse)
 - [`ExternalValueError`](#externalvalueerror)
 - [`JourneyTemplatingContext`](#journeytemplatingcontext)
+- [`JourneyConsentDefinitionsContext`](#journeyconsentdefinitionscontext)
+- [`JourneyConsentDefinition`](#journeyconsentdefinition)
+- [`JourneyPublishedConsentDefinition`](#journeypublishedconsentdefinition)
+- [`JourneyUnresolvedConsentDefinition`](#journeyunresolvedconsentdefinition)
 - [`JourneyTemplateVariablesResponse`](#journeytemplatevariablesresponse)
 - [`JourneyTemplating`](#journeytemplating)
 - [`JourneyTemplatingLink`](#journeytemplatinglink)
@@ -81,7 +99,16 @@ const { data } = await journeyClient.getJourneysByOrgId(...)
 - [`PartialInstance`](#partialinstance)
 - [`PartialBlockException`](#partialblockexception)
 - [`PartialUsages`](#partialusages)
+- [`PartialVersionList`](#partialversionlist)
+- [`PartialVersion`](#partialversion)
+- [`StaleInstance`](#staleinstance)
+- [`PublishRevisionConflict`](#publishrevisionconflict)
 - [`PartialWarnings`](#partialwarnings)
+- [`JourneyFinding`](#journeyfinding)
+- [`JourneyFindings`](#journeyfindings)
+- [`PartialRollout`](#partialrollout)
+- [`PartialRolloutItem`](#partialrolloutitem)
+- [`ExtractedPartialResult`](#extractedpartialresult)
 - [`PartialIssue`](#partialissue)
 - [`JourneyCreationRequest`](#journeycreationrequest)
 - [`JourneyCreationRequestV2`](#journeycreationrequestv2)
@@ -101,6 +128,7 @@ const { data } = await journeyClient.getJourneysByOrgId(...)
 - [`JourneyRevisionConflict`](#journeyrevisionconflict)
 - [`JourneyPublishState`](#journeypublishstate)
 - [`PublishResult`](#publishresult)
+- [`JourneyDryRunResult`](#journeydryrunresult)
 - [`JourneyValidationResponse`](#journeyvalidationresponse)
 - [`JourneyValidationError`](#journeyvalidationerror)
 - [`S3Reference`](#s3reference)
@@ -111,6 +139,17 @@ const { data } = await journeyClient.getJourneysByOrgId(...)
 - [`ButtonOption`](#buttonoption)
 - [`ValidationRuleRef`](#validationruleref)
 - [`RuleRef`](#ruleref)
+- [`JourneyV4`](#journeyv4)
+- [`PublicJourneyV4`](#publicjourneyv4)
+- [`JourneyConfigV4`](#journeyconfigv4)
+- [`JourneyStepV4`](#journeystepv4)
+- [`JourneyLayoutZoneV4`](#journeylayoutzonev4)
+- [`JourneyBlockV4`](#journeyblockv4)
+- [`JourneyLogicV4`](#journeylogicv4)
+- [`JourneyContextParameterV4`](#journeycontextparameterv4)
+- [`JourneyV4CreateRequest`](#journeyv4createrequest)
+- [`JourneyV4ReplaceRequest`](#journeyv4replacerequest)
+- [`ErrorV4`](#errorv4)
 
 ### `getJourneysByOrgId`
 
@@ -164,6 +203,7 @@ const { data } = await client.getJourney({
   "steps": [
     {
       "showStepName": true,
+      "displayName": "string",
       "title": "string",
       "subTitle": "string",
       "showStepSubtitle": true,
@@ -258,6 +298,9 @@ const { data } = await client.getJourney({
     "authGate": {
       "stepId": "string"
     },
+    "sessionAttachment": {
+      "contextParameter": "string"
+    },
     "isPublished": true,
     "status": "string",
     "isActive": true,
@@ -300,6 +343,7 @@ const { data } = await client.getJourney({
     ],
     "env": {}
   },
+  "consentDefinitions": {},
   "revision_id": "42"
 }
 ```
@@ -310,21 +354,72 @@ const { data } = await client.getJourney({
 
 ### `removeJourney`
 
-Remove journey by id
+Remove journey by id.
 
 `DELETE /v1/journey/configuration/{id}`
 
 ```ts
 const { data } = await client.removeJourney({
   id: '123e4567-e89b-12d3-a456-426614174000',
+  purge: true,
 })
 ```
 
 ---
 
+### `extractPartial`
+
+Creates a partial journey from consecutive steps of a journey, as the journey is saved, including changes not published yet. The partial gets copies of the selected steps with new IDs, together with t
+
+`POST /v1/journey/partials:extract`
+
+```ts
+const { data } = await client.extractPartial(
+  null,
+  {
+    sourceJourneyId: '509cdffe-424f-457a-95c2-9708c304ce77',
+    stepIds: ['string'],
+    name: 'Customer details',
+    description: 'string',
+    sourceRevisionId: '4'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "partialId": "string",
+  "revisionId": "1",
+  "published": true,
+  "version": 1,
+  "issues": [
+    {
+      "severity": "error",
+      "code": "string",
+      "message": "string",
+      "instanceId": "string",
+      "partialId": "string",
+      "stepId": "string",
+      "blockId": "string",
+      "sourceBlockId": "string",
+      "logicId": "string",
+      "paramKey": "string",
+      "targetStepId": "string"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ### `getPartialUsages`
 
-Lists the journeys of the organization that use the partial journey, with the IDs of their partial instances. Only available for organizations with journey partials enabled; returns `404` otherwise.
+Lists the journeys of the organization that use the partial journey, with the IDs of their partial instances, whether the caller may edit each, and the last roll-out result applied to each. Only avail
 
 `GET /v1/journey/partials/{id}/usages`
 
@@ -343,13 +438,391 @@ const { data } = await client.getPartialUsages({
     {
       "journeyId": "string",
       "name": "string",
-      "instanceIds": ["string"]
+      "instanceIds": ["string"],
+      "pinnedVersion": 0,
+      "mixedVersions": true,
+      "canEdit": true,
+      "published": {
+        "revisionId": "string",
+        "publishedAt": "1970-01-01T00:00:00.000Z"
+      },
+      "lastRollout": {
+        "status": "published",
+        "targetVersion": 1,
+        "isRollback": true,
+        "revisionId": "string",
+        "errorCode": "PARTIALS_NOT_ENABLED",
+        "rolloutId": "string",
+        "finishedAt": "1970-01-01T00:00:00.000Z"
+      }
     }
   ]
 }
 ```
 
 </details>
+
+---
+
+### `listPartialVersions`
+
+Lists the published versions of a partial, newest first. Every publish of a partial journey creates a new version, including publishing an older revision again. Only available for organizations with j
+
+`GET /v1/journey/partials/{id}/versions`
+
+```ts
+const { data } = await client.listPartialVersions({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "versions": [
+    {
+      "version": 3,
+      "revision_id": "42",
+      "published_at": "1970-01-01T00:00:00.000Z",
+      "published_by": "string"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getPartialVersion`
+
+Returns one published version of a partial with its datasources, as they were when the version was published. Only available for organizations with journey partials enabled; returns `404` otherwise.
+
+`GET /v1/journey/partials/{id}/versions/{version}`
+
+```ts
+const { data } = await client.getPartialVersion({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+  version: 1,
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "version": 3,
+  "journey": {
+    "journeyId": "string",
+    "organizationId": "string",
+    "brandId": "string",
+    "name": "string",
+    "steps": [
+      {}
+    ],
+    "partialContract": {
+      "exits": {},
+      "requiresLogin": true,
+      "description": "string"
+    },
+    "partials": {},
+    "design": {
+      "logoUrl": "string",
+      "theme": {},
+      "designTokens": {}
+    },
+    "rules": [
+      {}
+    ],
+    "logics": [
+      {}
+    ],
+    "logicsV4": {},
+    "contextSchema": [
+      {}
+    ],
+    "journey_type": "Sales template (Premium)",
+    "protected": true,
+    "protectedEditable": ["string"],
+    "settings": {
+      "embedOptions": {},
+      "safeModeAutomation": true,
+      "canary": true,
+      "designId": "string",
+      "templateId": "string",
+      "entityId": "string",
+      "mappingsAutomationId": "string",
+      "newMappings": true,
+      "flowId": "string",
+      "targetedCustomer": "string",
+      "description": "string",
+      "organizationSettings": {},
+      "publicToken": "string",
+      "runtimeEntities": ["ORDER"],
+      "filePurposes": ["string"],
+      "entityTags": ["string"],
+      "addressSuggestionsFileUrl": "string",
+      "addressSuggestionsFileId": "string",
+      "addressSuggestionsCountryCode": "string",
+      "addressSuggestionsEnableAutoComplete": true,
+      "addressSuggestionsSource": ["string"],
+      "addressSuggestionsEnableFreeText": true,
+      "useNewDesign": true,
+      "useAustrianLabels": true,
+      "enableDarkMode": true,
+      "accessMode": "PUBLIC",
+      "available_languages": ["de", "en"],
+      "authGate": {},
+      "sessionAttachment": {},
+      "isPublished": true,
+      "status": "string",
+      "isActive": true,
+      "savingProgress": {},
+      "thirdPartyCookies": true,
+      "betaFeatures": {},
+      "offline": {}
+    },
+    "validationRules": {
+      "block1": "rule123",
+      "block2": ["rule456", "rule789"],
+      "block3": {}
+    },
+    "_manifest": ["123e4567-e89b-12d3-a456-426614174000"],
+    "createdBy": "string",
+    "updatedBy": "string",
+    "__lastModifiedAt": "string",
+    "createdAt": "string",
+    "lastModifiedAt": "string",
+    "deletedAt": "string",
+    "version": 0,
+    "revisions": 0,
+    "featureFlags": {},
+    "templating": {
+      "customVariables": [],
+      "env": {}
+    },
+    "consentDefinitions": {}
+  },
+  "datasources": [
+    {}
+  ]
+}
+```
+
+</details>
+
+---
+
+### `startPartialRollout`
+
+Starts testing the selected journeys that use a partial, each with its own published target version, which may be older than the version it uses (a rollback). Journeys already on their target, and jou
+
+`POST /v1/journey/partials/{id}/rollouts`
+
+```ts
+const { data } = await client.startPartialRollout(
+  {
+    id: '123e4567-e89b-12d3-a456-426614174000',
+  },
+  {
+    items: [
+      {
+        journey_id: 'string',
+        target_version: 3
+      }
+    ],
+    version: 3
+  },
+)
+```
+
+---
+
+### `getLatestPartialRollout`
+
+Returns the most recent roll-out of the partial with the state of each journey. Only available for organizations with journey partials enabled; returns `404` otherwise.
+
+`GET /v1/journey/partials/{id}/rollouts:latest`
+
+```ts
+const { data } = await client.getLatestPartialRollout({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "rollout": {
+    "rollout_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "partial_id": "string",
+    "version": 1,
+    "target_versions": [1],
+    "created_by": "string",
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "status": "testing",
+    "counts": {},
+    "cancel_requested": true,
+    "retry_of": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "finished_at": "1970-01-01T00:00:00.000Z"
+  },
+  "items": [
+    {
+      "journey_id": "string",
+      "name": "string",
+      "pinned_version": 1,
+      "target_version": 1,
+      "is_rollback": true,
+      "can_edit": true,
+      "status": "pending",
+      "level": "ok",
+      "findings": [
+        {
+          "severity": "error",
+          "code": "string",
+          "message": "string",
+          "instanceId": "string",
+          "partialId": "string",
+          "stepId": "string",
+          "blockId": "string",
+          "sourceBlockId": "string",
+          "logicId": "string",
+          "paramKey": "string",
+          "targetStepId": "string"
+        }
+      ],
+      "tested_revision_id": "string",
+      "skip_reason": "up_to_date",
+      "revision_id": "string",
+      "error": "string",
+      "error_code": "PARTIALS_NOT_ENABLED"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getPartialRollout`
+
+Returns a roll-out with the state of each journey. Only available for organizations with journey partials enabled; returns `404` otherwise.
+
+`GET /v1/journey/partials/rollouts/{rolloutId}`
+
+```ts
+const { data } = await client.getPartialRollout({
+  rolloutId: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "rollout": {
+    "rollout_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "partial_id": "string",
+    "version": 1,
+    "target_versions": [1],
+    "created_by": "string",
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "status": "testing",
+    "counts": {},
+    "cancel_requested": true,
+    "retry_of": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "finished_at": "1970-01-01T00:00:00.000Z"
+  },
+  "items": [
+    {
+      "journey_id": "string",
+      "name": "string",
+      "pinned_version": 1,
+      "target_version": 1,
+      "is_rollback": true,
+      "can_edit": true,
+      "status": "pending",
+      "level": "ok",
+      "findings": [
+        {
+          "severity": "error",
+          "code": "string",
+          "message": "string",
+          "instanceId": "string",
+          "partialId": "string",
+          "stepId": "string",
+          "blockId": "string",
+          "sourceBlockId": "string",
+          "logicId": "string",
+          "paramKey": "string",
+          "targetStepId": "string"
+        }
+      ],
+      "tested_revision_id": "string",
+      "skip_reason": "up_to_date",
+      "revision_id": "string",
+      "error": "string",
+      "error_code": "PARTIALS_NOT_ENABLED"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `applyPartialRollout`
+
+Rolls out the partial version to the selected journeys of a tested roll-out. Each journey is tested again against its current published version. Journeys without problems are published with the new ve
+
+`POST /v1/journey/partials/rollouts/{rolloutId}:apply`
+
+```ts
+const { data } = await client.applyPartialRollout(
+  {
+    rolloutId: 'example',
+  },
+  {
+    journey_ids: ['3fa85f64-5717-4562-b3fc-2c963f66afa6']
+  },
+)
+```
+
+---
+
+### `cancelPartialRollout`
+
+Stops a roll-out. Journeys it has not reached yet are skipped; journeys it already saved or published stay as they are. A roll-out that has finished testing and was not started is cancelled at once; a
+
+`POST /v1/journey/partials/rollouts/{rolloutId}:cancel`
+
+```ts
+const { data } = await client.cancelPartialRollout({
+  rolloutId: 'example',
+})
+```
+
+---
+
+### `retryPartialRollout`
+
+Starts a new roll-out of the same partial version to the journeys that failed in a finished roll-out, beginning with a test, as when a roll-out is started. Journeys that no longer use the partial are 
+
+`POST /v1/journey/partials/rollouts/{rolloutId}:retry`
+
+```ts
+const { data } = await client.retryPartialRollout({
+  rolloutId: 'example',
+})
+```
 
 ---
 
@@ -372,6 +845,7 @@ const { data } = await client.createJourneyRevision(
     steps: [
       {
         showStepName: true,
+        displayName: 'string',
         title: 'string',
         subTitle: 'string',
         showStepSubtitle: true,
@@ -466,6 +940,9 @@ const { data } = await client.createJourneyRevision(
       authGate: {
         stepId: 'string'
       },
+      sessionAttachment: {
+        contextParameter: 'string'
+      },
       isPublished: true,
       status: 'string',
       isActive: true,
@@ -519,6 +996,8 @@ const { data } = await client.createJourneyRevision(
   "metadata_updated_at": "1970-01-01T00:00:00.000Z",
   "metadata_updated_by": "string",
   "mapping_config_version": 12,
+  "base_published_revision_id": "40",
+  "partial_error_count": 2,
   "partial_warnings": [
     {
       "severity": "error",
@@ -528,6 +1007,7 @@ const { data } = await client.createJourneyRevision(
       "partialId": "string",
       "stepId": "string",
       "blockId": "string",
+      "sourceBlockId": "string",
       "logicId": "string",
       "paramKey": "string",
       "targetStepId": "string"
@@ -571,6 +1051,8 @@ const { data } = await client.listJourneyRevisions({
       "metadata_updated_at": "1970-01-01T00:00:00.000Z",
       "metadata_updated_by": "string",
       "mapping_config_version": 12,
+      "base_published_revision_id": "40",
+      "partial_error_count": 2,
       "partial_warnings": [
         {
           "severity": "error",
@@ -580,6 +1062,7 @@ const { data } = await client.listJourneyRevisions({
           "partialId": "string",
           "stepId": "string",
           "blockId": "string",
+          "sourceBlockId": "string",
           "logicId": "string",
           "paramKey": "string",
           "targetStepId": "string"
@@ -623,6 +1106,8 @@ const { data } = await client.getJourneyRevision({
   "metadata_updated_at": "1970-01-01T00:00:00.000Z",
   "metadata_updated_by": "string",
   "mapping_config_version": 12,
+  "base_published_revision_id": "40",
+  "partial_error_count": 2,
   "partial_warnings": [
     {
       "severity": "error",
@@ -632,6 +1117,7 @@ const { data } = await client.getJourneyRevision({
       "partialId": "string",
       "stepId": "string",
       "blockId": "string",
+      "sourceBlockId": "string",
       "logicId": "string",
       "paramKey": "string",
       "targetStepId": "string"
@@ -698,6 +1184,7 @@ const { data } = await client.getJourneyRevision({
       "accessMode": "PUBLIC",
       "available_languages": ["de", "en"],
       "authGate": {},
+      "sessionAttachment": {},
       "isPublished": true,
       "status": "string",
       "isActive": true,
@@ -724,7 +1211,8 @@ const { data } = await client.getJourneyRevision({
     "templating": {
       "customVariables": [],
       "env": {}
-    }
+    },
+    "consentDefinitions": {}
   }
 }
 ```
@@ -767,6 +1255,8 @@ const { data } = await client.updateJourneyRevisionMetadata(
   "metadata_updated_at": "1970-01-01T00:00:00.000Z",
   "metadata_updated_by": "string",
   "mapping_config_version": 12,
+  "base_published_revision_id": "40",
+  "partial_error_count": 2,
   "partial_warnings": [
     {
       "severity": "error",
@@ -776,6 +1266,7 @@ const { data } = await client.updateJourneyRevisionMetadata(
       "partialId": "string",
       "stepId": "string",
       "blockId": "string",
+      "sourceBlockId": "string",
       "logicId": "string",
       "paramKey": "string",
       "targetStepId": "string"
@@ -843,6 +1334,7 @@ const { data } = await client.getJourneyPublishState({
 {
   "journey_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
   "published_revision_id": "42",
+  "latest_revision_id": "41",
   "published_at": "1970-01-01T00:00:00.000Z",
   "published_by": "string"
 }
@@ -1093,6 +1585,7 @@ const { data } = await client.createJourney(
     steps: [
       {
         showStepName: true,
+        displayName: 'string',
         title: 'string',
         subTitle: 'string',
         showStepSubtitle: true,
@@ -1187,6 +1680,9 @@ const { data } = await client.createJourney(
       authGate: {
         stepId: 'string'
       },
+      sessionAttachment: {
+        contextParameter: 'string'
+      },
       isPublished: true,
       status: 'string',
       isActive: true,
@@ -1233,6 +1729,7 @@ const { data } = await client.createJourney(
   "steps": [
     {
       "showStepName": true,
+      "displayName": "string",
       "title": "string",
       "subTitle": "string",
       "showStepSubtitle": true,
@@ -1327,6 +1824,9 @@ const { data } = await client.createJourney(
     "authGate": {
       "stepId": "string"
     },
+    "sessionAttachment": {
+      "contextParameter": "string"
+    },
     "isPublished": true,
     "status": "string",
     "isActive": true,
@@ -1368,7 +1868,24 @@ const { data } = await client.createJourney(
       {}
     ],
     "env": {}
-  }
+  },
+  "consentDefinitions": {},
+  "findings": [
+    {
+      "code": "DEPRECATED_BLOCK",
+      "severity": "warning",
+      "message": "string",
+      "blockId": "string",
+      "blockName": "string",
+      "blockType": "personal-information",
+      "stepId": "string",
+      "stepName": "string",
+      "datasourceId": "string",
+      "validationRuleId": "string",
+      "replacedBy": ["contact", "account"],
+      "hint": "string"
+    }
+  ]
 }
 ```
 
@@ -1393,6 +1910,7 @@ const { data } = await client.updateJourney(
     steps: [
       {
         showStepName: true,
+        displayName: 'string',
         title: 'string',
         subTitle: 'string',
         showStepSubtitle: true,
@@ -1486,6 +2004,9 @@ const { data } = await client.updateJourney(
       available_languages: ['de', 'en'],
       authGate: {
         stepId: 'string'
+      },
+      sessionAttachment: {
+        contextParameter: 'string'
       },
       isPublished: true,
       status: 'string',
@@ -1605,6 +2126,7 @@ const { data } = await client.patchUpdateJourney(
       "accessMode": "PUBLIC",
       "available_languages": ["de", "en"],
       "authGate": {},
+      "sessionAttachment": {},
       "isPublished": true,
       "status": "string",
       "isActive": true,
@@ -1631,8 +2153,25 @@ const { data } = await client.patchUpdateJourney(
     "templating": {
       "customVariables": [],
       "env": {}
+    },
+    "consentDefinitions": {}
+  },
+  "findings": [
+    {
+      "code": "DEPRECATED_BLOCK",
+      "severity": "warning",
+      "message": "string",
+      "blockId": "string",
+      "blockName": "string",
+      "blockType": "personal-information",
+      "stepId": "string",
+      "stepName": "string",
+      "datasourceId": "string",
+      "validationRuleId": "string",
+      "replacedBy": ["contact", "account"],
+      "hint": "string"
     }
-  }
+  ]
 }
 ```
 
@@ -1767,13 +2306,14 @@ const { data } = await client.generateDocument(
 
 ### `createJourneyV2`
 
-Create a Journey
+Create a Journey. With `dryRun=true`, runs every check of the create and answers `200` with a `JourneyDryRunResult` instead, creating nothing (see the `dryRun` parameter).
 
 `POST /v2/journey/configuration`
 
 ```ts
 const { data } = await client.createJourneyV2(
   {
+    dryRun: 'example',
     skipAutomation: 'example',
   },
   {
@@ -1783,6 +2323,7 @@ const { data } = await client.createJourneyV2(
     steps: [
       {
         showStepName: true,
+        displayName: 'string',
         title: 'string',
         subTitle: 'string',
         showStepSubtitle: true,
@@ -1874,6 +2415,9 @@ const { data } = await client.createJourneyV2(
       authGate: {
         stepId: 'string'
       },
+      sessionAttachment: {
+        contextParameter: 'string'
+      },
       enableDarkMode: true,
       useAustrianLabels: true,
       isActive: true,
@@ -1915,6 +2459,7 @@ const { data } = await client.createJourneyV2(
   "steps": [
     {
       "showStepName": true,
+      "displayName": "string",
       "title": "string",
       "subTitle": "string",
       "showStepSubtitle": true,
@@ -2005,6 +2550,9 @@ const { data } = await client.createJourneyV2(
     "available_languages": ["de", "en"],
     "authGate": {
       "stepId": "string"
+    },
+    "sessionAttachment": {
+      "contextParameter": "string"
     },
     "enableDarkMode": true,
     "useAustrianLabels": true,
@@ -2031,7 +2579,23 @@ const { data } = await client.createJourneyV2(
       "field2": ["rule102", "rule103"]
     }
   },
-  "_manifest": ["123e4567-e89b-12d3-a456-426614174000"]
+  "_manifest": ["123e4567-e89b-12d3-a456-426614174000"],
+  "findings": [
+    {
+      "code": "DEPRECATED_BLOCK",
+      "severity": "warning",
+      "message": "string",
+      "blockId": "string",
+      "blockName": "string",
+      "blockType": "personal-information",
+      "stepId": "string",
+      "stepName": "string",
+      "datasourceId": "string",
+      "validationRuleId": "string",
+      "replacedBy": ["contact", "account"],
+      "hint": "string"
+    }
+  ]
 }
 ```
 
@@ -2041,13 +2605,15 @@ const { data } = await client.createJourneyV2(
 
 ### `updateJourneyV2`
 
-Update a Journey
+Update a Journey. With `dryRun=true`, runs every check of the update against the stored journey and answers `200` with a `JourneyDryRunResult` instead, writing nothing (see the `dryRun` parameter).
 
 `PUT /v2/journey/configuration`
 
 ```ts
 const { data } = await client.updateJourneyV2(
-  null,
+  {
+    dryRun: 'example',
+  },
   {
     journeyId: 'string',
     brandId: 'string',
@@ -2055,6 +2621,7 @@ const { data } = await client.updateJourneyV2(
     steps: [
       {
         showStepName: true,
+        displayName: 'string',
         title: 'string',
         subTitle: 'string',
         showStepSubtitle: true,
@@ -2146,6 +2713,9 @@ const { data } = await client.updateJourneyV2(
       authGate: {
         stepId: 'string'
       },
+      sessionAttachment: {
+        contextParameter: 'string'
+      },
       enableDarkMode: true,
       useAustrianLabels: true,
       isActive: true,
@@ -2187,6 +2757,7 @@ const { data } = await client.updateJourneyV2(
   "steps": [
     {
       "showStepName": true,
+      "displayName": "string",
       "title": "string",
       "subTitle": "string",
       "showStepSubtitle": true,
@@ -2277,6 +2848,9 @@ const { data } = await client.updateJourneyV2(
     "available_languages": ["de", "en"],
     "authGate": {
       "stepId": "string"
+    },
+    "sessionAttachment": {
+      "contextParameter": "string"
     },
     "enableDarkMode": true,
     "useAustrianLabels": true,
@@ -2313,9 +2887,26 @@ const { data } = await client.updateJourneyV2(
       "partialId": "string",
       "stepId": "string",
       "blockId": "string",
+      "sourceBlockId": "string",
       "logicId": "string",
       "paramKey": "string",
       "targetStepId": "string"
+    }
+  ],
+  "findings": [
+    {
+      "code": "DEPRECATED_BLOCK",
+      "severity": "warning",
+      "message": "string",
+      "blockId": "string",
+      "blockName": "string",
+      "blockType": "personal-information",
+      "stepId": "string",
+      "stepName": "string",
+      "datasourceId": "string",
+      "validationRuleId": "string",
+      "replacedBy": ["contact", "account"],
+      "hint": "string"
     }
   ]
 }
@@ -2352,6 +2943,7 @@ const { data } = await client.patchUpdateJourneyV2(
   "steps": [
     {
       "showStepName": true,
+      "displayName": "string",
       "title": "string",
       "subTitle": "string",
       "showStepSubtitle": true,
@@ -2442,6 +3034,9 @@ const { data } = await client.patchUpdateJourneyV2(
     "available_languages": ["de", "en"],
     "authGate": {
       "stepId": "string"
+    },
+    "sessionAttachment": {
+      "contextParameter": "string"
     },
     "enableDarkMode": true,
     "useAustrianLabels": true,
@@ -2478,9 +3073,26 @@ const { data } = await client.patchUpdateJourneyV2(
       "partialId": "string",
       "stepId": "string",
       "blockId": "string",
+      "sourceBlockId": "string",
       "logicId": "string",
       "paramKey": "string",
       "targetStepId": "string"
+    }
+  ],
+  "findings": [
+    {
+      "code": "DEPRECATED_BLOCK",
+      "severity": "warning",
+      "message": "string",
+      "blockId": "string",
+      "blockName": "string",
+      "blockType": "personal-information",
+      "stepId": "string",
+      "stepName": "string",
+      "datasourceId": "string",
+      "validationRuleId": "string",
+      "replacedBy": ["contact", "account"],
+      "hint": "string"
     }
   ]
 }
@@ -2514,6 +3126,7 @@ const { data } = await client.getJourneyV2({
   "steps": [
     {
       "showStepName": true,
+      "displayName": "string",
       "title": "string",
       "subTitle": "string",
       "showStepSubtitle": true,
@@ -2605,6 +3218,9 @@ const { data } = await client.getJourneyV2({
     "authGate": {
       "stepId": "string"
     },
+    "sessionAttachment": {
+      "contextParameter": "string"
+    },
     "enableDarkMode": true,
     "useAustrianLabels": true,
     "isActive": true,
@@ -2640,13 +3256,14 @@ const { data } = await client.getJourneyV2({
 
 ### `removeJourneyV2`
 
-Remove journey by id
+Remove journey by id.
 
 `DELETE /v2/journey/configuration/{id}`
 
 ```ts
 const { data } = await client.removeJourneyV2({
   id: '123e4567-e89b-12d3-a456-426614174000',
+  purge: true,
 })
 ```
 
@@ -2702,6 +3319,183 @@ const { data } = await client.getButtonOptions({
     "label": "Button Label"
   }
 ]
+```
+
+</details>
+
+---
+
+### `getJourneyConfigV4`
+
+The published journey of the caller's organization in config v4: the fields journey-api owns, and under `config` exactly what a write accepts. Nothing is added at read time and nothing is written. Ans
+
+`GET /v4/journey/configuration/{journey_id}`
+
+```ts
+const { data } = await client.getJourneyConfigV4({
+  journey_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "organization_id": "string",
+  "entity_id": "string",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": "string",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "updated_by": "string",
+  "revision_id": "42",
+  "published_revision_id": "42",
+  "latest_revision_id": "43",
+  "is_active": true,
+  "access_mode": "public",
+  "public_token": "string",
+  "tags": ["string"],
+  "config": {
+    "__schemaVersion": "v4",
+    "type": "regular",
+    "status": "published",
+    "name": "string",
+    "protected": true,
+    "protectedEditable": ["string"],
+    "settings": {
+      "language": "string"
+    },
+    "firstStepId": "string",
+    "steps": {},
+    "blocks": {},
+    "logics": {},
+    "contextParameters": {},
+    "journeys": {},
+    "datasources": [
+      {}
+    ]
+  }
+}
+```
+
+</details>
+
+---
+
+### `getJourneyConfigRevisionV4`
+
+One revision of a journey of the caller's organization in config v4. A revision that was never published is only served to callers who may edit the journey. The fields outside `config` are the journey
+
+`GET /v4/journey/configuration/{journey_id}/revisions/{revision_id}`
+
+```ts
+const { data } = await client.getJourneyConfigRevisionV4({
+  journey_id: 'example',
+  revision_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "organization_id": "string",
+  "entity_id": "string",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": "string",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "updated_by": "string",
+  "revision_id": "42",
+  "published_revision_id": "42",
+  "latest_revision_id": "43",
+  "is_active": true,
+  "access_mode": "public",
+  "public_token": "string",
+  "tags": ["string"],
+  "config": {
+    "__schemaVersion": "v4",
+    "type": "regular",
+    "status": "published",
+    "name": "string",
+    "protected": true,
+    "protectedEditable": ["string"],
+    "settings": {
+      "language": "string"
+    },
+    "firstStepId": "string",
+    "steps": {},
+    "blocks": {},
+    "logics": {},
+    "contextParameters": {},
+    "journeys": {},
+    "datasources": [
+      {}
+    ]
+  }
+}
+```
+
+</details>
+
+---
+
+### `getPublicJourneyConfigV4`
+
+The journey as a customer runs it, in config v4. Needs no token for a public journey; a private journey needs a portal token of its organization or a user token that may view it. `revision_id` serves 
+
+`GET /v4/journey/public/configuration/{journey_id}`
+
+```ts
+const { data } = await client.getPublicJourneyConfigV4({
+  journey_id: 'example',
+  revision_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "organization_id": "string",
+  "entity_id": "string",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": "string",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "updated_by": "string",
+  "revision_id": "42",
+  "published_revision_id": "42",
+  "latest_revision_id": "43",
+  "is_active": true,
+  "access_mode": "public",
+  "public_token": "string",
+  "tags": ["string"],
+  "config": {
+    "__schemaVersion": "v4",
+    "type": "regular",
+    "status": "published",
+    "name": "string",
+    "protected": true,
+    "protectedEditable": ["string"],
+    "settings": {
+      "language": "string"
+    },
+    "firstStepId": "string",
+    "steps": {},
+    "blocks": {},
+    "logics": {},
+    "contextParameters": {},
+    "journeys": {},
+    "datasources": [
+      {}
+    ]
+  },
+  "feature_flags": {}
+}
 ```
 
 </details>
@@ -2861,7 +3655,7 @@ type ExternalValueError = {
 
 ### `JourneyTemplatingContext`
 
-What the journey's Handlebars templates need from the organization, derived from the served configuration only. Present when the journey contains templates and templating is enabled for the organization. Read-only: like `featureFlags`, it is dropped from any write, so a client that sends the configu
+What the journey's Handlebars templates need from the organization, derived from the served configuration only. Present when the journey contains templates and templating is enabled for the organization, or when a consent definition's text reads an environment variable (then only those variables, wh
 
 ```ts
 type JourneyTemplatingContext = {
@@ -2876,6 +3670,61 @@ type JourneyTemplatingContext = {
       description?: { ... }
     }>
   }
+}
+```
+
+### `JourneyConsentDefinitionsContext`
+
+The current texts of the consent definitions the journey's Consents blocks use (`definitionId` on an entry of a ConsentsControl's `uischema.options.configs`), looked up from consent-api each time the journey is served. Present when the journey has such items. Read-only: like `templating`, it is drop
+
+```ts
+type JourneyConsentDefinitionsContext = {
+  consentDefinitions?: Record<string, {
+    status: "published"
+    name: string
+    topic: string
+    channel: "email" | "sms" | "phone" | "print"
+    legal_text: string
+  } | {
+    status: "not_offered" | "unavailable"
+  }>
+}
+```
+
+### `JourneyConsentDefinition`
+
+`published`: offered, with its current text. `not_offered`: archived, a draft or unknown, so the customer does not see it. `unavailable`: it could not be loaded now (consent-api failed or timed out, or an environment variable its text uses could not be resolved), so the checkbox is shown disabled.
+
+
+```ts
+type JourneyConsentDefinition = {
+  status: "published"
+  name: string
+  topic: string
+  channel: "email" | "sms" | "phone" | "print"
+  legal_text: string
+} | {
+  status: "not_offered" | "unavailable"
+}
+```
+
+### `JourneyPublishedConsentDefinition`
+
+```ts
+type JourneyPublishedConsentDefinition = {
+  status: "published"
+  name: string
+  topic: string
+  channel: "email" | "sms" | "phone" | "print"
+  legal_text: string
+}
+```
+
+### `JourneyUnresolvedConsentDefinition`
+
+```ts
+type JourneyUnresolvedConsentDefinition = {
+  status: "not_offered" | "unavailable"
 }
 ```
 
@@ -2970,6 +3819,7 @@ type JourneyResponse = {
     name: string
     steps: Array<{
       showStepName?: { ... }
+      displayName?: { ... }
       title?: { ... }
       subTitle?: { ... }
       showStepSubtitle?: { ... }
@@ -2993,9 +3843,12 @@ type JourneyResponse = {
     partials?: Record<string, {
       partialId: { ... }
       afterStepId?: { ... }
+      version?: { ... }
       exits?: { ... }
       produced?: { ... }
       exceptions?: { ... }
+      keptVersion?: { ... }
+      brokenReferences?: { ... }
     }>
     design?: {
       logoUrl?: { ... }
@@ -3058,10 +3911,6 @@ type JourneyResponse = {
       useNewDesign?: { ... }
       useAustrianLabels?: { ... }
       enableDarkMode?: { ... }
-      accessMode?: { ... }
-      available_languages?: { ... }
-      authGate?: { ... }
-      isPublished?: { ... }
   // ...
 }
 ```
@@ -3138,6 +3987,7 @@ type PartialProduced = {
 type PartialInstance = {
   partialId: string
   afterStepId?: string
+  version?: number
   exits?: Record<string, string>
   produced?: {
     stepIds: string[]
@@ -3149,6 +3999,25 @@ type PartialInstance = {
   exceptions?: Record<string, {
     controlName: string
     values: Record<string, unknown>
+  }>
+  keptVersion?: {
+    version: number
+    liveVersion: number
+    keptAt?: string // date-time
+  }
+  brokenReferences?: Array<{
+    code: "PARTIAL_BLOCK_REFERENCE_REMOVED" | "PARTIAL_BLOCK_REFERENCE_RENAMED"
+    by: "id" | "name"
+    key: string
+    field?: string
+    option?: string
+    site: string
+    stepId?: string
+    sourceBlockId?: string
+    logicId?: string
+    blockId: string
+    blockName?: string
+    controlName?: string
   }>
 }
 ```
@@ -3170,7 +4039,172 @@ type PartialUsages = {
     journeyId: string
     name: string
     instanceIds: string[]
+    pinnedVersion?: number
+    mixedVersions?: boolean
+    canEdit?: boolean
+    published?: {
+      revisionId: { ... }
+      publishedAt: { ... }
+    }
+    lastRollout?: {
+      status: { ... }
+      targetVersion: { ... }
+      isRollback?: { ... }
+      revisionId?: { ... }
+      errorCode?: { ... }
+      rolloutId: { ... }
+      finishedAt: { ... }
+    }
   }>
+}
+```
+
+### `PartialVersionList`
+
+```ts
+type PartialVersionList = {
+  versions: Array<{
+    version: number
+    revision_id: string
+    published_at: string // date-time
+    published_by?: string
+  }>
+}
+```
+
+### `PartialVersion`
+
+```ts
+type PartialVersion = {
+  version: number
+  journey: {
+    journeyId?: string
+    organizationId: string
+    brandId?: string
+    name: string
+    steps: Array<{
+      showStepName?: { ... }
+      displayName?: { ... }
+      title?: { ... }
+      subTitle?: { ... }
+      showStepSubtitle?: { ... }
+      showStepper?: { ... }
+      showStepperLabels?: { ... }
+      stepperType?: { ... }
+      hideNextButton?: { ... }
+      guestVisible?: { ... }
+      name: { ... }
+      stepId?: { ... }
+      schema: { ... }
+      uischema: { ... }
+      partialOrigin?: { ... }
+      maxWidth?: { ... }
+    }>
+    partialContract?: {
+      exits?: { ... }
+      requiresLogin: { ... }
+      description?: { ... }
+    }
+    partials?: Record<string, {
+      partialId: { ... }
+      afterStepId?: { ... }
+      version?: { ... }
+      exits?: { ... }
+      produced?: { ... }
+      exceptions?: { ... }
+      keptVersion?: { ... }
+      brokenReferences?: { ... }
+    }>
+    design?: {
+      logoUrl?: { ... }
+      theme?: { ... }
+      designTokens?: { ... }
+    }
+    rules?: Array<{
+      type: { ... }
+      sourceType: { ... }
+      source: { ... }
+      target: { ... }
+    }>
+    logics?: Array<{
+      autoGeneratedId?: { ... }
+      conditions: { ... }
+      actions: { ... }
+    }>
+    logicsV4?: Record<string, {
+      id?: { ... }
+      protected?: { ... }
+      action?: { ... }
+      triggeredOn?: { ... }
+      conditions?: { ... }
+      settings?: { ... }
+    }>
+    contextSchema?: Array<{
+      id?: { ... }
+      type: { ... }
+      paramKey: { ... }
+      isRequired?: { ... }
+      shouldLoadEntity?: { ... }
+      description?: { ... }
+    }>
+    journey_type?: string
+    protected?: boolean
+    protectedEditable?: string[]
+    settings?: {
+      embedOptions?: { ... }
+      safeModeAutomation?: { ... }
+      canary?: { ... }
+      designId: { ... }
+      templateId?: { ... }
+      entityId?: { ... }
+      mappingsAutomationId?: { ... }
+      newMappings?: { ... }
+      flowId?: { ... }
+      targetedCustomer?: { ... }
+      description?: { ... }
+      organizationSettings?: { ... }
+      publicToken?: { ... }
+      runtimeEntities?: { ... }
+      filePurposes?: { ... }
+      entityTags?: { ... }
+      addressSuggestionsFileUrl?: { ... }
+      addressSuggestionsFileId?: { ... }
+      addressSuggestionsCountryCode?: { ... }
+      addressSuggestionsEnableAutoComplete?: { ... }
+      addressSuggestionsSource?: { ... }
+      addressSuggestionsEnableFreeText?: { ... }
+      useNewDesign?: { ... }
+      useAustrianLabels?: { ... }
+  // ...
+}
+```
+
+### `StaleInstance`
+
+```ts
+type StaleInstance = {
+  instanceId: string
+  partialId: string
+  draftVersion: number
+  liveVersion: number
+}
+```
+
+### `PublishRevisionConflict`
+
+```ts
+type PublishRevisionConflict = {
+  message?: string
+  details?: {
+    error_code?: "PARTIAL_HAS_ERRORS" | "PARTIAL_VERSION_DIFFERS_FROM_LIVE" | "PARTIAL_VERSION_BEHIND_LIVE"
+    partial_error_count?: number
+    stale_instances?: Array<{
+      instanceId: { ... }
+      partialId: { ... }
+      draftVersion: { ... }
+      liveVersion: { ... }
+    }>
+  }
 }
 ```
 
@@ -3186,6 +4220,155 @@ type PartialWarnings = {
     partialId?: string
     stepId?: string
     blockId?: string
+    sourceBlockId?: string
+    logicId?: string
+    paramKey?: string
+    targetStepId?: string
+  }>
+}
+```
+
+### `JourneyFinding`
+
+An advisory note on a saved journey. A finding never blocks or rejects the save; it tells the client what to do differently next time.
+
+
+```ts
+type JourneyFinding = {
+  code: string
+  severity: "warning"
+  message: string
+  blockId?: string
+  blockName?: string
+  blockType?: string
+  stepId?: string
+  stepName?: string
+  datasourceId?: string
+  validationRuleId?: string
+  replacedBy?: string[]
+  hint?: string
+}
+```
+
+### `JourneyFindings`
+
+```ts
+type JourneyFindings = {
+  findings?: Array<{
+    code: string
+    severity: "warning"
+    message: string
+    blockId?: string
+    blockName?: string
+    blockType?: string
+    stepId?: string
+    stepName?: string
+    datasourceId?: string
+    validationRuleId?: string
+    replacedBy?: string[]
+    hint?: string
+  }>
+}
+```
+
+### `PartialRollout`
+
+```ts
+type PartialRollout = {
+  rollout: {
+    rollout_id: string // uuid
+    partial_id: string
+    version?: number
+    target_versions?: number[]
+    created_by: string
+    created_at: string // date-time
+    status: "testing" | "tested" | "running" | "completed" | "completed_with_errors" | "cancelled"
+    counts: Record<string, number>
+    cancel_requested?: boolean
+    retry_of?: string // uuid
+    finished_at?: string // date-time
+  }
+  items: Array<{
+    journey_id: string
+    name: string
+    pinned_version?: number
+    target_version?: number
+    is_rollback?: boolean
+    can_edit: boolean
+    status: "pending" | "testing" | "tested" | "applying" | "published" | "revision_saved" | "skipped" | "failed"
+    level?: "ok" | "warn" | "err"
+    findings?: Array<{
+      severity: { ... }
+      code: { ... }
+      message: { ... }
+      instanceId?: { ... }
+      partialId?: { ... }
+      stepId?: { ... }
+      blockId?: { ... }
+      sourceBlockId?: { ... }
+      logicId?: { ... }
+      paramKey?: { ... }
+      targetStepId?: { ... }
+    }>
+    tested_revision_id?: string
+    skip_reason?: "up_to_date" | "no_permission" | "draft_in_progress" | "cancelled" | "not_selected"
+    revision_id?: string
+    error?: string
+    error_code?: "PARTIALS_NOT_ENABLED" | "JOURNEY_NOT_FOUND" | "NOT_TESTED" | "JOURNEY_CHANGED" | "NOT_PUBLISHED" | "NOT_APPLIED" | "NOT_QUEUED" | "NOT_PROCESSED"
+  }>
+}
+```
+
+### `PartialRolloutItem`
+
+```ts
+type PartialRolloutItem = {
+  journey_id: string
+  name: string
+  pinned_version?: number
+  target_version?: number
+  is_rollback?: boolean
+  can_edit: boolean
+  status: "pending" | "testing" | "tested" | "applying" | "published" | "revision_saved" | "skipped" | "failed"
+  level?: "ok" | "warn" | "err"
+  findings?: Array<{
+    severity: "error" | "warning"
+    code: string
+    message: string
+    instanceId?: string
+    partialId?: string
+    stepId?: string
+    blockId?: string
+    sourceBlockId?: string
+    logicId?: string
+    paramKey?: string
+    targetStepId?: string
+  }>
+  tested_revision_id?: string
+  skip_reason?: "up_to_date" | "no_permission" | "draft_in_progress" | "cancelled" | "not_selected"
+  revision_id?: string
+  error?: string
+  error_code?: "PARTIALS_NOT_ENABLED" | "JOURNEY_NOT_FOUND" | "NOT_TESTED" | "JOURNEY_CHANGED" | "NOT_PUBLISHED" | "NOT_APPLIED" | "NOT_QUEUED" | "NOT_PROCESSED"
+}
+```
+
+### `ExtractedPartialResult`
+
+```ts
+type ExtractedPartialResult = {
+  partialId: string
+  revisionId: string
+  published: boolean
+  version?: number
+  issues: Array<{
+    severity: "error" | "warning"
+    code: string
+    message: string
+    instanceId?: string
+    partialId?: string
+    stepId?: string
+    blockId?: string
+    sourceBlockId?: string
     logicId?: string
     paramKey?: string
     targetStepId?: string
@@ -3204,6 +4387,7 @@ type PartialIssue = {
   partialId?: string
   stepId?: string
   blockId?: string
+  sourceBlockId?: string
   logicId?: string
   paramKey?: string
   targetStepId?: string
@@ -3220,6 +4404,7 @@ type JourneyCreationRequest = {
   name: string
   steps: Array<{
     showStepName?: boolean
+    displayName?: string | Record<string, string>
     title?: string | Record<string, string>
     subTitle?: string | Record<string, string>
     showStepSubtitle?: boolean
@@ -3249,6 +4434,7 @@ type JourneyCreationRequest = {
   partials?: Record<string, {
     partialId: string
     afterStepId?: string
+    version?: number
     exits?: Record<string, string>
     produced?: {
       stepIds: { ... }
@@ -3260,6 +4446,25 @@ type JourneyCreationRequest = {
     exceptions?: Record<string, {
       controlName: { ... }
       values: { ... }
+    }>
+    keptVersion?: {
+      version: { ... }
+      liveVersion: { ... }
+      keptAt?: { ... }
+    }
+    brokenReferences?: Array<{
+      code: { ... }
+      by: { ... }
+      key: { ... }
+      field?: { ... }
+      option?: { ... }
+      site: { ... }
+      stepId?: { ... }
+      sourceBlockId?: { ... }
+      logicId?: { ... }
+      blockId: { ... }
+      blockName?: { ... }
+      controlName?: { ... }
     }>
   }>
   design?: {
@@ -3292,27 +4497,6 @@ type JourneyCreationRequest = {
     }>>
     settings?: object
   }>
-  contextSchema?: Array<{
-    id?: string // uuid
-    type: string
-    paramKey: string
-    isRequired?: boolean
-    shouldLoadEntity?: boolean
-    description?: string
-  }>
-  journey_type?: string
-  protected?: boolean
-  protectedEditable?: string[]
-  settings?: {
-    embedOptions?: {
-      mode?: { ... }
-      lang?: { ... }
-      width?: { ... }
-      topBar?: { ... }
-      scrollToTop?: { ... }
-      button?: { ... }
-    }
-    safeModeAutomation?: boolean
   // ...
 }
 ```
@@ -3326,6 +4510,7 @@ type JourneyCreationRequestV2 = {
   name: string
   steps: Array<{
     showStepName?: boolean
+    displayName?: string | Record<string, string>
     title?: string | Record<string, string>
     subTitle?: string | Record<string, string>
     showStepSubtitle?: boolean
@@ -3355,6 +4540,7 @@ type JourneyCreationRequestV2 = {
   partials?: Record<string, {
     partialId: string
     afterStepId?: string
+    version?: number
     exits?: Record<string, string>
     produced?: {
       stepIds: { ... }
@@ -3366,6 +4552,25 @@ type JourneyCreationRequestV2 = {
     exceptions?: Record<string, {
       controlName: { ... }
       values: { ... }
+    }>
+    keptVersion?: {
+      version: { ... }
+      liveVersion: { ... }
+      keptAt?: { ... }
+    }
+    brokenReferences?: Array<{
+      code: { ... }
+      by: { ... }
+      key: { ... }
+      field?: { ... }
+      option?: { ... }
+      site: { ... }
+      stepId?: { ... }
+      sourceBlockId?: { ... }
+      logicId?: { ... }
+      blockId: { ... }
+      blockName?: { ... }
+      controlName?: { ... }
     }>
   }>
   design?: {
@@ -3399,27 +4604,6 @@ type JourneyCreationRequestV2 = {
     settings?: object
   }>
   contextSchema?: Array<{
-    id?: string // uuid
-    type: string
-    paramKey: string
-    isRequired?: boolean
-    shouldLoadEntity?: boolean
-    description?: string
-  }>
-  journey_type?: string
-  protected?: boolean
-  protectedEditable?: string[]
-  settings?: {
-    embedOptions?: {
-      mode?: { ... }
-      lang?: { ... }
-      width?: { ... }
-      topBar?: { ... }
-      scrollToTop?: { ... }
-      button?: { ... }
-    }
-    safeModeAutomation?: boolean
-    designId?: string
   // ...
 }
 ```
@@ -3471,6 +4655,7 @@ type Journey = {
   name: string
   steps: Array<{
     showStepName?: boolean
+    displayName?: string | Record<string, string>
     title?: string | Record<string, string>
     subTitle?: string | Record<string, string>
     showStepSubtitle?: boolean
@@ -3500,6 +4685,7 @@ type Journey = {
   partials?: Record<string, {
     partialId: string
     afterStepId?: string
+    version?: number
     exits?: Record<string, string>
     produced?: {
       stepIds: { ... }
@@ -3511,6 +4697,25 @@ type Journey = {
     exceptions?: Record<string, {
       controlName: { ... }
       values: { ... }
+    }>
+    keptVersion?: {
+      version: { ... }
+      liveVersion: { ... }
+      keptAt?: { ... }
+    }
+    brokenReferences?: Array<{
+      code: { ... }
+      by: { ... }
+      key: { ... }
+      field?: { ... }
+      option?: { ... }
+      site: { ... }
+      stepId?: { ... }
+      sourceBlockId?: { ... }
+      logicId?: { ... }
+      blockId: { ... }
+      blockName?: { ... }
+      controlName?: { ... }
     }>
   }>
   design?: {
@@ -3543,27 +4748,6 @@ type Journey = {
     }>>
     settings?: object
   }>
-  contextSchema?: Array<{
-    id?: string // uuid
-    type: string
-    paramKey: string
-    isRequired?: boolean
-    shouldLoadEntity?: boolean
-    description?: string
-  }>
-  journey_type?: string
-  protected?: boolean
-  protectedEditable?: string[]
-  settings?: {
-    embedOptions?: {
-      mode?: { ... }
-      lang?: { ... }
-      width?: { ... }
-      topBar?: { ... }
-      scrollToTop?: { ... }
-      button?: { ... }
-    }
-    safeModeAutomation?: boolean
   // ...
 }
 ```
@@ -3625,6 +4809,7 @@ type JourneyRevisionRequest = {
   name: string
   steps: Array<{
     showStepName?: boolean
+    displayName?: string | Record<string, string>
     title?: string | Record<string, string>
     subTitle?: string | Record<string, string>
     showStepSubtitle?: boolean
@@ -3654,6 +4839,7 @@ type JourneyRevisionRequest = {
   partials?: Record<string, {
     partialId: string
     afterStepId?: string
+    version?: number
     exits?: Record<string, string>
     produced?: {
       stepIds: { ... }
@@ -3665,6 +4851,25 @@ type JourneyRevisionRequest = {
     exceptions?: Record<string, {
       controlName: { ... }
       values: { ... }
+    }>
+    keptVersion?: {
+      version: { ... }
+      liveVersion: { ... }
+      keptAt?: { ... }
+    }
+    brokenReferences?: Array<{
+      code: { ... }
+      by: { ... }
+      key: { ... }
+      field?: { ... }
+      option?: { ... }
+      site: { ... }
+      stepId?: { ... }
+      sourceBlockId?: { ... }
+      logicId?: { ... }
+      blockId: { ... }
+      blockName?: { ... }
+      controlName?: { ... }
     }>
   }>
   design?: {
@@ -3697,27 +4902,6 @@ type JourneyRevisionRequest = {
     }>>
     settings?: object
   }>
-  contextSchema?: Array<{
-    id?: string // uuid
-    type: string
-    paramKey: string
-    isRequired?: boolean
-    shouldLoadEntity?: boolean
-    description?: string
-  }>
-  journey_type?: string
-  protected?: boolean
-  protectedEditable?: string[]
-  settings?: {
-    embedOptions?: {
-      mode?: { ... }
-      lang?: { ... }
-      width?: { ... }
-      topBar?: { ... }
-      scrollToTop?: { ... }
-      button?: { ... }
-    }
-    safeModeAutomation?: boolean
   // ...
 }
 ```
@@ -3755,6 +4939,8 @@ type JourneyRevisionSummary = {
   metadata_updated_at?: string // date-time
   metadata_updated_by?: string
   mapping_config_version?: number
+  base_published_revision_id?: string
+  partial_error_count?: number
   partial_warnings?: Array<{
     severity: "error" | "warning"
     code: string
@@ -3763,6 +4949,7 @@ type JourneyRevisionSummary = {
     partialId?: string
     stepId?: string
     blockId?: string
+    sourceBlockId?: string
     logicId?: string
     paramKey?: string
     targetStepId?: string
@@ -3785,6 +4972,8 @@ type JourneyRevisionList = {
     metadata_updated_at?: string // date-time
     metadata_updated_by?: string
     mapping_config_version?: number
+    base_published_revision_id?: string
+    partial_error_count?: number
     partial_warnings?: Array<{
       severity: { ... }
       code: { ... }
@@ -3793,6 +4982,7 @@ type JourneyRevisionList = {
       partialId?: { ... }
       stepId?: { ... }
       blockId?: { ... }
+      sourceBlockId?: { ... }
       logicId?: { ... }
       paramKey?: { ... }
       targetStepId?: { ... }
@@ -3816,6 +5006,8 @@ type JourneyRevision = {
   metadata_updated_at?: string // date-time
   metadata_updated_by?: string
   mapping_config_version?: number
+  base_published_revision_id?: string
+  partial_error_count?: number
   partial_warnings?: Array<{
     severity: "error" | "warning"
     code: string
@@ -3824,6 +5016,7 @@ type JourneyRevision = {
     partialId?: string
     stepId?: string
     blockId?: string
+    sourceBlockId?: string
     logicId?: string
     paramKey?: string
     targetStepId?: string
@@ -3835,6 +5028,7 @@ type JourneyRevision = {
     name: string
     steps: Array<{
       showStepName?: { ... }
+      displayName?: { ... }
       title?: { ... }
       subTitle?: { ... }
       showStepSubtitle?: { ... }
@@ -3858,9 +5052,12 @@ type JourneyRevision = {
     partials?: Record<string, {
       partialId: { ... }
       afterStepId?: { ... }
+      version?: { ... }
       exits?: { ... }
       produced?: { ... }
       exceptions?: { ... }
+      keptVersion?: { ... }
+      brokenReferences?: { ... }
     }>
     design?: {
       logoUrl?: { ... }
@@ -3898,13 +5095,6 @@ type JourneyRevision = {
     protected?: boolean
     protectedEditable?: string[]
     settings?: {
-      embedOptions?: { ... }
-      safeModeAutomation?: { ... }
-      canary?: { ... }
-      designId: { ... }
-      templateId?: { ... }
-      entityId?: { ... }
-      mappingsAutomationId?: { ... }
   // ...
 }
 ```
@@ -3925,6 +5115,8 @@ type JourneyRevisionConflict = {
     metadata_updated_at?: string // date-time
     metadata_updated_by?: string
     mapping_config_version?: number
+    base_published_revision_id?: string
+    partial_error_count?: number
     partial_warnings?: Array<{
       severity: { ... }
       code: { ... }
@@ -3933,6 +5125,7 @@ type JourneyRevisionConflict = {
       partialId?: { ... }
       stepId?: { ... }
       blockId?: { ... }
+      sourceBlockId?: { ... }
       logicId?: { ... }
       paramKey?: { ... }
       targetStepId?: { ... }
@@ -3947,6 +5140,7 @@ type JourneyRevisionConflict = {
 type JourneyPublishState = {
   journey_id: string // uuid
   published_revision_id: string
+  latest_revision_id?: string
   published_at?: string // date-time
   published_by?: string
 }
@@ -3961,6 +5155,51 @@ type PublishResult = {
   published_at: string // date-time
   published_by?: string
   post_publish_warnings: string[]
+}
+```
+
+### `JourneyDryRunResult`
+
+What a save would report, from a dry run (`dryRun=true`). Nothing was written. The checks that reject a save before writing (permissions, id rules, context parameters, partials) still answer with their error. Not checked: the write itself (e.g. a concurrent save), creating or updating the journey en
+
+```ts
+type JourneyDryRunResult = {
+  dryRun: true
+  journeyId?: string
+  valid: boolean
+  errors: Array<{
+    pattern: string
+    message: string
+    count?: number
+    introduced: boolean
+  }>
+  findings: Array<{
+    code: string
+    severity: "warning"
+    message: string
+    blockId?: string
+    blockName?: string
+    blockType?: string
+    stepId?: string
+    stepName?: string
+    datasourceId?: string
+    validationRuleId?: string
+    replacedBy?: string[]
+    hint?: string
+  }>
+  partial_warnings?: Array<{
+    severity: "error" | "warning"
+    code: string
+    message: string
+    instanceId?: string
+    partialId?: string
+    stepId?: string
+    blockId?: string
+    sourceBlockId?: string
+    logicId?: string
+    paramKey?: string
+    targetStepId?: string
+  }>
 }
 ```
 
@@ -4133,4 +5372,375 @@ Maps field names to one or more ordered rule IDs.
 
 ```ts
 type RuleRef = Record<string, string | string[]>
+```
+
+### `JourneyV4`
+
+A journey in config v4. Everything outside `config` is owned by journey-api and read-only; `config` is what a person configures, and the only part a write carries.
+
+
+```ts
+type JourneyV4 = {
+  id: string // uuid
+  organization_id: string
+  entity_id?: string
+  created_at: string // date-time
+  created_by?: string
+  updated_at: string // date-time
+  updated_by?: string
+  revision_id?: string
+  published_revision_id?: string
+  latest_revision_id?: string
+  is_active: boolean
+  access_mode: "public" | "private"
+  public_token?: string
+  tags: string[]
+  config: {
+    __schemaVersion: "v4"
+    type: "regular" | "launcher" | "post-qualification"
+    status: "published" | "draft"
+    name: string
+    protected?: boolean
+    protectedEditable?: string[]
+    settings: {
+      language: { ... }
+    }
+    firstStepId?: string
+    steps?: Record<string, {
+      id: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      settings: { ... }
+      layout: { ... }
+    }>
+    blocks?: Record<string, {
+      id: { ... }
+      stepId: { ... }
+      type: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      parent?: { ... }
+      settings?: { ... }
+    }>
+    logics?: Record<string, {
+      id: { ... }
+      action: { ... }
+      orderIndex?: { ... }
+    }>
+    contextParameters?: Record<string, {
+      id: { ... }
+      type: { ... }
+      paramKey: { ... }
+    }>
+    journeys?: Record<string, {
+      journeyId: { ... }
+      orderIndex: { ... }
+    }>
+    datasources?: Record<string, unknown>[]
+  }
+}
+```
+
+### `PublicJourneyV4`
+
+```ts
+type PublicJourneyV4 = {
+  id: string // uuid
+  organization_id: string
+  entity_id?: string
+  created_at: string // date-time
+  created_by?: string
+  updated_at: string // date-time
+  updated_by?: string
+  revision_id?: string
+  published_revision_id?: string
+  latest_revision_id?: string
+  is_active: boolean
+  access_mode: "public" | "private"
+  public_token?: string
+  tags: string[]
+  config: {
+    __schemaVersion: "v4"
+    type: "regular" | "launcher" | "post-qualification"
+    status: "published" | "draft"
+    name: string
+    protected?: boolean
+    protectedEditable?: string[]
+    settings: {
+      language: { ... }
+    }
+    firstStepId?: string
+    steps?: Record<string, {
+      id: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      settings: { ... }
+      layout: { ... }
+    }>
+    blocks?: Record<string, {
+      id: { ... }
+      stepId: { ... }
+      type: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      parent?: { ... }
+      settings?: { ... }
+    }>
+    logics?: Record<string, {
+      id: { ... }
+      action: { ... }
+      orderIndex?: { ... }
+    }>
+    contextParameters?: Record<string, {
+      id: { ... }
+      type: { ... }
+      paramKey: { ... }
+    }>
+    journeys?: Record<string, {
+      journeyId: { ... }
+      orderIndex: { ... }
+    }>
+    datasources?: Record<string, unknown>[]
+  }
+  feature_flags: Record<string, boolean>
+}
+```
+
+### `JourneyConfigV4`
+
+Config v4 as it is stored: steps, blocks, logics and context parameters keyed by their ids, and the settings a person configures. Property names inside are camelCase, as in the builder and the journey app. The settings of each block type are not described here.
+
+
+```ts
+type JourneyConfigV4 = {
+  __schemaVersion: "v4"
+  type: "regular" | "launcher" | "post-qualification"
+  status: "published" | "draft"
+  name: string
+  protected?: boolean
+  protectedEditable?: string[]
+  settings: {
+    language: string
+  }
+  firstStepId?: string
+  steps?: Record<string, {
+    id: string
+    name: string
+    orderIndex: number
+    settings: Record<string, unknown>
+    layout: {
+      type: { ... }
+      content: { ... }
+      header?: { ... }
+      sidebar?: { ... }
+      footer?: { ... }
+    }
+  }>
+  blocks?: Record<string, {
+    id: string
+    stepId: string
+    type: string
+    name: string
+    orderIndex: number
+    parent?: string
+    settings?: Record<string, unknown>
+  }>
+  logics?: Record<string, {
+    id: string
+    action: string
+    orderIndex?: number
+  }>
+  contextParameters?: Record<string, {
+    id: string
+    type: string
+    paramKey: string
+  }>
+  journeys?: Record<string, {
+    journeyId: string
+    orderIndex: number
+  }>
+  datasources?: Record<string, unknown>[]
+}
+```
+
+### `JourneyStepV4`
+
+```ts
+type JourneyStepV4 = {
+  id: string
+  name: string
+  orderIndex: number
+  settings: Record<string, unknown>
+  layout: {
+    type: string
+    content: {
+      children: { ... }
+    }
+    header?: {
+      children: { ... }
+    }
+    sidebar?: {
+      children: { ... }
+    }
+    footer?: {
+      children: { ... }
+    }
+  }
+}
+```
+
+### `JourneyLayoutZoneV4`
+
+```ts
+type JourneyLayoutZoneV4 = {
+  children: string[]
+}
+```
+
+### `JourneyBlockV4`
+
+```ts
+type JourneyBlockV4 = {
+  id: string
+  stepId: string
+  type: string
+  name: string
+  orderIndex: number
+  parent?: string
+  settings?: Record<string, unknown>
+}
+```
+
+### `JourneyLogicV4`
+
+```ts
+type JourneyLogicV4 = {
+  id: string
+  action: string
+  orderIndex?: number
+}
+```
+
+### `JourneyContextParameterV4`
+
+```ts
+type JourneyContextParameterV4 = {
+  id: string
+  type: string
+  paramKey: string
+}
+```
+
+### `JourneyV4CreateRequest`
+
+```ts
+type JourneyV4CreateRequest = {
+  config: {
+    __schemaVersion: "v4"
+    type: "regular" | "launcher" | "post-qualification"
+    status: "published" | "draft"
+    name: string
+    protected?: boolean
+    protectedEditable?: string[]
+    settings: {
+      language: { ... }
+    }
+    firstStepId?: string
+    steps?: Record<string, {
+      id: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      settings: { ... }
+      layout: { ... }
+    }>
+    blocks?: Record<string, {
+      id: { ... }
+      stepId: { ... }
+      type: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      parent?: { ... }
+      settings?: { ... }
+    }>
+    logics?: Record<string, {
+      id: { ... }
+      action: { ... }
+      orderIndex?: { ... }
+    }>
+    contextParameters?: Record<string, {
+      id: { ... }
+      type: { ... }
+      paramKey: { ... }
+    }>
+    journeys?: Record<string, {
+      journeyId: { ... }
+      orderIndex: { ... }
+    }>
+    datasources?: Record<string, unknown>[]
+  }
+  options?: {
+    create_automation?: boolean
+    use_default_design?: boolean
+  }
+}
+```
+
+### `JourneyV4ReplaceRequest`
+
+```ts
+type JourneyV4ReplaceRequest = {
+  config: {
+    __schemaVersion: "v4"
+    type: "regular" | "launcher" | "post-qualification"
+    status: "published" | "draft"
+    name: string
+    protected?: boolean
+    protectedEditable?: string[]
+    settings: {
+      language: { ... }
+    }
+    firstStepId?: string
+    steps?: Record<string, {
+      id: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      settings: { ... }
+      layout: { ... }
+    }>
+    blocks?: Record<string, {
+      id: { ... }
+      stepId: { ... }
+      type: { ... }
+      name: { ... }
+      orderIndex: { ... }
+      parent?: { ... }
+      settings?: { ... }
+    }>
+    logics?: Record<string, {
+      id: { ... }
+      action: { ... }
+      orderIndex?: { ... }
+    }>
+    contextParameters?: Record<string, {
+      id: { ... }
+      type: { ... }
+      paramKey: { ... }
+    }>
+    journeys?: Record<string, {
+      journeyId: { ... }
+      orderIndex: { ... }
+    }>
+    datasources?: Record<string, unknown>[]
+  }
+  parent_revision_id?: string
+}
+```
+
+### `ErrorV4`
+
+```ts
+type ErrorV4 = {
+  status: number
+  error: string | Record<string, unknown>[]
+}
 ```
