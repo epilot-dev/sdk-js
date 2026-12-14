@@ -364,6 +364,20 @@ declare namespace Components {
             target?: BaseRelation;
             product_recommendations?: BaseRelation;
             type?: /* Use case of a campaign. Set by campaign setup. */ CampaignType;
+            /**
+             * Marketing campaign: its recipients are limited to the contacts whose consent of
+             * `consent_definition_id` is `active`, at launch, at a scheduled start and at every automatic
+             * recipient update. The target is not changed, and portal blocks and Next Best Actions still
+             * match the whole target. Contact targets only. Off or missing: not a marketing campaign.
+             *
+             */
+            marketing?: boolean | null;
+            /**
+             * ID of the consent definition (the `consent` entity) a marketing campaign is filtered by.
+             * Only read when `marketing` is on.
+             *
+             */
+            consent_definition_id?: string | null;
         }
         /**
          * Number of the job's automation executions in total and per execution status
@@ -1009,7 +1023,7 @@ declare namespace Components {
              * example:
              * CAMPAIGN_NOT_FOUND
              */
-            code: "CAMPAIGN_NOT_FOUND" | "CAMPAIGN_HAS_NO_TARGET" | "CAMPAIGN_HAS_NO_DELIVERY_METHOD" | "INVALID_NEXT_BEST_ACTION" | "CAMPAIGN_HAS_JOB_IN_PROGRESS" | "CAMPAIGN_HAS_UNEXPECTED_STATUS" | "JOB_TOKEN_MISSING" | "TARGET_WITHOUT_FILTERS";
+            code: "CAMPAIGN_NOT_FOUND" | "CAMPAIGN_HAS_NO_TARGET" | "CAMPAIGN_HAS_NO_DELIVERY_METHOD" | "INVALID_NEXT_BEST_ACTION" | "CAMPAIGN_HAS_JOB_IN_PROGRESS" | "CAMPAIGN_HAS_UNEXPECTED_STATUS" | "JOB_TOKEN_MISSING" | "TARGET_WITHOUT_FILTERS" | "MARKETING_CAMPAIGN_WITHOUT_CONSENT" | "MARKETING_CAMPAIGN_TARGET_NOT_CONTACT" | "CONSENT_DEFINITION_NOT_PUBLISHED";
         } | {
             /**
              * A descriptive error message.
@@ -3228,6 +3242,13 @@ export interface OperationMethods {
    * recommendation (409 `CAMPAIGN_HAS_NO_PRODUCT_RECOMMENDATIONS`), checked again when a scheduled campaign
    * starts on its own. Cancelling, stopping and resetting work without them.
    * 
+   * A marketing campaign (`marketing: true`) collects only the contacts whose consent of its
+   * `consent_definition_id` is `active`; the target itself is not changed. Launching it is rejected with
+   * 409 `MARKETING_CAMPAIGN_WITHOUT_CONSENT` (no consent definition chosen),
+   * `MARKETING_CAMPAIGN_TARGET_NOT_CONTACT` (its target is not on contacts) or
+   * `CONSENT_DEFINITION_NOT_PUBLISHED` (the definition does not exist or is not published). The same is
+   * checked when a scheduled campaign starts on its own; if it fails, the campaign goes back to `draft`.
+   * 
    * Status transition is accompanied by side effects, e.g., automation execution.
    * 
    */
@@ -3511,6 +3532,13 @@ export interface PathsDictionary {
      * `CAMPAIGN_HAS_NO_DELIVERY_METHOD`. A `tariff_change` campaign also needs at least one linked product
      * recommendation (409 `CAMPAIGN_HAS_NO_PRODUCT_RECOMMENDATIONS`), checked again when a scheduled campaign
      * starts on its own. Cancelling, stopping and resetting work without them.
+     * 
+     * A marketing campaign (`marketing: true`) collects only the contacts whose consent of its
+     * `consent_definition_id` is `active`; the target itself is not changed. Launching it is rejected with
+     * 409 `MARKETING_CAMPAIGN_WITHOUT_CONSENT` (no consent definition chosen),
+     * `MARKETING_CAMPAIGN_TARGET_NOT_CONTACT` (its target is not on contacts) or
+     * `CONSENT_DEFINITION_NOT_PUBLISHED` (the definition does not exist or is not published). The same is
+     * checked when a scheduled campaign starts on its own; if it fails, the campaign goes back to `draft`.
      * 
      * Status transition is accompanied by side effects, e.g., automation execution.
      * 

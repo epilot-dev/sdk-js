@@ -38,7 +38,7 @@
       "post": {
         "operationId": "changeCampaignStatus",
         "summary": "changeCampaignStatus",
-        "description": "Moves a campaign to its next status, depending on its current one:\n\n- `draft`: launches the campaign. With a `start_date` still in the future it becomes `scheduled` and\n  starts on its own at that time; otherwise it starts now (`activating`, then `active`). Rejected with\n  400 if the dates are invalid: `INVALID_CAMPAIGN_DATES` (unparsable), `CAMPAIGN_END_BEFORE_START`\n  or `CAMPAIGN_END_IN_PAST`.\n- `scheduled`: cancels the schedule; the campaign goes back to `draft` and keeps its dates.\n- `active`: stops the campaign (`inactive`) and sets `end_date` to now.\n- `inactive`: resets the campaign to `draft` and clears its `start_date` and `end_date`: they\n  recorded the previous run, and a past end date would block launching it again.\n\nOnly launching needs a target and a delivery method (an automation flow, a portal block or a valid\nNext Best Action); otherwise it is rejected with 409 `CAMPAIGN_HAS_NO_TARGET` or\n`CAMPAIGN_HAS_NO_DELIVERY_METHOD`. A `tariff_change` campaign also needs at least one linked product\nrecommendation (409 `CAMPAIGN_HAS_NO_PRODUCT_RECOMMENDATIONS`), checked again when a scheduled campaign\nstarts on its own. Cancelling, stopping and resetting work without them.\n\nStatus transition is accompanied by side effects, e.g., automation execution.\n",
+        "description": "Moves a campaign to its next status, depending on its current one:\n\n- `draft`: launches the campaign. With a `start_date` still in the future it becomes `scheduled` and\n  starts on its own at that time; otherwise it starts now (`activating`, then `active`). Rejected with\n  400 if the dates are invalid: `INVALID_CAMPAIGN_DATES` (unparsable), `CAMPAIGN_END_BEFORE_START`\n  or `CAMPAIGN_END_IN_PAST`.\n- `scheduled`: cancels the schedule; the campaign goes back to `draft` and keeps its dates.\n- `active`: stops the campaign (`inactive`) and sets `end_date` to now.\n- `inactive`: resets the campaign to `draft` and clears its `start_date` and `end_date`: they\n  recorded the previous run, and a past end date would block launching it again.\n\nOnly launching needs a target and a delivery method (an automation flow, a portal block or a valid\nNext Best Action); otherwise it is rejected with 409 `CAMPAIGN_HAS_NO_TARGET` or\n`CAMPAIGN_HAS_NO_DELIVERY_METHOD`. A `tariff_change` campaign also needs at least one linked product\nrecommendation (409 `CAMPAIGN_HAS_NO_PRODUCT_RECOMMENDATIONS`), checked again when a scheduled campaign\nstarts on its own. Cancelling, stopping and resetting work without them.\n\nA marketing campaign (`marketing: true`) collects only the contacts whose consent of its\n`consent_definition_id` is `active`; the target itself is not changed. Launching it is rejected with\n409 `MARKETING_CAMPAIGN_WITHOUT_CONSENT` (no consent definition chosen),\n`MARKETING_CAMPAIGN_TARGET_NOT_CONTACT` (its target is not on contacts) or\n`CONSENT_DEFINITION_NOT_PUBLISHED` (the definition does not exist or is not published). The same is\nchecked when a scheduled campaign starts on its own; if it fails, the campaign goes back to `draft`.\n\nStatus transition is accompanied by side effects, e.g., automation execution.\n",
         "tags": [
           "Campaign"
         ],
@@ -842,7 +842,10 @@
                   "CAMPAIGN_HAS_JOB_IN_PROGRESS",
                   "CAMPAIGN_HAS_UNEXPECTED_STATUS",
                   "JOB_TOKEN_MISSING",
-                  "TARGET_WITHOUT_FILTERS"
+                  "TARGET_WITHOUT_FILTERS",
+                  "MARKETING_CAMPAIGN_WITHOUT_CONSENT",
+                  "MARKETING_CAMPAIGN_TARGET_NOT_CONTACT",
+                  "CONSENT_DEFINITION_NOT_PUBLISHED"
                 ],
                 "example": "CAMPAIGN_NOT_FOUND"
               }
@@ -1218,6 +1221,16 @@
               },
               "type": {
                 "$ref": "#/components/schemas/CampaignType"
+              },
+              "marketing": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "Marketing campaign: its recipients are limited to the contacts whose consent of\n`consent_definition_id` is `active`, at launch, at a scheduled start and at every automatic\nrecipient update. The target is not changed, and portal blocks and Next Best Actions still\nmatch the whole target. Contact targets only. Off or missing: not a marketing campaign.\n"
+              },
+              "consent_definition_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "ID of the consent definition (the `consent` entity) a marketing campaign is filtered by.\nOnly read when `marketing` is on.\n"
               }
             }
           }
