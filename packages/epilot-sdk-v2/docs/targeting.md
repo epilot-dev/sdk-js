@@ -167,7 +167,9 @@ const { data } = await client.changeCampaignStatus({
         }
       ]
     },
-    "type": "tariff_change"
+    "type": "tariff_change",
+    "marketing": true,
+    "consent_definition_id": "string"
   }
 }
 ```
@@ -480,7 +482,9 @@ const { data } = await client.matchCampaigns(
             }
           ]
         },
-        "type": "tariff_change"
+        "type": "tariff_change",
+        "marketing": true,
+        "consent_definition_id": "string"
       }
     }
   ]
@@ -1144,7 +1148,7 @@ Describes the structure of a client error response, which can be one of several 
 type ClientError = {
   message: string
 } | {
-  code: "CAMPAIGN_NOT_FOUND" | "CAMPAIGN_HAS_NO_TARGET" | "CAMPAIGN_HAS_NO_DELIVERY_METHOD" | "INVALID_NEXT_BEST_ACTION" | "CAMPAIGN_HAS_JOB_IN_PROGRESS" | "CAMPAIGN_HAS_UNEXPECTED_STATUS" | "JOB_TOKEN_MISSING" | "TARGET_WITHOUT_FILTERS"
+  code: "CAMPAIGN_NOT_FOUND" | "CAMPAIGN_HAS_NO_TARGET" | "CAMPAIGN_HAS_NO_DELIVERY_METHOD" | "INVALID_NEXT_BEST_ACTION" | "CAMPAIGN_HAS_JOB_IN_PROGRESS" | "CAMPAIGN_HAS_UNEXPECTED_STATUS" | "JOB_TOKEN_MISSING" | "TARGET_WITHOUT_FILTERS" | "MARKETING_CAMPAIGN_WITHOUT_CONSENT" | "MARKETING_CAMPAIGN_TARGET_NOT_CONTACT" | "CONSENT_DEFINITION_NOT_PUBLISHED"
 } | {
   error: string
   status: number
@@ -1379,6 +1383,8 @@ type Campaign = {
     }>
   }
   type?: "tariff_change"
+  marketing?: boolean
+  consent_definition_id?: string
 }
 ```
 
