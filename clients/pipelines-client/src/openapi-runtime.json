@@ -1,0 +1,152 @@
+{
+  "openapi": "3.0.2",
+  "info": {
+    "title": "",
+    "version": ""
+  },
+  "servers": [
+    {
+      "url": "https://pipelines.sls.epilot.io"
+    }
+  ],
+  "paths": {
+    "/v1/pipelines": {
+      "get": {
+        "operationId": "listPipelines",
+        "responses": {}
+      },
+      "post": {
+        "operationId": "createPipeline",
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/pipelines/{pipelineId}": {
+      "get": {
+        "operationId": "getPipeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "required": true
+          }
+        ],
+        "responses": {}
+      },
+      "put": {
+        "operationId": "updatePipeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "deletePipeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/flows/{flowId}/pipelines": {
+      "get": {
+        "operationId": "getFlowPipelines",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/flows/{flowId}/pipelines/{pipelineId}": {
+      "put": {
+        "operationId": "putFlowPipeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "deleteFlowPipeline",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "pipelineId",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/flows/{flowId}/portals": {
+      "put": {
+        "operationId": "putFlowPortals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "flowId",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    }
+  },
+  "components": {}
+}

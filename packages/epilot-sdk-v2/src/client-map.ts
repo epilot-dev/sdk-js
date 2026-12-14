@@ -40,6 +40,7 @@ import type { Client as OrganizationClient } from './types/organization';
 import type { Client as PartnerDirectoryClient } from './types/partner-directory';
 import type { Client as PermissionsClient } from './types/permissions';
 import type { Client as PhoneIntegrationClient } from './types/phone-integration';
+import type { Client as PipelinesClient } from './types/pipelines';
 import type { Client as PresenceClient } from './types/presence';
 import type { Client as PricingClient } from './types/pricing';
 import type { Client as PricingTierClient } from './types/pricing-tier';
@@ -100,6 +101,7 @@ export type SDKClientMap = {
   partnerDirectory: PartnerDirectoryClient;
   permissions: PermissionsClient;
   phoneIntegration: PhoneIntegrationClient;
+  pipelines: PipelinesClient;
   presence: PresenceClient;
   pricing: PricingClient;
   pricingTier: PricingTierClient;

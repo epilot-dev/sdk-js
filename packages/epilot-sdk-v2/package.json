@@ -267,6 +267,12 @@
       "require": "./dist/apis/phone-integration.cjs"
     },
     "./phone-integration/openapi.json": "./definitions/phone-integration.json",
+    "./pipelines": {
+      "types": "./dist/apis/pipelines.d.ts",
+      "import": "./dist/apis/pipelines.js",
+      "require": "./dist/apis/pipelines.cjs"
+    },
+    "./pipelines/openapi.json": "./definitions/pipelines.json",
     "./presence": {
       "types": "./dist/apis/presence.d.ts",
       "import": "./dist/apis/presence.js",
@@ -538,6 +544,9 @@
       ],
       "phone-integration": [
         "./dist/apis/phone-integration.d.ts"
+      ],
+      "pipelines": [
+        "./dist/apis/pipelines.d.ts"
       ],
       "presence": [
         "./dist/apis/presence.d.ts"

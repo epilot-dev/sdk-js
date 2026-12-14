@@ -222,6 +222,11 @@ export const registerBuiltinApis = (registry: Map<string, ApiEntry>) => {
   });
   registerApi({
     registry,
+    name: 'pipelines',
+    loader: () => expandDef(require('../definitions/pipelines-runtime.json')),
+  });
+  registerApi({
+    registry,
     name: 'presence',
     loader: () => expandDef(require('../definitions/presence-runtime.json')),
   });
