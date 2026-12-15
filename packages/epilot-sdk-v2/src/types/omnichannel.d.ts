@@ -774,9 +774,11 @@ export interface OperationMethods {
    * Lists the capabilities known to this API together with the organization's configuration:
    * the channels each capability is enabled on and the identifiers a customer must supply.
    * 
-   * With `channel`, only capabilities enabled on that channel are returned and the caller needs
-   * `omnichannel:access` for that channel (or `omnichannel:manage`). Without `channel`, every
-   * capability is returned and the caller needs `omnichannel:manage`.
+   * With `channel`, only capabilities enabled on that channel are returned. Without it, every
+   * capability is returned.
+   * 
+   * Open to a caller that may view contacts and meters (`entity:view`), that holds
+   * `omnichannel:manage`, or, when `channel` is given, `omnichannel:access` for that channel.
    * 
    */
   'listCapabilities'(
@@ -868,7 +870,8 @@ export interface OperationMethods {
    * getSettings - getSettings
    * 
    * Returns the organization's omnichannel settings. An organization that never saved settings
-   * gets the defaults: disabled, no capability enabled on any channel.
+   * gets the defaults: enabled, every capability on every channel it supports, identified by
+   * customer number and meter number.
    * 
    */
   'getSettings'(
@@ -903,9 +906,11 @@ export interface PathsDictionary {
      * Lists the capabilities known to this API together with the organization's configuration:
      * the channels each capability is enabled on and the identifiers a customer must supply.
      * 
-     * With `channel`, only capabilities enabled on that channel are returned and the caller needs
-     * `omnichannel:access` for that channel (or `omnichannel:manage`). Without `channel`, every
-     * capability is returned and the caller needs `omnichannel:manage`.
+     * With `channel`, only capabilities enabled on that channel are returned. Without it, every
+     * capability is returned.
+     * 
+     * Open to a caller that may view contacts and meters (`entity:view`), that holds
+     * `omnichannel:manage`, or, when `channel` is given, `omnichannel:access` for that channel.
      * 
      */
     'get'(
@@ -1007,7 +1012,8 @@ export interface PathsDictionary {
      * getSettings - getSettings
      * 
      * Returns the organization's omnichannel settings. An organization that never saved settings
-     * gets the defaults: disabled, no capability enabled on any channel.
+     * gets the defaults: enabled, every capability on every channel it supports, identified by
+     * customer number and meter number.
      * 
      */
     'get'(

@@ -354,7 +354,8 @@ const { data } = await client.createInteraction(
 ### `getSettings`
 
 Returns the organization's omnichannel settings. An organization that never saved settings
-gets the defaults: disabled, no capability enabled on any channel.
+gets the defaults: enabled, every capability on every channel it supports, identified by
+customer number and 
 
 `GET /v1/omnichannel/settings`
 

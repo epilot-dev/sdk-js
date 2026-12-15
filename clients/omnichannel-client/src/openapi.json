@@ -38,7 +38,7 @@
       "get": {
         "operationId": "listCapabilities",
         "summary": "listCapabilities",
-        "description": "Lists the capabilities known to this API together with the organization's configuration:\nthe channels each capability is enabled on and the identifiers a customer must supply.\n\nWith `channel`, only capabilities enabled on that channel are returned and the caller needs\n`omnichannel:access` for that channel (or `omnichannel:manage`). Without `channel`, every\ncapability is returned and the caller needs `omnichannel:manage`.\n",
+        "description": "Lists the capabilities known to this API together with the organization's configuration:\nthe channels each capability is enabled on and the identifiers a customer must supply.\n\nWith `channel`, only capabilities enabled on that channel are returned. Without it, every\ncapability is returned.\n\nOpen to a caller that may view contacts and meters (`entity:view`), that holds\n`omnichannel:manage`, or, when `channel` is given, `omnichannel:access` for that channel.\n",
         "x-epilot-permissions": [
           {
             "anyOf": [
@@ -47,6 +47,24 @@
               },
               {
                 "action": "omnichannel:manage"
+              },
+              {
+                "action": "entity:view",
+                "resource": "contact"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "omnichannel:manage"
+              },
+              {
+                "action": "entity:view",
+                "resource": "meter"
               }
             ]
           }
@@ -100,7 +118,26 @@
         "description": "Starts an access request for one capability on one channel. The response lists the\nidentifiers to collect from the customer and an opaque request id to resolve with.\n\nThe request is bound to the calling credential and the organization. It expires after\n15 minutes if the customer is not verified.\n\n`conversation_id` is the channel's own id for the call or chat. Wrong answers are counted\nper conversation as well as per access request, so send the real one.\n\n`continue_from` reuses a verification made moments ago in the same conversation: when it\nnames an access request of the same caller, channel and conversation that is verified and\nhas not expired, and the new capability needs no identifier that was not checked then, the\nnew request starts as `verified` and can be resolved without asking the customer again.\n",
         "x-epilot-permissions": [
           {
-            "action": "omnichannel:access"
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "entity:view",
+                "resource": "contact"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "entity:view",
+                "resource": "meter"
+              }
+            ]
           }
         ],
         "tags": [
@@ -148,7 +185,26 @@
         "description": "Returns the state of an access request: its status, the identifiers still to be supplied and\nthe attempts left. Never returns customer data.\n",
         "x-epilot-permissions": [
           {
-            "action": "omnichannel:access"
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "entity:view",
+                "resource": "contact"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "entity:view",
+                "resource": "meter"
+              }
+            ]
           }
         ],
         "tags": [
@@ -186,7 +242,26 @@
         "description": "Submits the identifiers collected from the customer. They are checked here against the\norganization's data; the caller is never told which identifier was wrong.\n\nThe answer is always `200` with an `outcome`:\n\n- `granted`: exactly one customer matched; `result` holds the capability's allowed result.\n- `not_verified`: no customer or more than one customer matched. Both look the same on purpose.\n- `more_identifiers_required`: `identifiers` lists what is still needed (a required identifier\n  was not sent, or the customer has several meters and must name one).\n- `locked`: too many failed attempts for this request or for a submitted identifier value.\n- `expired`: the request or its verification is no longer valid; create a new one.\n- `unavailable`: a system needed for the answer could not be reached; safe to retry.\n\nOnly `granted` carries customer information.\n",
         "x-epilot-permissions": [
           {
-            "action": "omnichannel:access"
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "entity:view",
+                "resource": "contact"
+              }
+            ]
+          },
+          {
+            "anyOf": [
+              {
+                "action": "omnichannel:access"
+              },
+              {
+                "action": "entity:view",
+                "resource": "meter"
+              }
+            ]
           }
         ],
         "tags": [
@@ -359,7 +434,7 @@
       "get": {
         "operationId": "getSettings",
         "summary": "getSettings",
-        "description": "Returns the organization's omnichannel settings. An organization that never saved settings\ngets the defaults: disabled, no capability enabled on any channel.\n",
+        "description": "Returns the organization's omnichannel settings. An organization that never saved settings\ngets the defaults: enabled, every capability on every channel it supports, identified by\ncustomer number and meter number.\n",
         "x-epilot-permissions": [
           {
             "action": "omnichannel:manage"
@@ -486,7 +561,7 @@
         }
       },
       "Forbidden": {
-        "description": "The caller lacks the required grant, or the capability is not enabled for the channel",
+        "description": "The caller lacks the required permission, or the capability is not enabled for the channel",
         "content": {
           "application/json": {
             "schema": {
