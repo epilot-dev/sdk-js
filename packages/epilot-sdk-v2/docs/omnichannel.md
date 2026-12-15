@@ -63,7 +63,10 @@ const { data } = await omnichannelClient.listCapabilities(...)
 - [`SubmittedMeterReadingStatusResult`](#submittedmeterreadingstatusresult)
 - [`InteractionKind`](#interactionkind)
 - [`VerificationMethod`](#verificationmethod)
-- [`InteractionSummary`](#interactionsummary)
+- [`TranscriptMessage`](#transcriptmessage)
+- [`Transcript`](#transcript)
+- [`CustomerInteraction`](#customerinteraction)
+- [`InteractionReading`](#interactionreading)
 - [`MeterReadingSubmittedDetails`](#meterreadingsubmitteddetails)
 - [`CreateInteractionPayload`](#createinteractionpayload)
 - [`Interaction`](#interaction)
@@ -279,11 +282,27 @@ const { data } = await client.resolveAccessRequest(
       "anchor": true
     }
   ],
-  "related_interactions": [
+  "interactions": [
     {
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
       "channel": "phone",
-      "kind": "meter_reading_submitted",
-      "occurred_at": "1970-01-01T00:00:00.000Z"
+      "kind": "conversation",
+      "conversation_id": "string",
+      "occurred_at": "1970-01-01T00:00:00.000Z",
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "summary": "string",
+      "transcript": [
+        {
+          "role": "customer",
+          "text": "I would like to submit my meter reading.",
+          "at": "1970-01-01T00:00:00.000Z"
+        }
+      ],
+      "reading": {
+        "value": 12345,
+        "unit": "kWh",
+        "read_at": "1970-01-01T00:00:00.000Z"
+      }
     }
   ]
 }
@@ -295,9 +314,9 @@ const { data } = await client.resolveAccessRequest(
 
 ### `createInteraction`
 
-Records something that happened in a conversation with a customer the calling channel has
-verified, for example a meter reading submitted in chat. A later access request for the same
-customer on anoth
+Records a conversation a channel had with a customer, or something the customer did in it,
+for example a meter reading submitted in chat. Once the same customer is identified on
+another channel, the r
 
 `POST /v1/omnichannel/interactions`
 
@@ -306,10 +325,18 @@ const { data } = await client.createInteraction(
   null,
   {
     channel: 'phone',
-    kind: 'meter_reading_submitted',
+    kind: 'conversation',
     contact_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
     conversation_id: 'string',
     verification_method: 'email_code',
+    summary: 'string',
+    transcript: [
+      {
+        role: 'customer',
+        text: 'I would like to submit my meter reading.',
+        at: '1970-01-01T00:00:00.000Z'
+      }
+    ],
     occurred_at: '1970-01-01T00:00:00.000Z',
     expires_at: '1970-01-01T00:00:00.000Z',
     details: {
@@ -330,13 +357,21 @@ const { data } = await client.createInteraction(
 {
   "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
   "channel": "phone",
-  "kind": "meter_reading_submitted",
+  "kind": "conversation",
   "contact_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
   "conversation_id": "string",
   "verification_method": "email_code",
   "occurred_at": "1970-01-01T00:00:00.000Z",
   "expires_at": "1970-01-01T00:00:00.000Z",
   "created_at": "1970-01-01T00:00:00.000Z",
+  "summary": "string",
+  "transcript": [
+    {
+      "role": "customer",
+      "text": "I would like to submit my meter reading.",
+      "at": "1970-01-01T00:00:00.000Z"
+    }
+  ],
   "details": {
     "meter_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
     "counter_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
@@ -644,10 +679,24 @@ type AccessResolution = {
     description: string
     anchor: boolean
   }>
-  related_interactions?: Array<{
+  interactions?: Array<{
+    id: string // uuid
     channel: "phone" | "website_chat"
-    kind: "meter_reading_submitted"
+    kind: "conversation" | "meter_reading_submitted"
+    conversation_id?: string
     occurred_at: string // date-time
+    created_at: string // date-time
+    summary?: string
+    transcript?: Array<{
+      role: { ... }
+      text: { ... }
+      at?: { ... }
+    }>
+    reading?: {
+      value: { ... }
+      unit?: { ... }
+      read_at?: { ... }
+    }
   }>
 }
 ```
@@ -835,11 +884,12 @@ type SubmittedMeterReadingStatusResult = {
 
 ### `InteractionKind`
 
+- `conversation`: a conversation the customer had on the channel.
 - `meter_reading_submitted`: the customer submitted a meter reading in the conversation.
 
 
 ```ts
-type InteractionKind = "meter_reading_submitted"
+type InteractionKind = "conversation" | "meter_reading_submitted"
 ```
 
 ### `VerificationMethod`
@@ -850,13 +900,67 @@ How the reporting channel verified the customer before recording the interaction
 type VerificationMethod = "email_code" | "portal_login" | "identifiers" | "other"
 ```
 
-### `InteractionSummary`
+### `TranscriptMessage`
 
 ```ts
-type InteractionSummary = {
+type TranscriptMessage = {
+  role: "customer" | "agent"
+  text: string
+  at?: string // date-time
+}
+```
+
+### `Transcript`
+
+The messages of the conversation, oldest first: at least one, at most 200, and at most
+60,000 characters in total.
+
+
+```ts
+type Transcript = Array<{
+  role: "customer" | "agent"
+  text: string
+  at?: string // date-time
+}>
+```
+
+### `CustomerInteraction`
+
+A recorded interaction as a channel gets it once the customer is identified. It carries no
+entity ids.
+
+
+```ts
+type CustomerInteraction = {
+  id: string // uuid
   channel: "phone" | "website_chat"
-  kind: "meter_reading_submitted"
+  kind: "conversation" | "meter_reading_submitted"
+  conversation_id?: string
   occurred_at: string // date-time
+  created_at: string // date-time
+  summary?: string
+  transcript?: Array<{
+    role: "customer" | "agent"
+    text: string
+    at?: string // date-time
+  }>
+  reading?: {
+    value: number
+    unit?: string
+    read_at?: string // date-time
+  }
+}
+```
+
+### `InteractionReading`
+
+Present with `meter_reading_submitted`, the reading the customer submitted
+
+```ts
+type InteractionReading = {
+  value: number
+  unit?: string
+  read_at?: string // date-time
 }
 ```
 
@@ -877,13 +981,19 @@ type MeterReadingSubmittedDetails = {
 ```ts
 type CreateInteractionPayload = {
   channel: "phone" | "website_chat"
-  kind: "meter_reading_submitted"
+  kind: "conversation" | "meter_reading_submitted"
   contact_id: string // uuid
   conversation_id?: string
-  verification_method: "email_code" | "portal_login" | "identifiers" | "other"
+  verification_method?: "email_code" | "portal_login" | "identifiers" | "other"
+  summary?: string
+  transcript?: Array<{
+    role: "customer" | "agent"
+    text: string
+    at?: string // date-time
+  }>
   occurred_at?: string // date-time
   expires_at?: string // date-time
-  details: {
+  details?: {
     meter_id: string // uuid
     counter_id?: string // uuid
     value: number
@@ -899,14 +1009,20 @@ type CreateInteractionPayload = {
 type Interaction = {
   id: string // uuid
   channel: "phone" | "website_chat"
-  kind: "meter_reading_submitted"
+  kind: "conversation" | "meter_reading_submitted"
   contact_id: string // uuid
   conversation_id?: string
-  verification_method: "email_code" | "portal_login" | "identifiers" | "other"
+  verification_method?: "email_code" | "portal_login" | "identifiers" | "other"
   occurred_at: string // date-time
   expires_at: string // date-time
   created_at: string // date-time
-  details: {
+  summary?: string
+  transcript?: Array<{
+    role: "customer" | "agent"
+    text: string
+    at?: string // date-time
+  }>
+  details?: {
     meter_id: string // uuid
     counter_id?: string // uuid
     value: number
