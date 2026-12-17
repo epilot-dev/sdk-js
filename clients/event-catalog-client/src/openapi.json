@@ -87,6 +87,9 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
           "409": {
             "description": "Name is reserved by a built-in or existing org event"
           }
@@ -174,8 +177,14 @@
               }
             }
           },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
+          },
           "404": {
             "description": "Event not found"
+          },
+          "409": {
+            "description": "The custom event is a draft or deprecated, or another version was published meanwhile:\n`enabled`, `auto_trigger`, `success_criteria` and `debounce` (including `null`) can\nonly be changed on its published version.\n"
           }
         }
       },
@@ -797,6 +806,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
           }
         }
       }
@@ -869,6 +881,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/InvalidRequest"
           }
         }
       }
@@ -1028,6 +1043,18 @@
         "name": "x-epilot-org-id",
         "in": "header",
         "type": "apiKey"
+      }
+    },
+    "responses": {
+      "InvalidRequest": {
+        "description": "The request does not match the request schema, or a value in it cannot be used (for\nexample an unreadable timestamp). `issues` lists every problem at once, each with the\ndotted path of the rejected value (`debounce.quiet_period_seconds`, `cursor.event_id`,\n`<root>` for the body as a whole); `error` summarises them.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ValidationErrorResponse"
+            }
+          }
+        }
       }
     },
     "schemas": {
@@ -1190,7 +1217,7 @@
         "type": "object",
         "nullable": true,
         "additionalProperties": false,
-        "description": "Org setting that gathers a burst of matching changes on one entity into a single event\n(trailing debounce). The event fires `quiet_period_seconds` after the last matching change\nof the burst, at the latest `max_wait_seconds` after the first one, and carries the entity\ndata current at that moment. A burst that started with a create is published with\n`operation: createEntity`.\n\nOnly for events with an `entity_operation` trigger, and only automatic entity triggers are\ndelayed: API and Automation triggers stay immediate. Send `null` to turn debounce off.\nResponses carry every setting with its default resolved.\n",
+        "description": "Org setting that gathers a burst of matching changes on one entity into a single event\n(trailing debounce). The event fires `quiet_period_seconds` after the last matching change\nof the burst, at the latest `max_wait_seconds` after the first one, and carries the entity\ndata current at that moment. A burst that started with a create is published with\n`operation: createEntity`.\n\nWith value filters (`entity_operation.attribute_values`), the burst is checked again when it\nfires: it is published when one of its changes matched through a watched attribute without\na value filter, or when an attribute one of its changes set to an allowed value still holds\nan allowed value. Otherwise nothing is published, so a value set and reset within the\nquiet period produces no event.\n\nOnly for events with an `entity_operation` trigger that can fire, i.e. lists at least one\nentity schema and one operation (else 400, the issue on `debounce` or on the empty\n`entity_operation.schema` / `entity_operation.operation`), and only automatic entity\ntriggers are delayed: API and Automation triggers stay immediate. Send `null` to turn\ndebounce off; `null` is accepted on every event. On a custom event, debounce can only be\nset or removed while it is published: a draft or deprecated one answers 409.\nA changed setting applies at once to bursts already waiting: turning debounce off\npublishes each of them now as one event, a shorter quiet period fires as soon as it has\npassed, a longer one waits longer; the maximum wait still counts from the burst's first\nchange. A burst published early that way carries `_debounce.fired_by: settings_changed`.\nResponses carry every setting with its default resolved.\n",
         "required": [
           "quiet_period_seconds"
         ],
@@ -1212,7 +1239,7 @@
           "wait_for_automations": {
             "type": "boolean",
             "default": false,
-            "description": "Also hold the burst while automation executions that made its changes are still\nrunning. Once the last of them finished (or paused, failed or was cancelled), the\nquiet period runs from when its changes have arrived: entity changes reach the event\ncatalog a few seconds after they are written, so a run can end before its last\nchanges arrive. Still bounded by `max_wait_seconds`.\n",
+            "description": "Also hold the burst while automation executions that made its changes are still\nrunning. Entity changes reach the event catalog seconds after they are written, so a\nrun can end before its last changes arrive: once the last of them finished (or\npaused, failed or was cancelled), the quiet period runs from at least 30 seconds after\nits end, or longer when its changes took longer to arrive. So the event fires no\nsooner than 30 seconds plus the quiet period after the last run ends. Still bounded\nby `max_wait_seconds`.\n",
             "example": true
           }
         }
@@ -1244,9 +1271,10 @@
             "enum": [
               "quiet_period",
               "max_wait",
-              "automations_finished"
+              "automations_finished",
+              "settings_changed"
             ],
-            "description": "What released the event: the quiet period after the last change passed, the maximum\nwait since the first change was reached, or the last automation execution that made\nchanges of the burst finished and the quiet period after its changes arrived passed\n(`wait_for_automations`).\n",
+            "description": "What released the event: the quiet period after the last change passed, the maximum\nwait since the first change was reached, or the last automation execution that made\nchanges of the burst finished and the quiet period after its changes arrived passed\n(`wait_for_automations`). `settings_changed`: the event's debounce setting was changed\n(turned off, a shorter quiet period or max wait, or no longer waiting for automations),\nand the burst was published at that moment, earlier than its previous setting would\nhave published it. A burst that was due by its previous setting anyway keeps the\nreason that made it due.\n",
             "example": "quiet_period"
           }
         },
@@ -1523,7 +1551,7 @@
         "properties": {
           "path": {
             "type": "string",
-            "description": "The rejected or reported value, for example `customer_number`, `contact.email`,\n`seed.entity_id` or `schema_fields.customer_number.graph_source`. `<root>` for the\npayload as a whole.\n",
+            "description": "The rejected or reported value as a dotted path, for example `customer_number`,\n`contact.email`, `seed.entity_id`, `schema_fields.customer_number.graph_source`,\n`debounce.quiet_period_seconds` or `cursor.event_id`. `<root>` for the payload, or the\nrequest body, as a whole.\n",
             "example": "customer_number"
           },
           "message": {
@@ -1538,25 +1566,14 @@
       },
       "ValidationErrorResponse": {
         "type": "object",
-        "description": "A rejected request. `issues` lists every problem for clients; `error` summarises them for\npeople reading the response (payload and definition errors repeat each issue in it). A body\nthat does not match the request schema is rejected before any of this, with `error` holding\nthe request validator's own list instead of a string.\n",
+        "description": "A rejected request. `issues` lists every problem for clients; `error` summarises them for\npeople reading the response (request schema, payload and definition errors repeat each\nissue in it). A body that does not match the request schema is rejected before anything\nelse is checked, and reports every mismatch, not only the first.\n",
         "properties": {
           "status": {
             "type": "integer",
             "example": 400
           },
           "error": {
-            "oneOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "additionalProperties": true
-                }
-              }
-            ],
+            "type": "string",
             "example": "Custom event payload failed JSON Schema validation: customer_number must be string, but the value is a number"
           },
           "issues": {
@@ -2264,7 +2281,11 @@
           },
           "cursor": {
             "type": "object",
-            "description": "Cursor for pagination. Use the next_cursor from the previous response to get the next page.",
+            "description": "Cursor for pagination. Pass the next_cursor of the previous response unchanged to get\nthe next page; a cursor without `event_id` is rejected with 400, since events of the\nsame second are ordered by it.\n",
+            "required": [
+              "event_time",
+              "event_id"
+            ],
             "properties": {
               "event_time": {
                 "type": "string",
@@ -2273,6 +2294,7 @@
               },
               "event_id": {
                 "type": "string",
+                "minLength": 1,
                 "description": "Event ID from the last event in the previous page",
                 "example": "evt_1234567890abcdef"
               }

@@ -298,7 +298,15 @@
       }
     }
   },
-  "components": {},
+  "components": {
+    "responses": {
+      "InvalidRequest": {
+        "content": {
+          "application/json": {}
+        }
+      }
+    }
+  },
   "servers": [
     {
       "url": "https://event-catalog.sls.epilot.io"
