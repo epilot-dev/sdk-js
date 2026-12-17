@@ -185,6 +185,8 @@ const { data } = await pricingClient.$calculatePricingDetails(...)
 - [`PriceComponentRelation`](#pricecomponentrelation)
 - [`MetaData`](#metadata)
 - [`PriceInputMappings`](#priceinputmappings)
+- [`CouponInputMappings`](#couponinputmappings)
+- [`CouponInputMapping`](#couponinputmapping)
 - [`PriceInputMapping`](#priceinputmapping)
 - [`PriceConditions`](#priceconditions)
 - [`ExternalFeeMetadata`](#externalfeemetadata)
@@ -301,6 +303,7 @@ const { data } = await pricingClient.$calculatePricingDetails(...)
 - [`CouponWithoutPromoCodes`](#couponwithoutpromocodes)
 - [`Coupon`](#coupon)
 - [`CouponItem`](#couponitem)
+- [`CouponTier`](#coupontier)
 - [`PromoCode`](#promocode)
 - [`RedeemedPromo`](#redeemedpromo)
 - [`PriceTier`](#pricetier)
@@ -402,6 +405,7 @@ const { data } = await client.$calculatePricingDetails(
         item_components: [ /* ... */ ],
         selected_price_component_ids: ['string'],
         price_component_coupon_ids: {},
+        coupon_mappings: [ /* ... */ ],
         _price: { /* ... */ }
       }
     ],
@@ -547,6 +551,7 @@ const { data } = await client.createOrder(
         item_components: [ /* ... */ ],
         selected_price_component_ids: ['string'],
         price_component_coupon_ids: {},
+        coupon_mappings: [ /* ... */ ],
         _price: { /* ... */ }
       }
     ],
@@ -782,6 +787,7 @@ const { data } = await client.putOrder(
         item_components: [ /* ... */ ],
         selected_price_component_ids: ['string'],
         price_component_coupon_ids: {},
+        coupon_mappings: [ /* ... */ ],
         _price: { /* ... */ }
       }
     ],
@@ -5504,6 +5510,31 @@ type PriceInputMappings = Array<{
 }>
 ```
 
+### `CouponInputMappings`
+
+The consumption mapped to each tiered cashback coupon in a composite price's own coupon slot.
+An entry without `value` means mapped but nothing entered (a consumption of 1 picks the tier);
+a coupon without an entry is not applied.
+
+
+```ts
+type CouponInputMappings = Array<{
+  coupon_id: string
+  frequency_unit?: "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly" | "one_time"
+  value?: number
+}>
+```
+
+### `CouponInputMapping`
+
+```ts
+type CouponInputMapping = {
+  coupon_id: string
+  frequency_unit?: "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly" | "one_time"
+  value?: number
+}
+```
+
 ### `PriceInputMapping`
 
 ```ts
@@ -5817,6 +5848,13 @@ type CatalogSearchResult = {
     fixed_value_decimal?: string
     fixed_value_currency?: string
     cashback_period?: "0" | "12"
+    tier_model?: "standard" | "tiered_flatfee"
+    unit?: string
+    tiers?: Array<{
+      up_to?: { ... }
+      fixed_value?: { ... }
+      fixed_value_decimal?: { ... }
+    }>
     active?: boolean
     is_conditional?: boolean
     requires_promo_code?: boolean
@@ -6103,12 +6141,12 @@ type ResolveCatalogResult = {
       fixed_value_decimal?: { ... }
       fixed_value_currency?: { ... }
       cashback_period?: { ... }
+      tier_model?: { ... }
+      unit?: { ... }
+      tiers?: { ... }
       active?: { ... }
       is_conditional?: { ... }
       requires_promo_code?: { ... }
-    }>
-    catalog_reference: {
-      product: { ... }
   // ...
 }
 ```
@@ -7338,7 +7376,7 @@ type CheckoutCart = {
       item_components?: { ... }
       selected_price_component_ids?: { ... }
       price_component_coupon_ids?: { ... }
-      _price?: { ... }
+      coupon_mappings?: { ... }
   // ...
 }
 ```
@@ -8315,14 +8353,14 @@ type OrderPayload = {
       fixed_value_decimal?: { ... }
       fixed_value_currency?: { ... }
       cashback_period?: { ... }
+      tier_model?: { ... }
+      unit?: { ... }
+      tiers?: { ... }
       active?: { ... }
       is_conditional?: { ... }
       requires_promo_code?: { ... }
     }>
     type?: "one_time" | "recurring"
-    billing_period?: "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly"
-    unit_amount?: number
-    unit_amount_gross?: number
   // ...
 }
 ```
@@ -9108,6 +9146,13 @@ type PromoCodeValidationResponse = {
     fixed_value_decimal?: string
     fixed_value_currency?: string
     cashback_period?: "0" | "12"
+    tier_model?: "standard" | "tiered_flatfee"
+    unit?: string
+    tiers?: Array<{
+      up_to?: { ... }
+      fixed_value?: { ... }
+      fixed_value_decimal?: { ... }
+    }>
     active?: boolean
     is_conditional?: boolean
     requires_promo_code?: boolean
@@ -9441,6 +9486,13 @@ type BaseCouponCommon = {
   fixed_value_decimal?: string
   fixed_value_currency?: string
   cashback_period?: "0" | "12"
+  tier_model?: "standard" | "tiered_flatfee"
+  unit?: string
+  tiers?: Array<{
+    up_to?: number
+    fixed_value?: number
+    fixed_value_decimal?: string
+  }>
   active?: boolean
   is_conditional?: boolean
   requires_promo_code?: boolean
@@ -9469,6 +9521,13 @@ type CouponWithoutPromoCodes = {
   fixed_value_decimal?: string
   fixed_value_currency?: string
   cashback_period?: "0" | "12"
+  tier_model?: "standard" | "tiered_flatfee"
+  unit?: string
+  tiers?: Array<{
+    up_to?: number
+    fixed_value?: number
+    fixed_value_decimal?: string
+  }>
   active?: boolean
   is_conditional?: boolean
   requires_promo_code?: boolean
@@ -9497,6 +9556,13 @@ type Coupon = {
   fixed_value_decimal?: string
   fixed_value_currency?: string
   cashback_period?: "0" | "12"
+  tier_model?: "standard" | "tiered_flatfee"
+  unit?: string
+  tiers?: Array<{
+    up_to?: number
+    fixed_value?: number
+    fixed_value_decimal?: string
+  }>
   active?: boolean
   is_conditional?: boolean
   requires_promo_code?: boolean
@@ -9523,9 +9589,28 @@ type CouponItem = {
   fixed_value_decimal?: string
   fixed_value_currency?: string
   cashback_period?: "0" | "12"
+  tier_model?: "standard" | "tiered_flatfee"
+  unit?: string
+  tiers?: Array<{
+    up_to?: number
+    fixed_value?: number
+    fixed_value_decimal?: string
+  }>
   active?: boolean
   is_conditional?: boolean
   requires_promo_code?: boolean
+}
+```
+
+### `CouponTier`
+
+A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own.
+
+```ts
+type CouponTier = {
+  up_to?: number
+  fixed_value?: number
+  fixed_value_decimal?: string
 }
 ```
 
@@ -9562,6 +9647,13 @@ type RedeemedPromo = {
     fixed_value_decimal?: string
     fixed_value_currency?: string
     cashback_period?: "0" | "12"
+    tier_model?: "standard" | "tiered_flatfee"
+    unit?: string
+    tiers?: Array<{
+      up_to?: { ... }
+      fixed_value?: { ... }
+      fixed_value_decimal?: { ... }
+    }>
     active?: boolean
     is_conditional?: boolean
     requires_promo_code?: boolean

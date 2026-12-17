@@ -598,6 +598,21 @@ export declare namespace Components {
              */
             Currency;
             cashback_period?: /* The cashback period, for now it's limited to either 0 months or 12 months */ CashbackPeriod;
+            /**
+             * Use `tiered_flatfee` for a fixed cashback paid per consumption band: the yearly consumption
+             * picks one tier, whose amount replaces `fixed_value`. Only active on a fixed cashback
+             * (`type: fixed`, `category: cashback`); on any other coupon it is ignored.
+             *
+             */
+            tier_model?: "standard" | "tiered_flatfee";
+            /**
+             * The unit of the tier bounds, e.g. `kwh`. Uses the same values as the price unit. Required for `tier_model: tiered_flatfee`.
+             */
+            unit?: string;
+            /**
+             * The consumption bands for `tier_model: tiered_flatfee`, in ascending order of `up_to`.
+             */
+            tiers?: /* A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own. */ CouponTier[];
             active?: boolean;
             /**
              * The flag for entities whose values vary by context. Resolve the values that apply with
@@ -1181,7 +1196,7 @@ export declare namespace Components {
              */
             recurrences?: (/* An amount associated with a specific recurrence. */ RecurrenceAmount)[];
             /**
-             * The coupons applicable to the price item
+             * The coupons applicable to the price item. An applied tiered cashback carries its band's amount in `fixed_value`.
              */
             _coupons?: (/* The shared properties for the coupon entity and coupon item entity */ CouponItem)[];
             /**
@@ -10455,7 +10470,7 @@ export declare namespace Components {
              */
             recurrences?: (/* An amount associated with a specific recurrence. */ RecurrenceAmount)[];
             /**
-             * The coupons applicable to the composite price item + related (cashback) amounts
+             * The coupons applicable to the composite price item + related (cashback) amounts. An applied tiered cashback carries its band's amount in `fixed_value`.
              */
             _coupons?: ({
                 [name: string]: any;
@@ -10509,6 +10524,21 @@ export declare namespace Components {
                  */
                 Currency;
                 cashback_period?: /* The cashback period, for now it's limited to either 0 months or 12 months */ CashbackPeriod;
+                /**
+                 * Use `tiered_flatfee` for a fixed cashback paid per consumption band: the yearly consumption
+                 * picks one tier, whose amount replaces `fixed_value`. Only active on a fixed cashback
+                 * (`type: fixed`, `category: cashback`); on any other coupon it is ignored.
+                 *
+                 */
+                tier_model?: "standard" | "tiered_flatfee";
+                /**
+                 * The unit of the tier bounds, e.g. `kwh`. Uses the same values as the price unit. Required for `tier_model: tiered_flatfee`.
+                 */
+                unit?: string;
+                /**
+                 * The consumption bands for `tier_model: tiered_flatfee`, in ascending order of `up_to`.
+                 */
+                tiers?: /* A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own. */ CouponTier[];
                 active?: boolean;
                 /**
                  * The flag for entities whose values vary by context. Resolve the values that apply with
@@ -10638,6 +10668,21 @@ export declare namespace Components {
              */
             PriceItem[];
             total_details?: /* The total details with tax (and discount) aggregated totals. */ TotalDetails;
+            coupon_mappings?: /**
+             * The consumption mapped to each tiered cashback coupon in a composite price's own coupon slot.
+             * An entry without `value` means mapped but nothing entered (a consumption of 1 picks the tier);
+             * a coupon without an entry is not applied.
+             *
+             * example:
+             * [
+             *   {
+             *     "coupon_id": "8f1c5b2e-0c7d-4a39-9e43-2f3c7b1d9a10",
+             *     "frequency_unit": "yearly",
+             *     "value": 3500
+             *   }
+             * ]
+             */
+            CouponInputMappings;
             /**
              * The price snapshot data.
              */
@@ -11093,6 +11138,21 @@ export declare namespace Components {
             price_component_coupon_ids?: {
                 [name: string]: string[];
             };
+            coupon_mappings?: /**
+             * The consumption mapped to each tiered cashback coupon in a composite price's own coupon slot.
+             * An entry without `value` means mapped but nothing entered (a consumption of 1 picks the tier);
+             * a coupon without an entry is not applied.
+             *
+             * example:
+             * [
+             *   {
+             *     "coupon_id": "8f1c5b2e-0c7d-4a39-9e43-2f3c7b1d9a10",
+             *     "frequency_unit": "yearly",
+             *     "value": 3500
+             *   }
+             * ]
+             */
+            CouponInputMappings;
             _price?: /**
              * The composite price entity
              * example:
@@ -13839,6 +13899,21 @@ export declare namespace Components {
              */
             Currency;
             cashback_period?: /* The cashback period, for now it's limited to either 0 months or 12 months */ CashbackPeriod;
+            /**
+             * Use `tiered_flatfee` for a fixed cashback paid per consumption band: the yearly consumption
+             * picks one tier, whose amount replaces `fixed_value`. Only active on a fixed cashback
+             * (`type: fixed`, `category: cashback`); on any other coupon it is ignored.
+             *
+             */
+            tier_model?: "standard" | "tiered_flatfee";
+            /**
+             * The unit of the tier bounds, e.g. `kwh`. Uses the same values as the price unit. Required for `tier_model: tiered_flatfee`.
+             */
+            unit?: string;
+            /**
+             * The consumption bands for `tier_model: tiered_flatfee`, in ascending order of `up_to`.
+             */
+            tiers?: /* A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own. */ CouponTier[];
             active?: boolean;
             /**
              * The flag for entities whose values vary by context. Resolve the values that apply with
@@ -13901,6 +13976,26 @@ export declare namespace Components {
                 [name: string]: number;
             };
         }
+        export interface CouponInputMapping {
+            coupon_id: string;
+            frequency_unit?: "weekly" | "monthly" | "every_quarter" | "every_6_months" | "yearly" | "one_time";
+            value?: number;
+        }
+        /**
+         * The consumption mapped to each tiered cashback coupon in a composite price's own coupon slot.
+         * An entry without `value` means mapped but nothing entered (a consumption of 1 picks the tier);
+         * a coupon without an entry is not applied.
+         *
+         * example:
+         * [
+         *   {
+         *     "coupon_id": "8f1c5b2e-0c7d-4a39-9e43-2f3c7b1d9a10",
+         *     "frequency_unit": "yearly",
+         *     "value": 3500
+         *   }
+         * ]
+         */
+        export type CouponInputMappings = CouponInputMapping[];
         /**
          * The shared properties for the coupon entity and coupon item entity
          */
@@ -13956,6 +14051,21 @@ export declare namespace Components {
              */
             Currency;
             cashback_period?: /* The cashback period, for now it's limited to either 0 months or 12 months */ CashbackPeriod;
+            /**
+             * Use `tiered_flatfee` for a fixed cashback paid per consumption band: the yearly consumption
+             * picks one tier, whose amount replaces `fixed_value`. Only active on a fixed cashback
+             * (`type: fixed`, `category: cashback`); on any other coupon it is ignored.
+             *
+             */
+            tier_model?: "standard" | "tiered_flatfee";
+            /**
+             * The unit of the tier bounds, e.g. `kwh`. Uses the same values as the price unit. Required for `tier_model: tiered_flatfee`.
+             */
+            unit?: string;
+            /**
+             * The consumption bands for `tier_model: tiered_flatfee`, in ascending order of `up_to`.
+             */
+            tiers?: /* A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own. */ CouponTier[];
             active?: boolean;
             /**
              * The flag for entities whose values vary by context. Resolve the values that apply with
@@ -13967,6 +14077,23 @@ export declare namespace Components {
              * Whether the coupon requires a promo code to be applied
              */
             requires_promo_code?: boolean;
+        }
+        /**
+         * A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own.
+         */
+        export interface CouponTier {
+            /**
+             * The inclusive upper bound of the band, in the coupon's unit per year. `null` on the last tier.
+             */
+            up_to?: number | null;
+            /**
+             * The cashback amount of the band in cents, represented as a whole integer.
+             */
+            fixed_value?: number;
+            /**
+             * The cashback amount of the band as a decimal string, e.g. `"100.00"`.
+             */
+            fixed_value_decimal?: string;
         }
         /**
          * The base for the coupon entity without promo codes
@@ -14051,6 +14178,21 @@ export declare namespace Components {
              */
             Currency;
             cashback_period?: /* The cashback period, for now it's limited to either 0 months or 12 months */ CashbackPeriod;
+            /**
+             * Use `tiered_flatfee` for a fixed cashback paid per consumption band: the yearly consumption
+             * picks one tier, whose amount replaces `fixed_value`. Only active on a fixed cashback
+             * (`type: fixed`, `category: cashback`); on any other coupon it is ignored.
+             *
+             */
+            tier_model?: "standard" | "tiered_flatfee";
+            /**
+             * The unit of the tier bounds, e.g. `kwh`. Uses the same values as the price unit. Required for `tier_model: tiered_flatfee`.
+             */
+            unit?: string;
+            /**
+             * The consumption bands for `tier_model: tiered_flatfee`, in ascending order of `up_to`.
+             */
+            tiers?: /* A consumption band of a tiered cashback coupon. The band covers consumptions above the previous tier's `up_to`, up to and including its own. */ CouponTier[];
             active?: boolean;
             /**
              * The flag for entities whose values vary by context. Resolve the values that apply with
@@ -18413,7 +18555,7 @@ export declare namespace Components {
              */
             recurrences?: (/* An amount associated with a specific recurrence. */ RecurrenceAmount)[];
             /**
-             * The coupons applicable to the price item
+             * The coupons applicable to the price item. An applied tiered cashback carries its band's amount in `fixed_value`.
              */
             _coupons?: (/* The shared properties for the coupon entity and coupon item entity */ CouponItem)[];
             /**
@@ -27304,7 +27446,10 @@ export type ConditionalPricingOrganization = Components.Schemas.ConditionalPrici
 export type ConsumptionTypeGetAg = Components.Schemas.ConsumptionTypeGetAg;
 export type ContextConditionValue = Components.Schemas.ContextConditionValue;
 export type Coupon = Components.Schemas.Coupon;
+export type CouponInputMapping = Components.Schemas.CouponInputMapping;
+export type CouponInputMappings = Components.Schemas.CouponInputMappings;
 export type CouponItem = Components.Schemas.CouponItem;
+export type CouponTier = Components.Schemas.CouponTier;
 export type CouponWithoutPromoCodes = Components.Schemas.CouponWithoutPromoCodes;
 export type CreateVariantRequest = Components.Schemas.CreateVariantRequest;
 export type CreatedVariant = Components.Schemas.CreatedVariant;
