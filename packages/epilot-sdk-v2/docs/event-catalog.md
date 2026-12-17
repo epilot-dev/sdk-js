@@ -1765,8 +1765,8 @@ type EventConfigBase = {
 
 Org setting that gathers a burst of matching changes on one entity into a single event
 (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
-of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
-data current at that moment. A 
+of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+failed publication is retried), and
 
 ```ts
 type EventDebounce = {

@@ -209,10 +209,11 @@ export declare namespace Components {
              * wait since the first change was reached, or the last automation execution that made
              * changes of the burst finished and the quiet period after its changes arrived passed
              * (`wait_for_automations`). `settings_changed`: the event's debounce setting was changed
-             * (turned off, a shorter quiet period or max wait, or no longer waiting for automations),
-             * and the burst was published at that moment, earlier than its previous setting would
-             * have published it. A burst that was due by its previous setting anyway keeps the
-             * reason that made it due.
+             * and published the burst at that moment. Every burst published because debounce was
+             * turned off carries it. After another change (a shorter quiet period or max wait, or no
+             * longer waiting for automations), only a burst published earlier than its previous
+             * setting would have published it does; a burst that was due by its previous setting
+             * anyway keeps the reason that made it due.
              *
              * example:
              * quiet_period
@@ -696,8 +697,8 @@ export declare namespace Components {
             debounce?: /**
              * Org setting that gathers a burst of matching changes on one entity into a single event
              * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
-             * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
-             * data current at that moment. A burst that started with a create is published with
+             * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+             * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
              * `operation: createEntity`.
              *
              * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
@@ -978,8 +979,8 @@ export declare namespace Components {
             debounce?: /**
              * Org setting that gathers a burst of matching changes on one entity into a single event
              * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
-             * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
-             * data current at that moment. A burst that started with a create is published with
+             * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+             * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
              * `operation: createEntity`.
              *
              * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
@@ -1006,8 +1007,8 @@ export declare namespace Components {
         /**
          * Org setting that gathers a burst of matching changes on one entity into a single event
          * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
-         * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
-         * data current at that moment. A burst that started with a create is published with
+         * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+         * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
          * `operation: createEntity`.
          *
          * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
@@ -1796,8 +1797,8 @@ export declare namespace Components {
             debounce?: /**
              * Org setting that gathers a burst of matching changes on one entity into a single event
              * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
-             * of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
-             * data current at that moment. A burst that started with a create is published with
+             * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+             * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
              * `operation: createEntity`.
              *
              * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
