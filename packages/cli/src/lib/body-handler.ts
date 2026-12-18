@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { text } from 'node:stream/consumers';
 import { isValidJson, RED, RESET } from './utils.js';
 
 interface ResolveBodyOptions {
@@ -33,9 +34,9 @@ export const resolveBody = async (opts: ResolveBodyOptions): Promise<unknown | n
     return JSON.parse(dataFlag);
   }
 
-  // 2. Check for piped stdin
-  if (!process.stdin.isTTY) {
-    const input = await readStdin();
+  // A pause between chunks can split a valid JSON value, so wait for EOF.
+  if (hasRequestBody && !process.stdin.isTTY) {
+    const input = await text(process.stdin);
     if (input.trim()) {
       if (!isValidJson(input)) {
         throw new Error('Invalid JSON from stdin. Provide valid JSON data.');
@@ -173,32 +174,4 @@ const getJsonParseError = (str: string): string => {
   } catch (e) {
     return e instanceof Error ? e.message : String(e);
   }
-};
-
-const readStdin = (): Promise<string> => {
-  return new Promise((resolve) => {
-    let data = '';
-    process.stdin.setEncoding('utf-8');
-
-    const timeout = setTimeout(() => {
-      process.stdin.removeAllListeners('data');
-      process.stdin.removeAllListeners('end');
-      resolve(data);
-    }, 100);
-
-    process.stdin.on('data', (chunk) => {
-      data += chunk;
-    });
-
-    process.stdin.on('end', () => {
-      clearTimeout(timeout);
-      resolve(data);
-    });
-
-    // If stdin is already ended
-    if (process.stdin.readableEnded) {
-      clearTimeout(timeout);
-      resolve(data);
-    }
-  });
 };
