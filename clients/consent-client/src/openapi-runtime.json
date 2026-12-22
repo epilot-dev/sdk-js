@@ -204,6 +204,21 @@
           }
         ],
         "responses": {}
+      },
+      "post": {
+        "operationId": "handleOptInWithTokenConfirmation",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "lang",
+            "in": "query"
+          }
+        ],
+        "responses": {}
       }
     },
     "/v1/opt-out/{token}": {

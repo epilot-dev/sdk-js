@@ -606,7 +606,7 @@ declare namespace Components {
         export interface VariableContext {
             /**
              * example:
-             * https://consent.sls.epilot.io/v1/unsubscribe?token=abc123
+             * https://consent.sls.epilot.io/v1/opt-out/abc123
              */
             unsubscribe_url?: string;
             /**

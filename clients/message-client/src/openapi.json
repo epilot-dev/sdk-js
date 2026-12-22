@@ -69,7 +69,7 @@
           }
         ],
         "summary": "sendMessage",
-        "description": "Send an email message\n\nRequires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the\nrequest starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only\n`message:send` is required. Checked with the caller's token before the send is queued (403).\n",
+        "description": "Send an email message\n\nRequires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the\nrequest starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only\n`message:send` is required. Checked with the caller's token before the send is queued (403).\n\nWith `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a plain-text reply on a WhatsApp\nthread, sent synchronously; the response is the stored SENT message.\n",
         "tags": [
           "Messages"
         ],
@@ -88,7 +88,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/MessageRequestParams"
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MessageRequestParams"
+                  },
+                  {
+                    "$ref": "#/components/schemas/WhatsAppMessageRequestParams"
+                  }
+                ]
               }
             }
           }
@@ -106,6 +113,26 @@
           },
           "403": {
             "description": "Forbidden"
+          },
+          "409": {
+            "description": "WhatsApp only: `code` is `WHATSAPP_WINDOW_CLOSED` (the customer last wrote more than 24 hours ago)\nor `WHATSAPP_NOT_CONNECTED` (the thread's number is not connected for the organization). Nothing was sent.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "WhatsApp only (`code` `WHATSAPP_SEND_FAILED`) - the WhatsApp Cloud API did not accept the message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppErrorResponse"
+                }
+              }
+            }
           }
         }
       },
@@ -2285,6 +2312,47 @@
         }
       }
     },
+    "/v2/message/threads/{id}/viewed": {
+      "post": {
+        "operationId": "recordThreadView",
+        "x-epilot-permissions": [
+          {
+            "action": "entity:view",
+            "resource": "thread"
+          }
+        ],
+        "summary": "recordThreadView",
+        "description": "Record that the calling user opened the thread, for their Recently viewed folder (`folder: recent`\nin a ThreadView). Writes only the caller's own list, never the thread. Repeating the call only moves\nthe thread to the top of the list. The list keeps the 50 most recently opened threads from the last\n30 days.\n",
+        "tags": [
+          "Threads"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "description": "Thread ID",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "View recorded"
+          },
+          "400": {
+            "description": "Invalid thread or user ID"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Thread not found or not visible to the caller"
+          }
+        }
+      }
+    },
     "/v1/message/threads/{id}/unread": {
       "post": {
         "operationId": "markUnreadThread",
@@ -3459,6 +3527,16 @@
             "type": "string",
             "description": "Template ID used for sending message.",
             "example": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+          },
+          "campaign_id": {
+            "type": "string",
+            "description": "The targeting campaign a campaign send (`source` campaign) belongs to.",
+            "example": "5da0a718-c822-403d-9f5d-20d4584e0528"
+          },
+          "list_unsubscribe_url": {
+            "type": "string",
+            "description": "One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a\nvalid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.\n",
+            "example": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
           }
         }
       },
@@ -3715,16 +3793,84 @@
           },
           "source": {
             "type": "string",
-            "description": "Identifies who triggered the send so server-side policy can branch on it.\nFor `manual` sends, the caller's curated `_tags` are trusted as-is and no\nserver-side enrichment from the referenced `template_id` (e.g. merging the\ntemplate's `email_tags`) is performed. Any non-manual value (or omitting the\nfield) opts into template-derived enrichment.\n",
+            "description": "Identifies who triggered the send so server-side policy can branch on it.\nFor `manual` sends, the caller's curated `_tags` are trusted as-is and no\nserver-side enrichment from the referenced `template_id` (e.g. merging the\ntemplate's `email_tags`) is performed. Any non-manual value (or omitting the\nfield) opts into template-derived enrichment.\n`campaign` marks a send of a targeting campaign (set by the automation run the\ncampaign started). Only campaign sends get SES open/click tracking, and only for\norgs with campaign email results enabled; otherwise it behaves like `automation`.\n",
             "enum": [
               "manual",
               "automation",
               "workflow",
               "partner",
               "bulk",
-              "system"
+              "system",
+              "campaign"
             ],
             "example": "manual"
+          },
+          "campaign_id": {
+            "type": "string",
+            "description": "The targeting campaign this send belongs to. Stored on the sent message.",
+            "example": "5da0a718-c822-403d-9f5d-20d4584e0528"
+          },
+          "list_unsubscribe_url": {
+            "type": "string",
+            "description": "One-click unsubscribe URL for a marketing send (RFC 8058). When it is a valid https URL, the\nemail is sent with `List-Unsubscribe: <url>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`,\nso mail clients can show their own unsubscribe button. Any other value is ignored. Stored on the\nsent message.\n",
+            "example": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
+          }
+        }
+      },
+      "WhatsAppMessageRequestParams": {
+        "type": "object",
+        "description": "A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never\nfrom the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's\nlast message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.\n",
+        "required": [
+          "channel",
+          "text"
+        ],
+        "additionalProperties": true,
+        "properties": {
+          "channel": {
+            "type": "string",
+            "enum": [
+              "whatsapp"
+            ]
+          },
+          "thread": {
+            "type": "string",
+            "description": "Entity ID of the WhatsApp thread to reply on. `thread` or `parent_id` must be provided.",
+            "example": "1c1a2bd0-6ee5-4f1e-9d6f-0d3e7c7c1a11"
+          },
+          "parent_id": {
+            "type": "string",
+            "description": "Entity ID of the message replied to. Its thread is used when `thread` is omitted, and must be `thread` when both are given (else 400 `WHATSAPP_THREAD_MISMATCH`).",
+            "example": "44d7a3eb-0cce-4bd3-a7cd-0b3e652de0c2"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "Message body. No attachments, cc or bcc.",
+            "example": "Hallo Erika, dein Zählerstand ist angekommen."
+          }
+        }
+      },
+      "WhatsAppErrorResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "integer",
+            "example": 409
+          },
+          "error": {
+            "type": "string",
+            "example": "The 24-hour reply window has closed. WhatsApp only allows replies within 24 hours of the customer's last message."
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "WHATSAPP_INVALID_REQUEST",
+              "WHATSAPP_THREAD_MISMATCH",
+              "WHATSAPP_NOT_A_WHATSAPP_THREAD",
+              "WHATSAPP_WINDOW_CLOSED",
+              "WHATSAPP_NOT_CONNECTED",
+              "WHATSAPP_SEND_FAILED"
+            ]
           }
         }
       },
@@ -3742,9 +3888,10 @@
               "trash",
               "spam",
               "unassignable",
-              "draft"
+              "draft",
+              "recent"
             ],
-            "description": "Which sidebar folder's membership predicate to apply."
+            "description": "Which sidebar folder's membership predicate to apply. `recent` is the caller's Recently viewed\nlist (see `recordThreadView`): one page, newest view first, with no unread count.\n\n`recent` is not scoped by the sidebar. `email_filter` is ignored, and `mailbox` and `inbox_id`\npick the inbox instead:\n  - All inboxes: no `mailbox` (or `organization`) and no `inbox_id`. Every inbox the caller\n    can reach (agent, organization and shared inboxes); threads in inboxes or on addresses\n    the caller cannot reach are left out.\n  - My inbox: `mailbox: agent` and no `inbox_id`. Threads assigned to the caller or their\n    groups.\n  - One shared inbox: `inbox_id: <inbox id>` and no `mailbox`. An inbox the caller cannot\n    reach returns nothing.\nTrash and spam are always left out. The `unread` filter, `labels` and `text` still apply. The\nOpen/Resolved status (`resolved` in `filters`) is ignored: the folder lists every thread that was\nopened, open or done. The request `sort` is ignored too: the order is always the newest view\nfirst. A text search returns one row per matching thread with its matched email (`matched_message`, highlight) where one matched.\n"
           },
           "mailbox": {
             "type": "string",
@@ -3849,6 +3996,17 @@
           "has_link_suggestion": {
             "type": "boolean",
             "description": "Restrict the view to threads with a message whose auto-link suggestion still waits for a\ndecision. Omitted or false adds no condition.\n\nLike every other condition, it is matched per message: a thread is included when one of\nits messages has a pending suggestion and also meets the rest of the view.\n"
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "email",
+                "whatsapp"
+              ]
+            },
+            "description": "Only threads on these channels. Email threads that predate the channel field count as email.\nNaming both channels, or none, adds no condition.\n"
           }
         }
       },
@@ -3992,6 +4150,11 @@
             "type": "number",
             "description": "Organization scope only.",
             "example": 3
+          },
+          "recent": {
+            "type": "number",
+            "description": "Organization scope with actor `user` only. Threads in the caller's Recently viewed list that the\ncaller has not read, counted the way that folder lists them under \"All inboxes\" with the Unread\nfilter on (the sidebar address selection does not apply). 0 when `inbox-recently-viewed` is off\nfor the org or the list is empty. Absent for actor `organization`.\n",
+            "example": 2
           }
         }
       },
@@ -4680,7 +4843,7 @@
             "description": "Minimum similarity (0-1, cosine certainty) a message must reach to be returned",
             "minimum": 0,
             "maximum": 1,
-            "default": 0.6
+            "default": 0.67
           }
         }
       },

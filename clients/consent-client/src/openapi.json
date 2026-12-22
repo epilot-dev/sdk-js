@@ -875,7 +875,7 @@
         },
         "summary": "handleOptInWithToken",
         "security": [],
-        "description": "Public endpoint for customers to confirm their opt-in by clicking a\nverification link sent via email (double opt-in flow). This endpoint\nvalidates the token and records a `DOUBLE_OPT_IN` event if valid.\n\n**Flow:**\n1. Customer submits a journey/form with marketing consent\n2. System sends verification email with opt-in link containing a secure token\n3. Customer clicks the link, which calls this endpoint\n4. System validates token and records confirmed consent\n\nThis endpoint returns an HTML page to provide visual feedback to the customer.\n\n**Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)\nsets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and\nthe request as `source_id`, and closes the request. The consent ledger records the change like any other. The\npage is in the org's branding (the confirmation template's design, else the org's default design) and the\nemail's language. Opening the link again shows the confirmation while the consent still stands, and changes\nnothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed\nsince, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.\n",
+        "description": "Public endpoint for customers to confirm their opt-in by clicking a\nverification link sent via email (double opt-in flow). This endpoint\nvalidates the token and records a `DOUBLE_OPT_IN` event if valid.\n\n**Flow:**\n1. Customer submits a journey/form with marketing consent\n2. System sends verification email with opt-in link containing a secure token\n3. Customer clicks the link, which calls this endpoint\n4. System validates token and records confirmed consent\n\nThis endpoint returns an HTML page to provide visual feedback to the customer.\n\n**Consent definitions:** opening a link of a definition consent's double opt-in request (a token of the other\nformat) changes nothing, so a mail scanner or a link preview can't confirm. While the request is open and the\nconsent `pending`, the page names the consent and the address and has one button, a form that POSTs to the\nsame link (`handleOptInWithTokenConfirmation`), which confirms. Once confirmed, the page shows the confirmation\nwithout a button. The page is in the org's branding (the confirmation template's design, else the org's\ndefault design) and the email's language. A link that doesn't hold, or no longer does (tampered, replaced by a\nnewer email, consent changed since, contact deleted), gets one neutral page with status 404, which tells\nnothing about the contact. Today's links (UUID tokens) still confirm on opening.\n",
         "tags": [
           "consent"
         ],
@@ -903,7 +903,7 @@
         ],
         "responses": {
           "200": {
-            "description": "HTML confirmation page displayed to the customer after successfully\nconfirming their opt-in\n",
+            "description": "HTML confirmation page displayed to the customer after successfully\nconfirming their opt-in. For a definition consent's link that isn't confirmed yet, the page that asks to\nconfirm, with its button.\n",
             "content": {
               "text/html": {
                 "example": "<p>You are subscribed!</p>\n"
@@ -935,7 +935,66 @@
             }
           },
           "503": {
-            "description": "HTML page displayed when a definition consent's confirmation could not be saved; the link works again later\n",
+            "description": "HTML page displayed when a definition consent's link could not be checked right now; the link works again\nlater\n",
+            "content": {
+              "text/html": {
+                "example": "<p>Please open the link again in a few minutes.</p>\n"
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "handleOptInWithTokenConfirmation",
+        "x-epilot-agent": {
+          "expose": false
+        },
+        "summary": "handleOptInWithTokenConfirmation",
+        "security": [],
+        "description": "Public endpoint behind the button on the page of a definition consent's double opt-in link (ER-5882). The\ncustomer opens the link (`handleOptInWithToken`), which only shows the page, and presses the button, a plain\nform that POSTs to the same link. Any body is accepted and ignored.\n\nSets the consent on the contact to `active` for the address the email went to, with source `double_opt_in`\nand the request as `source_id`, and closes the request. The consent ledger records the change like any other.\nPressing again changes nothing and shows the confirmation while the consent still stands. A link that doesn't\nhold, or no longer does, gets the same neutral page with status 404 as opening it does. Tokens of today's\nlinks (UUIDs) are not looked up here: they get the neutral page too.\n",
+        "tags": [
+          "consent"
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "description": "The token of a definition consent's double opt-in link, which names the request by ids and a random\nsecret.\n",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "Language of the neutral and the \"try again\" page; the confirmation is in the language of the email.\n",
+            "schema": {
+              "type": "string",
+              "default": "de"
+            },
+            "example": "de"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "HTML confirmation page, after confirming now or before",
+            "content": {
+              "text/html": {
+                "example": "<p>Thank you for confirming</p>\n"
+              }
+            }
+          },
+          "404": {
+            "description": "HTML page displayed when the link doesn't hold (any more): the same page in every case, and the same as\nfor opening it\n",
+            "content": {
+              "text/html": {
+                "example": "<p>This link is no longer valid</p>\n"
+              }
+            }
+          },
+          "503": {
+            "description": "HTML page displayed when the confirmation could not be saved; nothing was written and the link works again\nlater\n",
             "content": {
               "text/html": {
                 "example": "<p>Please open the link again in a few minutes.</p>\n"
@@ -950,7 +1009,7 @@
         "operationId": "handleOptOutWithTokenConfirmation",
         "summary": "handleOptOutWithTokenConfirmation",
         "security": [],
-        "description": "Public endpoint for customers to confirm their opt-out request. This is\ntypically called when a customer submits an unsubscribe confirmation form.\n\nThe POST method is used when the opt-out requires explicit confirmation\n(e.g., clicking an \"Unsubscribe\" button on a confirmation page) to prevent\naccidental unsubscribes from email preview features.\n\nRecords an `OPT_OUT` event for the customer and topic specified in the token.\n",
+        "description": "Public endpoint for customers to confirm their opt-out request. This is\ntypically called when a customer submits an unsubscribe confirmation form.\n\nThe POST method is used when the opt-out requires explicit confirmation\n(e.g., clicking an \"Unsubscribe\" button on a confirmation page) to prevent\naccidental unsubscribes from email preview features.\n\nRecords an `OPT_OUT` event for the customer and topic specified in the token.\n\n**Consent unsubscribe link (ER-5684):** a token with the claim `v: 2` comes from an email that a marketing\ncampaign sent under an email consent definition, and names the contact and the definition. Confirming it sets\nonly that consent on the contact to `declined` (source `unsubscribe`, `source_id` the campaign) and records no\n`OPT_OUT` event; the address keeps its other consents. Already `declined`: nothing is written. Any body is\naccepted, so the button's form and a mail client's one-click `List-Unsubscribe=One-Click` both confirm.\nThe page is in the token's language, else `lang`, else German.\n",
         "tags": [
           "consent"
         ],
@@ -992,11 +1051,27 @@
               }
             }
           },
+          "404": {
+            "description": "Consent unsubscribe link (`v: 2`) only: HTML page when the link doesn't verify (expired, tampered, missing\nclaims), or the contact or the consent definition is gone\n",
+            "content": {
+              "text/html": {
+                "example": "<p>This link is no longer valid</p>\n"
+              }
+            }
+          },
           "500": {
             "description": "HTML error page displayed when an internal error occurs",
             "content": {
               "text/html": {
                 "example": "<p>An error occurred. Please try again later.</p>\n"
+              }
+            }
+          },
+          "503": {
+            "description": "Consent unsubscribe link (`v: 2`) only: HTML page when the contact or the definition couldn't be read or\nthe contact couldn't be written; nothing was saved and the link keeps working\n",
+            "content": {
+              "text/html": {
+                "example": "<p>Please open the link again in a few minutes.</p>\n"
               }
             }
           }
@@ -1006,7 +1081,7 @@
         "operationId": "handleOptOutWithToken",
         "summary": "handleOptOutWithToken",
         "security": [],
-        "description": "Public endpoint that displays the opt-out confirmation page when a customer\nclicks an unsubscribe link in an email. The page allows the customer to\nconfirm their decision to opt-out.\n\nThe GET method displays the confirmation page without processing the opt-out.\nThe actual opt-out is processed when the customer submits the form (POST).\n\n**Flow:**\n1. Customer clicks unsubscribe link in marketing email\n2. GET request displays confirmation page asking \"Are you sure?\"\n3. Customer clicks \"Unsubscribe\" button\n4. POST request processes the opt-out and shows success message\n",
+        "description": "Public endpoint that displays the opt-out confirmation page when a customer\nclicks an unsubscribe link in an email. The page allows the customer to\nconfirm their decision to opt-out.\n\nThe GET method displays the confirmation page without processing the opt-out.\nThe actual opt-out is processed when the customer submits the form (POST).\n\n**Flow:**\n1. Customer clicks unsubscribe link in marketing email\n2. GET request displays confirmation page asking \"Are you sure?\"\n3. Customer clicks \"Unsubscribe\" button\n4. POST request processes the opt-out and shows success message\n\nFor a consent unsubscribe link (token claim `v: 2`, ER-5684), the page names the consent and its button POSTs\nto the same link; when the consent is already `declined`, the page says so instead.\n",
         "tags": [
           "consent"
         ],
@@ -1049,11 +1124,27 @@
               }
             }
           },
+          "404": {
+            "description": "Consent unsubscribe link (`v: 2`) only: HTML page when the link doesn't verify (expired, tampered, missing\nclaims), or the contact or the consent definition is gone\n",
+            "content": {
+              "text/html": {
+                "example": "<p>This link is no longer valid</p>\n"
+              }
+            }
+          },
           "500": {
             "description": "HTML error page displayed when an internal error occurs",
             "content": {
               "text/html": {
                 "example": "<p>An error occurred. Please try again later.</p>\n"
+              }
+            }
+          },
+          "503": {
+            "description": "Consent unsubscribe link (`v: 2`) only: HTML page when the contact or the definition couldn't be read or\nthe contact couldn't be written; nothing was saved and the link keeps working\n",
+            "content": {
+              "text/html": {
+                "example": "<p>Please open the link again in a few minutes.</p>\n"
               }
             }
           }
@@ -1513,7 +1604,7 @@
           },
           "source": {
             "type": "string",
-            "description": "Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or\n`import`; `double_opt_in` for entries with `event`\n",
+            "description": "Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or\n`import`; `double_opt_in` for entries with `event`; `unsubscribe` when the contact withdrew it with the link\nin a marketing campaign's email (`source_id` is the campaign)\n",
             "example": "journey"
           },
           "source_id": {
@@ -1682,7 +1773,7 @@
           },
           "ids": {
             "type": "array",
-            "description": "Ids of consent definitions, at most 50 once duplicates are removed (more answers `400`). Duplicates are answered once.",
+            "description": "Ids of consent definitions, at most 50 once duplicates are removed (more answers `400`). Duplicates are answered once. Required unless `all_published` is sent; never both.",
             "items": {
               "type": "string",
               "minLength": 1
@@ -1695,11 +1786,17 @@
             "type": "string",
             "description": "The language the texts are wanted in, e.g. `de`. Accepted and ignored for now: a definition has one text. Callers send it already so they do not change once texts per language arrive (ER-5685).",
             "example": "de"
+          },
+          "all_published": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Instead of `ids`: every published definition of the organization, for a Consents block that shows them\nall (ER-5694). `items` is then ordered by topic, then channel (email, sms, phone, print), then name, and\nholds at most 200; `errors` is empty.\n"
           }
         },
         "required": [
-          "orgId",
-          "ids"
+          "orgId"
         ]
       },
       "ResolvedConsentDefinition": {
@@ -1799,7 +1896,7 @@
       },
       "ConsentDefinitionResolveResponse": {
         "type": "object",
-        "description": "Not an HTTP response: what the consent definition resolver Lambda returns as its payload. `200` with `body`;\n`400` when the event is invalid (no `orgId` or one that is not an org id, `ids` not a list of strings, more\nthan 50 ids); `500` when the definitions could not be read. On `400` and `500`, `error` says why; it never\ncontains a definition's content. An invoke can still fail without a payload (`FunctionError`), e.g. when\nthe function times out, and callers must handle that too.\n",
+        "description": "Not an HTTP response: what the consent definition resolver Lambda returns as its payload. `200` with `body`;\n`400` when the event is invalid (no `orgId` or one that is not an org id, `ids` not a list of strings, more\nthan 50 ids, neither `ids` nor `all_published`, or both); `500` when the definitions could not be read. On `400` and `500`, `error` says why; it never\ncontains a definition's content. An invoke can still fail without a payload (`FunctionError`), e.g. when\nthe function times out, and callers must handle that too.\n",
         "properties": {
           "statusCode": {
             "type": "integer",
