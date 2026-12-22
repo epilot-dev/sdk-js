@@ -9886,7 +9886,7 @@ The request payload for the external catalog service with a portal context.
 type ExternalCatalogPortalRequest = {
   origin: "portal"
   context: {
-    contract: Record<string, unknown>
+    contract?: Record<string, unknown>
     contact: Record<string, unknown>
     availability_address?: {
       postal_code?: { ... }
@@ -9947,7 +9947,7 @@ type JourneyContext = {
 
 ```ts
 type PortalContext = {
-  contract: Record<string, unknown>
+  contract?: Record<string, unknown>
   contact: Record<string, unknown>
   availability_address?: {
     postal_code?: string
