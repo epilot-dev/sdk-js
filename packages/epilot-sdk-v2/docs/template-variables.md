@@ -163,7 +163,7 @@ const { data } = await client.getVariableContext(
 
 ```json
 {
-  "unsubscribe_url": "https://consent.sls.epilot.io/v1/unsubscribe?token=abc123",
+  "unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/abc123",
   "main": {
     "_id": "03be777b-3cf8-4bff-bb0c-253fd1128479",
     "_title": "Example Customer",

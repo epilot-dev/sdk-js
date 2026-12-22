@@ -28,6 +28,7 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`publishConsentEvent`](#publishconsentevent)
 - [`listConsentEvents`](#listconsentevents)
 - [`handleOptInWithToken`](#handleoptinwithtoken)
+- [`handleOptInWithTokenConfirmation`](#handleoptinwithtokenconfirmation)
 - [`handleOptOutWithTokenConfirmation`](#handleoptoutwithtokenconfirmation)
 - [`handleOptOutWithToken`](#handleoptoutwithtoken)
 
@@ -608,6 +609,22 @@ const { data } = await client.handleOptInWithToken({
 
 ---
 
+### `handleOptInWithTokenConfirmation`
+
+Public endpoint behind the button on the page of a definition consent's double opt-in link (ER-5882). The
+customer opens the link (`handleOptInWithToken`), which only shows the page, and presses the b
+
+`POST /v1/opt-in/{token}`
+
+```ts
+const { data } = await client.handleOptInWithTokenConfirmation({
+  token: 'example',
+  lang: 'example',
+})
+```
+
+---
+
 ### `handleOptOutWithTokenConfirmation`
 
 Public endpoint for customers to confirm their opt-out request. This is
@@ -1026,8 +1043,9 @@ they vouch for `orgId`.
 ```ts
 type ConsentDefinitionResolveEvent = {
   orgId: string
-  ids: string[]
+  ids?: string[]
   language?: string
+  all_published?: true
 }
 ```
 
@@ -1086,7 +1104,7 @@ type ConsentDefinitionResolveResult = {
 
 Not an HTTP response: what the consent definition resolver Lambda returns as its payload. `200` with `body`;
 `400` when the event is invalid (no `orgId` or one that is not an org id, `ids` not a list of strings, more
-than 50 ids); `500` when the definitions could not be read. On `400` and `500`, `er
+than 50 ids, neither `ids` nor `all_published`, or both); `500` when the definition
 
 ```ts
 type ConsentDefinitionResolveResponse = {

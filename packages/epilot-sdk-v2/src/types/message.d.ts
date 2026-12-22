@@ -444,6 +444,20 @@ export declare namespace Components {
              * 3f34ce73-089c-4d45-a5ee-c161234e41c3
              */
             template_id?: string;
+            /**
+             * The targeting campaign a campaign send (`source` campaign) belongs to.
+             * example:
+             * 5da0a718-c822-403d-9f5d-20d4584e0528
+             */
+            campaign_id?: string;
+            /**
+             * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+             * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+             *
+             * example:
+             * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+             */
+            list_unsubscribe_url?: string;
         }
         export interface MessageAutoReplySentEvent {
             type: "MESSAGE_AUTO_REPLY_SENT";
@@ -595,11 +609,30 @@ export declare namespace Components {
              * server-side enrichment from the referenced `template_id` (e.g. merging the
              * template's `email_tags`) is performed. Any non-manual value (or omitting the
              * field) opts into template-derived enrichment.
+             * `campaign` marks a send of a targeting campaign (set by the automation run the
+             * campaign started). Only campaign sends get SES open/click tracking, and only for
+             * orgs with campaign email results enabled; otherwise it behaves like `automation`.
              *
              * example:
              * manual
              */
-            source?: "manual" | "automation" | "workflow" | "partner" | "bulk" | "system";
+            source?: "manual" | "automation" | "workflow" | "partner" | "bulk" | "system" | "campaign";
+            /**
+             * The targeting campaign this send belongs to. Stored on the sent message.
+             * example:
+             * 5da0a718-c822-403d-9f5d-20d4584e0528
+             */
+            campaign_id?: string;
+            /**
+             * One-click unsubscribe URL for a marketing send (RFC 8058). When it is a valid https URL, the
+             * email is sent with `List-Unsubscribe: <url>` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`,
+             * so mail clients can show their own unsubscribe button. Any other value is ignored. Stored on the
+             * sent message.
+             *
+             * example:
+             * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+             */
+            list_unsubscribe_url?: string;
         }
         export interface MessageV2 {
             /**
@@ -744,6 +777,20 @@ export declare namespace Components {
              */
             template_id?: string;
             /**
+             * The targeting campaign a campaign send (`source` campaign) belongs to.
+             * example:
+             * 5da0a718-c822-403d-9f5d-20d4584e0528
+             */
+            campaign_id?: string;
+            /**
+             * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+             * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+             *
+             * example:
+             * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+             */
+            list_unsubscribe_url?: string;
+            /**
              * Entity-link suggestions recorded when the message arrived: identifiers that matched entities of different customers, so none was linked automatically.
              */
             link_suggestions?: LinkSuggestion[];
@@ -829,9 +876,25 @@ export declare namespace Components {
             view?: {
                 [name: string]: any;
                 /**
-                 * Which sidebar folder's membership predicate to apply.
+                 * Which sidebar folder's membership predicate to apply. `recent` is the caller's Recently viewed
+                 * list (see `recordThreadView`): one page, newest view first, with no unread count.
+                 *
+                 * `recent` is not scoped by the sidebar. `email_filter` is ignored, and `mailbox` and `inbox_id`
+                 * pick the inbox instead:
+                 *   - All inboxes: no `mailbox` (or `organization`) and no `inbox_id`. Every inbox the caller
+                 *     can reach (agent, organization and shared inboxes); threads in inboxes or on addresses
+                 *     the caller cannot reach are left out.
+                 *   - My inbox: `mailbox: agent` and no `inbox_id`. Threads assigned to the caller or their
+                 *     groups.
+                 *   - One shared inbox: `inbox_id: <inbox id>` and no `mailbox`. An inbox the caller cannot
+                 *     reach returns nothing.
+                 * Trash and spam are always left out. The `unread` filter, `labels` and `text` still apply. The
+                 * Open/Resolved status (`resolved` in `filters`) is ignored: the folder lists every thread that was
+                 * opened, open or done. The request `sort` is ignored too: the order is always the newest view
+                 * first. A text search returns one row per matching thread with its matched email (`matched_message`, highlight) where one matched.
+                 *
                  */
-                folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft";
+                folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft" | "recent";
                 /**
                  * Whose mailbox this is. `agent` scopes to threads assigned to the caller or their groups;
                  * `organization` scopes to the org and is the only mailbox that carries address filtering.
@@ -925,6 +988,12 @@ export declare namespace Components {
                  *
                  */
                 has_link_suggestion?: boolean;
+                /**
+                 * Only threads on these channels. Email threads that predate the channel field count as email.
+                 * Naming both channels, or none, adds no condition.
+                 *
+                 */
+                channels?: ("email" | "whatsapp")[];
             };
             /**
              * The caller's group ids, with the same meaning and caveats as on `threads:search`.
@@ -973,9 +1042,25 @@ export declare namespace Components {
             view?: {
                 [name: string]: any;
                 /**
-                 * Which sidebar folder's membership predicate to apply.
+                 * Which sidebar folder's membership predicate to apply. `recent` is the caller's Recently viewed
+                 * list (see `recordThreadView`): one page, newest view first, with no unread count.
+                 *
+                 * `recent` is not scoped by the sidebar. `email_filter` is ignored, and `mailbox` and `inbox_id`
+                 * pick the inbox instead:
+                 *   - All inboxes: no `mailbox` (or `organization`) and no `inbox_id`. Every inbox the caller
+                 *     can reach (agent, organization and shared inboxes); threads in inboxes or on addresses
+                 *     the caller cannot reach are left out.
+                 *   - My inbox: `mailbox: agent` and no `inbox_id`. Threads assigned to the caller or their
+                 *     groups.
+                 *   - One shared inbox: `inbox_id: <inbox id>` and no `mailbox`. An inbox the caller cannot
+                 *     reach returns nothing.
+                 * Trash and spam are always left out. The `unread` filter, `labels` and `text` still apply. The
+                 * Open/Resolved status (`resolved` in `filters`) is ignored: the folder lists every thread that was
+                 * opened, open or done. The request `sort` is ignored too: the order is always the newest view
+                 * first. A text search returns one row per matching thread with its matched email (`matched_message`, highlight) where one matched.
+                 *
                  */
-                folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft";
+                folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft" | "recent";
                 /**
                  * Whose mailbox this is. `agent` scopes to threads assigned to the caller or their groups;
                  * `organization` scopes to the org and is the only mailbox that carries address filtering.
@@ -1069,6 +1154,12 @@ export declare namespace Components {
                  *
                  */
                 has_link_suggestion?: boolean;
+                /**
+                 * Only threads on these channels. Email threads that predate the channel field count as email.
+                 * Naming both channels, or none, adds no condition.
+                 *
+                 */
+                channels?: ("email" | "whatsapp")[];
             };
             /**
              * The caller's group ids, as `group_<id>`. Read only when a `view` is compiled, where they
@@ -1458,9 +1549,25 @@ export declare namespace Components {
         export interface ThreadView {
             [name: string]: any;
             /**
-             * Which sidebar folder's membership predicate to apply.
+             * Which sidebar folder's membership predicate to apply. `recent` is the caller's Recently viewed
+             * list (see `recordThreadView`): one page, newest view first, with no unread count.
+             *
+             * `recent` is not scoped by the sidebar. `email_filter` is ignored, and `mailbox` and `inbox_id`
+             * pick the inbox instead:
+             *   - All inboxes: no `mailbox` (or `organization`) and no `inbox_id`. Every inbox the caller
+             *     can reach (agent, organization and shared inboxes); threads in inboxes or on addresses
+             *     the caller cannot reach are left out.
+             *   - My inbox: `mailbox: agent` and no `inbox_id`. Threads assigned to the caller or their
+             *     groups.
+             *   - One shared inbox: `inbox_id: <inbox id>` and no `mailbox`. An inbox the caller cannot
+             *     reach returns nothing.
+             * Trash and spam are always left out. The `unread` filter, `labels` and `text` still apply. The
+             * Open/Resolved status (`resolved` in `filters`) is ignored: the folder lists every thread that was
+             * opened, open or done. The request `sort` is ignored too: the order is always the newest view
+             * first. A text search returns one row per matching thread with its matched email (`matched_message`, highlight) where one matched.
+             *
              */
-            folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft";
+            folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft" | "recent";
             /**
              * Whose mailbox this is. `agent` scopes to threads assigned to the caller or their groups;
              * `organization` scopes to the org and is the only mailbox that carries address filtering.
@@ -1554,6 +1661,12 @@ export declare namespace Components {
              *
              */
             has_link_suggestion?: boolean;
+            /**
+             * Only threads on these channels. Email threads that predate the channel field count as email.
+             * Naming both channels, or none, adds no condition.
+             *
+             */
+            channels?: ("email" | "whatsapp")[];
         }
         export interface TimelineActor {
             user_id?: string;
@@ -1623,6 +1736,16 @@ export declare namespace Components {
              * 3
              */
             spam?: number;
+            /**
+             * Organization scope with actor `user` only. Threads in the caller's Recently viewed list that the
+             * caller has not read, counted the way that folder lists them under "All inboxes" with the Unread
+             * filter on (the sidebar address selection does not apply). 0 when `inbox-recently-viewed` is off
+             * for the org or the list is empty. Absent for actor `organization`.
+             *
+             * example:
+             * 2
+             */
+            recent?: number;
         }
         export interface UnreadCountScope {
             /**
@@ -1761,6 +1884,47 @@ export declare namespace Components {
              *
              */
             omitted?: string[];
+        }
+        export interface WhatsAppErrorResponse {
+            /**
+             * example:
+             * 409
+             */
+            status?: number;
+            /**
+             * example:
+             * The 24-hour reply window has closed. WhatsApp only allows replies within 24 hours of the customer's last message.
+             */
+            error?: string;
+            code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_SEND_FAILED";
+        }
+        /**
+         * A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never
+         * from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
+         * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.
+         *
+         */
+        export interface WhatsAppMessageRequestParams {
+            [name: string]: any;
+            channel: "whatsapp";
+            /**
+             * Entity ID of the WhatsApp thread to reply on. `thread` or `parent_id` must be provided.
+             * example:
+             * 1c1a2bd0-6ee5-4f1e-9d6f-0d3e7c7c1a11
+             */
+            thread?: string;
+            /**
+             * Entity ID of the message replied to. Its thread is used when `thread` is omitted, and must be `thread` when both are given (else 400 `WHATSAPP_THREAD_MISMATCH`).
+             * example:
+             * 44d7a3eb-0cce-4bd3-a7cd-0b3e652de0c2
+             */
+            parent_id?: string;
+            /**
+             * Message body. No attachments, cc or bcc.
+             * example:
+             * Hallo Erika, dein Zählerstand ist angekommen.
+             */
+            text: string;
         }
         export interface WorkflowStartedEvent {
             type: "WORKFLOW_STARTED";
@@ -2033,6 +2197,20 @@ export declare namespace Paths {
                  * 3f34ce73-089c-4d45-a5ee-c161234e41c3
                  */
                 template_id?: string;
+                /**
+                 * The targeting campaign a campaign send (`source` campaign) belongs to.
+                 * example:
+                 * 5da0a718-c822-403d-9f5d-20d4584e0528
+                 */
+                campaign_id?: string;
+                /**
+                 * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                 * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                 *
+                 * example:
+                 * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                 */
+                list_unsubscribe_url?: string;
             }
             export interface $403 {
             }
@@ -2262,6 +2440,20 @@ export declare namespace Paths {
                  * 3f34ce73-089c-4d45-a5ee-c161234e41c3
                  */
                 template_id?: string;
+                /**
+                 * The targeting campaign a campaign send (`source` campaign) belongs to.
+                 * example:
+                 * 5da0a718-c822-403d-9f5d-20d4584e0528
+                 */
+                campaign_id?: string;
+                /**
+                 * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                 * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                 *
+                 * example:
+                 * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                 */
+                list_unsubscribe_url?: string;
             }
             export interface $302 {
             }
@@ -2461,6 +2653,20 @@ export declare namespace Paths {
                  * 3f34ce73-089c-4d45-a5ee-c161234e41c3
                  */
                 template_id?: string;
+                /**
+                 * The targeting campaign a campaign send (`source` campaign) belongs to.
+                 * example:
+                 * 5da0a718-c822-403d-9f5d-20d4584e0528
+                 */
+                campaign_id?: string;
+                /**
+                 * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                 * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                 *
+                 * example:
+                 * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                 */
+                list_unsubscribe_url?: string;
                 /**
                  * Entity-link suggestions recorded when the message arrived: identifiers that matched entities of different customers, so none was linked automatically.
                  */
@@ -2764,6 +2970,24 @@ export declare namespace Paths {
             }
         }
     }
+    namespace RecordThreadView {
+        namespace Parameters {
+            export type Id = string;
+        }
+        export interface PathParameters {
+            id: Parameters.Id;
+        }
+        namespace Responses {
+            export interface $204 {
+            }
+            export interface $400 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+        }
+    }
     namespace RestoreThreadLinkSuggestions {
         namespace Parameters {
             export type Id = string;
@@ -2968,6 +3192,20 @@ export declare namespace Paths {
                      * 3f34ce73-089c-4d45-a5ee-c161234e41c3
                      */
                     template_id?: string;
+                    /**
+                     * The targeting campaign a campaign send (`source` campaign) belongs to.
+                     * example:
+                     * 5da0a718-c822-403d-9f5d-20d4584e0528
+                     */
+                    campaign_id?: string;
+                    /**
+                     * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                     * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                     *
+                     * example:
+                     * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                     */
+                    list_unsubscribe_url?: string;
                 }[];
             }
             export interface $403 {
@@ -3322,6 +3560,20 @@ export declare namespace Paths {
                  * 3f34ce73-089c-4d45-a5ee-c161234e41c3
                  */
                 template_id?: string;
+                /**
+                 * The targeting campaign a campaign send (`source` campaign) belongs to.
+                 * example:
+                 * 5da0a718-c822-403d-9f5d-20d4584e0528
+                 */
+                campaign_id?: string;
+                /**
+                 * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                 * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                 *
+                 * example:
+                 * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                 */
+                list_unsubscribe_url?: string;
             }
             export interface $403 {
             }
@@ -3336,11 +3588,19 @@ export declare namespace Paths {
         export interface QueryParameters {
             do_not_create_entities?: Parameters.DoNotCreateEntities;
         }
-        export type RequestBody = Components.Schemas.MessageRequestParams;
+        export type RequestBody = Components.Schemas.MessageRequestParams | /**
+         * A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never
+         * from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
+         * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.
+         *
+         */
+        Components.Schemas.WhatsAppMessageRequestParams;
         namespace Responses {
             export type $201 = Components.Schemas.MessageRequestParams;
             export interface $403 {
             }
+            export type $409 = Components.Schemas.WhatsAppErrorResponse;
+            export type $502 = Components.Schemas.WhatsAppErrorResponse;
         }
     }
     namespace SpamMessage {
@@ -3743,6 +4003,20 @@ export declare namespace Paths {
                  * 3f34ce73-089c-4d45-a5ee-c161234e41c3
                  */
                 template_id?: string;
+                /**
+                 * The targeting campaign a campaign send (`source` campaign) belongs to.
+                 * example:
+                 * 5da0a718-c822-403d-9f5d-20d4584e0528
+                 */
+                campaign_id?: string;
+                /**
+                 * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                 * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                 *
+                 * example:
+                 * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                 */
+                list_unsubscribe_url?: string;
             }
             export interface $403 {
             }
@@ -3898,6 +4172,20 @@ export declare namespace Paths {
                      * 3f34ce73-089c-4d45-a5ee-c161234e41c3
                      */
                     template_id?: string;
+                    /**
+                     * The targeting campaign a campaign send (`source` campaign) belongs to.
+                     * example:
+                     * 5da0a718-c822-403d-9f5d-20d4584e0528
+                     */
+                    campaign_id?: string;
+                    /**
+                     * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                     * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                     *
+                     * example:
+                     * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                     */
+                    list_unsubscribe_url?: string;
                 };
             }
         }
@@ -4017,6 +4305,9 @@ export interface OperationMethods {
    * Requires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the
    * request starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only
    * `message:send` is required. Checked with the caller's token before the send is queued (403).
+   * 
+   * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a plain-text reply on a WhatsApp
+   * thread, sent synchronously; the response is the stored SENT message.
    * 
    */
   'sendMessage'(
@@ -4487,6 +4778,20 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkReadThreadV2.Responses.$200>
   /**
+   * recordThreadView - recordThreadView
+   * 
+   * Record that the calling user opened the thread, for their Recently viewed folder (`folder: recent`
+   * in a ThreadView). Writes only the caller's own list, never the thread. Repeating the call only moves
+   * the thread to the top of the list. The list keeps the 50 most recently opened threads from the last
+   * 30 days.
+   * 
+   */
+  'recordThreadView'(
+    parameters?: Parameters<Paths.RecordThreadView.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.RecordThreadView.Responses.$204>
+  /**
    * markUnreadThread - markUnreadThread
    * 
    * Mark thread as unread
@@ -4648,6 +4953,9 @@ export interface PathsDictionary {
      * Requires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the
      * request starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only
      * `message:send` is required. Checked with the caller's token before the send is queued (403).
+     * 
+     * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a plain-text reply on a WhatsApp
+     * thread, sent synchronously; the response is the stored SENT message.
      * 
      */
     'post'(
@@ -5210,6 +5518,22 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.MarkReadThreadV2.Responses.$200>
   }
+  ['/v2/message/threads/{id}/viewed']: {
+    /**
+     * recordThreadView - recordThreadView
+     * 
+     * Record that the calling user opened the thread, for their Recently viewed folder (`folder: recent`
+     * in a ThreadView). Writes only the caller's own list, never the thread. Repeating the call only moves
+     * the thread to the top of the list. The list keeps the 50 most recently opened threads from the last
+     * 30 days.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.RecordThreadView.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.RecordThreadView.Responses.$204>
+  }
   ['/v1/message/threads/{id}/unread']: {
     /**
      * markUnreadThread - markUnreadThread
@@ -5452,4 +5776,6 @@ export type UnreadCountBuckets = Components.Schemas.UnreadCountBuckets;
 export type UnreadCountScope = Components.Schemas.UnreadCountScope;
 export type UnreadCountsPayload = Components.Schemas.UnreadCountsPayload;
 export type UnreadCountsResult = Components.Schemas.UnreadCountsResult;
+export type WhatsAppErrorResponse = Components.Schemas.WhatsAppErrorResponse;
+export type WhatsAppMessageRequestParams = Components.Schemas.WhatsAppMessageRequestParams;
 export type WorkflowStartedEvent = Components.Schemas.WorkflowStartedEvent;

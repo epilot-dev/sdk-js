@@ -50,7 +50,8 @@ export declare namespace Components {
             old_identifier?: string;
             /**
              * Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or
-             * `import`; `double_opt_in` for entries with `event`
+             * `import`; `double_opt_in` for entries with `event`; `unsubscribe` when the contact withdrew it with the link
+             * in a marketing campaign's email (`source_id` is the campaign)
              *
              * example:
              * journey
@@ -410,24 +411,31 @@ export declare namespace Components {
              */
             orgId: string; // ^[A-Za-z0-9_-]+$
             /**
-             * Ids of consent definitions, at most 50 once duplicates are removed (more answers `400`). Duplicates are answered once.
+             * Ids of consent definitions, at most 50 once duplicates are removed (more answers `400`). Duplicates are answered once. Required unless `all_published` is sent; never both.
              * example:
              * [
              *   "5c1f0a46-4fb4-4e0e-9e9f-3b3f2c1d7a10"
              * ]
              */
-            ids: string[];
+            ids?: string[];
             /**
              * The language the texts are wanted in, e.g. `de`. Accepted and ignored for now: a definition has one text. Callers send it already so they do not change once texts per language arrive (ER-5685).
              * example:
              * de
              */
             language?: string;
+            /**
+             * Instead of `ids`: every published definition of the organization, for a Consents block that shows them
+             * all (ER-5694). `items` is then ordered by topic, then channel (email, sms, phone, print), then name, and
+             * holds at most 200; `errors` is empty.
+             *
+             */
+            all_published?: true;
         }
         /**
          * Not an HTTP response: what the consent definition resolver Lambda returns as its payload. `200` with `body`;
          * `400` when the event is invalid (no `orgId` or one that is not an org id, `ids` not a list of strings, more
-         * than 50 ids); `500` when the definitions could not be read. On `400` and `500`, `error` says why; it never
+         * than 50 ids, neither `ids` nor `all_published`, or both); `500` when the definitions could not be read. On `400` and `500`, `error` says why; it never
          * contains a definition's content. An invoke can still fail without a payload (`FunctionError`), e.g. when
          * the function times out, and callers must handle that too.
          *
@@ -944,6 +952,18 @@ export declare namespace Paths {
             lang?: Parameters.Lang;
         }
     }
+    namespace HandleOptInWithTokenConfirmation {
+        namespace Parameters {
+            export type Lang = string;
+            export type Token = string;
+        }
+        export interface PathParameters {
+            token: Parameters.Token;
+        }
+        export interface QueryParameters {
+            lang?: Parameters.Lang;
+        }
+    }
     namespace HandleOptOutWithToken {
         namespace Parameters {
             export type Lang = string;
@@ -1392,17 +1412,37 @@ export interface OperationMethods {
    * 
    * This endpoint returns an HTML page to provide visual feedback to the customer.
    * 
-   * **Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)
-   * sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and
-   * the request as `source_id`, and closes the request. The consent ledger records the change like any other. The
-   * page is in the org's branding (the confirmation template's design, else the org's default design) and the
-   * email's language. Opening the link again shows the confirmation while the consent still stands, and changes
-   * nothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed
-   * since, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.
+   * **Consent definitions:** opening a link of a definition consent's double opt-in request (a token of the other
+   * format) changes nothing, so a mail scanner or a link preview can't confirm. While the request is open and the
+   * consent `pending`, the page names the consent and the address and has one button, a form that POSTs to the
+   * same link (`handleOptInWithTokenConfirmation`), which confirms. Once confirmed, the page shows the confirmation
+   * without a button. The page is in the org's branding (the confirmation template's design, else the org's
+   * default design) and the email's language. A link that doesn't hold, or no longer does (tampered, replaced by a
+   * newer email, consent changed since, contact deleted), gets one neutral page with status 404, which tells
+   * nothing about the contact. Today's links (UUID tokens) still confirm on opening.
    * 
    */
   'handleOptInWithToken'(
     parameters?: Parameters<Paths.HandleOptInWithToken.QueryParameters & Paths.HandleOptInWithToken.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<any>
+  /**
+   * handleOptInWithTokenConfirmation - handleOptInWithTokenConfirmation
+   * 
+   * Public endpoint behind the button on the page of a definition consent's double opt-in link (ER-5882). The
+   * customer opens the link (`handleOptInWithToken`), which only shows the page, and presses the button, a plain
+   * form that POSTs to the same link. Any body is accepted and ignored.
+   * 
+   * Sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in`
+   * and the request as `source_id`, and closes the request. The consent ledger records the change like any other.
+   * Pressing again changes nothing and shows the confirmation while the consent still stands. A link that doesn't
+   * hold, or no longer does, gets the same neutral page with status 404 as opening it does. Tokens of today's
+   * links (UUIDs) are not looked up here: they get the neutral page too.
+   * 
+   */
+  'handleOptInWithTokenConfirmation'(
+    parameters?: Parameters<Paths.HandleOptInWithTokenConfirmation.QueryParameters & Paths.HandleOptInWithTokenConfirmation.PathParameters> | null,
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<any>
@@ -1422,6 +1462,9 @@ export interface OperationMethods {
    * 3. Customer clicks "Unsubscribe" button
    * 4. POST request processes the opt-out and shows success message
    * 
+   * For a consent unsubscribe link (token claim `v: 2`, ER-5684), the page names the consent and its button POSTs
+   * to the same link; when the consent is already `declined`, the page says so instead.
+   * 
    */
   'handleOptOutWithToken'(
     parameters?: Parameters<Paths.HandleOptOutWithToken.QueryParameters & Paths.HandleOptOutWithToken.PathParameters> | null,
@@ -1439,6 +1482,13 @@ export interface OperationMethods {
    * accidental unsubscribes from email preview features.
    * 
    * Records an `OPT_OUT` event for the customer and topic specified in the token.
+   * 
+   * **Consent unsubscribe link (ER-5684):** a token with the claim `v: 2` comes from an email that a marketing
+   * campaign sent under an email consent definition, and names the contact and the definition. Confirming it sets
+   * only that consent on the contact to `declined` (source `unsubscribe`, `source_id` the campaign) and records no
+   * `OPT_OUT` event; the address keeps its other consents. Already `declined`: nothing is written. Any body is
+   * accepted, so the button's form and a mail client's one-click `List-Unsubscribe=One-Click` both confirm.
+   * The page is in the token's language, else `lang`, else German.
    * 
    */
   'handleOptOutWithTokenConfirmation'(
@@ -1707,17 +1757,37 @@ export interface PathsDictionary {
      * 
      * This endpoint returns an HTML page to provide visual feedback to the customer.
      * 
-     * **Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)
-     * sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and
-     * the request as `source_id`, and closes the request. The consent ledger records the change like any other. The
-     * page is in the org's branding (the confirmation template's design, else the org's default design) and the
-     * email's language. Opening the link again shows the confirmation while the consent still stands, and changes
-     * nothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed
-     * since, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.
+     * **Consent definitions:** opening a link of a definition consent's double opt-in request (a token of the other
+     * format) changes nothing, so a mail scanner or a link preview can't confirm. While the request is open and the
+     * consent `pending`, the page names the consent and the address and has one button, a form that POSTs to the
+     * same link (`handleOptInWithTokenConfirmation`), which confirms. Once confirmed, the page shows the confirmation
+     * without a button. The page is in the org's branding (the confirmation template's design, else the org's
+     * default design) and the email's language. A link that doesn't hold, or no longer does (tampered, replaced by a
+     * newer email, consent changed since, contact deleted), gets one neutral page with status 404, which tells
+     * nothing about the contact. Today's links (UUID tokens) still confirm on opening.
      * 
      */
     'get'(
       parameters?: Parameters<Paths.HandleOptInWithToken.QueryParameters & Paths.HandleOptInWithToken.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<any>
+    /**
+     * handleOptInWithTokenConfirmation - handleOptInWithTokenConfirmation
+     * 
+     * Public endpoint behind the button on the page of a definition consent's double opt-in link (ER-5882). The
+     * customer opens the link (`handleOptInWithToken`), which only shows the page, and presses the button, a plain
+     * form that POSTs to the same link. Any body is accepted and ignored.
+     * 
+     * Sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in`
+     * and the request as `source_id`, and closes the request. The consent ledger records the change like any other.
+     * Pressing again changes nothing and shows the confirmation while the consent still stands. A link that doesn't
+     * hold, or no longer does, gets the same neutral page with status 404 as opening it does. Tokens of today's
+     * links (UUIDs) are not looked up here: they get the neutral page too.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.HandleOptInWithTokenConfirmation.QueryParameters & Paths.HandleOptInWithTokenConfirmation.PathParameters> | null,
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<any>
@@ -1734,6 +1804,13 @@ export interface PathsDictionary {
      * accidental unsubscribes from email preview features.
      * 
      * Records an `OPT_OUT` event for the customer and topic specified in the token.
+     * 
+     * **Consent unsubscribe link (ER-5684):** a token with the claim `v: 2` comes from an email that a marketing
+     * campaign sent under an email consent definition, and names the contact and the definition. Confirming it sets
+     * only that consent on the contact to `declined` (source `unsubscribe`, `source_id` the campaign) and records no
+     * `OPT_OUT` event; the address keeps its other consents. Already `declined`: nothing is written. Any body is
+     * accepted, so the button's form and a mail client's one-click `List-Unsubscribe=One-Click` both confirm.
+     * The page is in the token's language, else `lang`, else German.
      * 
      */
     'post'(
@@ -1756,6 +1833,9 @@ export interface PathsDictionary {
      * 2. GET request displays confirmation page asking "Are you sure?"
      * 3. Customer clicks "Unsubscribe" button
      * 4. POST request processes the opt-out and shows success message
+     * 
+     * For a consent unsubscribe link (token claim `v: 2`, ER-5684), the page names the consent and its button POSTs
+     * to the same link; when the consent is already `declined`, the page says so instead.
      * 
      */
     'get'(

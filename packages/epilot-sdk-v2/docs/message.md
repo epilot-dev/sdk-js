@@ -72,6 +72,7 @@ const { data } = await messageClient.sendMessage(...)
 - [`threadBulkActionsOpen`](#threadbulkactionsopen)
 - [`markReadThread`](#markreadthread)
 - [`markReadThreadV2`](#markreadthreadv2)
+- [`recordThreadView`](#recordthreadview)
 - [`markUnreadThread`](#markunreadthread)
 - [`markUnreadThreadV2`](#markunreadthreadv2)
 - [`assignThread`](#assignthread)
@@ -99,6 +100,8 @@ const { data } = await messageClient.sendMessage(...)
 - [`AttachmentsRelation`](#attachmentsrelation)
 - [`File`](#file)
 - [`MessageRequestParams`](#messagerequestparams)
+- [`WhatsAppMessageRequestParams`](#whatsappmessagerequestparams)
+- [`WhatsAppErrorResponse`](#whatsapperrorresponse)
 - [`ThreadView`](#threadview)
 - [`UnreadCountScope`](#unreadcountscope)
 - [`UnreadCountsPayload`](#unreadcountspayload)
@@ -268,7 +271,9 @@ const { data } = await client.updateMessage()
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
   "type": "SENT",
-  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+  "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
 }
 ```
 
@@ -367,7 +372,9 @@ const { data } = await client.getMessage({
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
   "type": "SENT",
-  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+  "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
 }
 ```
 
@@ -446,7 +453,8 @@ const { data } = await client.searchMessages(
       text: 'string',
       thread_ids: ['string'],
       pinned_by: 'string',
-      has_link_suggestion: true
+      has_link_suggestion: true,
+      channels: ['email']
     },
     user_groups: ['string'],
     fields: ['_id', '_title', 'first_name', 'account', '!account.*._files', '**._product'],
@@ -542,7 +550,9 @@ const { data } = await client.searchMessages(
       "org_read_message": ["789372", "210291"],
       "send_status": ["SEND"],
       "type": "SENT",
-      "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+      "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+      "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+      "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
     }
   ]
 }
@@ -796,7 +806,8 @@ const { data } = await client.searchThreadsV2(
       text: 'string',
       thread_ids: ['string'],
       pinned_by: 'string',
-      has_link_suggestion: true
+      has_link_suggestion: true,
+      channels: ['email']
     },
     user_groups: ['string'],
     fields: ['_id', '_title', 'first_name', 'account', '!account.*._files', '**._product'],
@@ -869,7 +880,8 @@ const { data } = await client.searchIds(
       text: 'string',
       thread_ids: ['string'],
       pinned_by: 'string',
-      has_link_suggestion: true
+      has_link_suggestion: true,
+      channels: ['email']
     },
     user_groups: ['string'],
     inbox_id: '3f34ce73-089c-4d45-a5ee-c161234e41c3',
@@ -990,7 +1002,9 @@ const { data } = await client.updateThread()
     "org_read_message": ["789372", "210291"],
     "send_status": ["SEND"],
     "type": "SENT",
-    "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+    "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+    "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
   },
   "latest_trash_message": {
     "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
@@ -1031,7 +1045,9 @@ const { data } = await client.updateThread()
     "org_read_message": ["789372", "210291"],
     "send_status": ["SEND"],
     "type": "SENT",
-    "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+    "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+    "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
   },
   "latest_message_at": "2024-02-10T09:14:31.990Z",
   "view_latest_message": {
@@ -1073,7 +1089,9 @@ const { data } = await client.updateThread()
     "org_read_message": ["789372", "210291"],
     "send_status": ["SEND"],
     "type": "SENT",
-    "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+    "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+    "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+    "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
   }
 }
 ```
@@ -1619,6 +1637,22 @@ const { data } = await client.markReadThreadV2(
 
 ---
 
+### `recordThreadView`
+
+Record that the calling user opened the thread, for their Recently viewed folder (`folder: recent`
+in a ThreadView). Writes only the caller's own list, never the thread. Repeating the call only moves
+
+
+`POST /v2/message/threads/{id}/viewed`
+
+```ts
+const { data } = await client.recordThreadView({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+})
+```
+
+---
+
 ### `markUnreadThread`
 
 Mark thread as unread
@@ -1922,7 +1956,9 @@ const { data } = await client.createDraft(
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
   "type": "SENT",
-  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+  "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
 }
 ```
 
@@ -2019,7 +2055,9 @@ const { data } = await client.sendDraft()
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
   "type": "SENT",
-  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+  "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
 }
 ```
 
@@ -2131,7 +2169,9 @@ const { data } = await client.getMessageV2({
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
   "type": "SENT",
-  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3"
+  "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
+  "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
+  "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
 }
 ```
 
@@ -2252,6 +2292,8 @@ type Thread = {
     send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"[]
     type?: "SENT" | "RECEIVED"
     template_id?: string
+    campaign_id?: string
+    list_unsubscribe_url?: string
   }
   latest_trash_message?: {
     message_id?: string
@@ -2293,8 +2335,6 @@ type Thread = {
       address: { ... }
       email_type?: { ... }
       send_status?: { ... }
-      send_error?: { ... }
-    }>
   // ...
 }
 ```
@@ -2363,6 +2403,8 @@ type Message = {
   send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"[]
   type?: "SENT" | "RECEIVED"
   template_id?: string
+  campaign_id?: string
+  list_unsubscribe_url?: string
 }
 ```
 
@@ -2437,6 +2479,8 @@ type MessageV2 = {
   send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"[]
   type?: "SENT" | "RECEIVED"
   template_id?: string
+  campaign_id?: string
+  list_unsubscribe_url?: string
 }
 ```
 
@@ -2549,7 +2593,34 @@ type MessageRequestParams = {
     }>
   }
   template_id?: string
-  source?: "manual" | "automation" | "workflow" | "partner" | "bulk" | "system"
+  source?: "manual" | "automation" | "workflow" | "partner" | "bulk" | "system" | "campaign"
+  campaign_id?: string
+  list_unsubscribe_url?: string
+}
+```
+
+### `WhatsAppMessageRequestParams`
+
+A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never
+from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
+last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOS
+
+```ts
+type WhatsAppMessageRequestParams = {
+  channel: "whatsapp"
+  thread?: string
+  parent_id?: string
+  text: string
+}
+```
+
+### `WhatsAppErrorResponse`
+
+```ts
+type WhatsAppErrorResponse = {
+  status?: number
+  error?: string
+  code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_SEND_FAILED"
 }
 ```
 
@@ -2563,7 +2634,7 @@ Every field is optional and an omitted field adds no condition, so
 
 ```ts
 type ThreadView = {
-  folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft"
+  folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft" | "recent"
   mailbox?: "organization" | "agent"
   labels?: string[]
   labels_operator?: "and" | "or"
@@ -2580,6 +2651,7 @@ type ThreadView = {
   thread_ids?: string[]
   pinned_by?: string
   has_link_suggestion?: boolean
+  channels?: "email" | "whatsapp"[]
 }
 ```
 
@@ -2622,6 +2694,7 @@ type UnreadCountsResult = {
     drafts?: number
     unassigned?: number
     spam?: number
+    recent?: number
   }>
   omitted?: string[]
 }
@@ -2635,6 +2708,7 @@ type UnreadCountBuckets = {
   drafts?: number
   unassigned?: number
   spam?: number
+  recent?: number
 }
 ```
 
@@ -2645,7 +2719,7 @@ type SearchParamsV2 = {
   inbox_id?: string | string[]
   q?: string
   view?: {
-    folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft"
+    folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft" | "recent"
     mailbox?: "organization" | "agent"
     labels?: string[]
     labels_operator?: "and" | "or"
@@ -2662,6 +2736,7 @@ type SearchParamsV2 = {
     thread_ids?: string[]
     pinned_by?: string
     has_link_suggestion?: boolean
+    channels?: "email" | "whatsapp"[]
   }
   user_groups?: string[]
   fields?: string[]
@@ -2690,7 +2765,7 @@ type SearchParams = {
 ```ts
 type SearchIDParams = {
   view?: {
-    folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft"
+    folder?: "inbox" | "favorite" | "sent" | "trash" | "spam" | "unassignable" | "draft" | "recent"
     mailbox?: "organization" | "agent"
     labels?: string[]
     labels_operator?: "and" | "or"
@@ -2707,6 +2782,7 @@ type SearchIDParams = {
     thread_ids?: string[]
     pinned_by?: string
     has_link_suggestion?: boolean
+    channels?: "email" | "whatsapp"[]
   }
   user_groups?: string[]
   inbox_id?: string | string[]
