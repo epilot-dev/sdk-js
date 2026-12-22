@@ -580,6 +580,19 @@
         "responses": {}
       }
     },
+    "/v2/message/threads/{id}/viewed": {
+      "post": {
+        "operationId": "recordThreadView",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
     "/v1/message/threads/{id}/unread": {
       "post": {
         "operationId": "markUnreadThread",
