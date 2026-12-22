@@ -27,6 +27,10 @@
       "description": "Manage Custom and Installed Blueprints"
     },
     {
+      "name": "Use cases",
+      "description": "Test any set of resources like a Blueprint"
+    },
+    {
       "name": "Installations",
       "description": "Manage installation jobs"
     },
@@ -100,7 +104,7 @@
         "operationId": "createExport",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "createExport",
@@ -815,7 +819,7 @@
         "operationId": "createBlueprint",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "createBlueprint",
@@ -1023,7 +1027,7 @@
         "operationId": "updateBlueprint",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "updateBlueprint",
@@ -1070,7 +1074,7 @@
         "operationId": "deleteBlueprint",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "deleteBlueprint",
@@ -1490,7 +1494,7 @@
         "operationId": "addBlueprintNote",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "addBlueprintNote",
@@ -1562,7 +1566,7 @@
         "operationId": "updateBlueprintNote",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "updateBlueprintNote",
@@ -1655,7 +1659,7 @@
         "operationId": "deleteBlueprintNote",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "deleteBlueprintNote",
@@ -1714,6 +1718,153 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/note": {
+      "patch": {
+        "operationId": "updateBlueprintDeploymentNote",
+        "x-epilot-permissions": [
+          {
+            "access": "org"
+          }
+        ],
+        "summary": "updateBlueprintDeploymentNote",
+        "description": "Set or clear the note of one install/sync recorded on a blueprint in the caller's org.\nWrites only that deployment's `note`, so installers can annotate syncs without\n`blueprint:manage`. Use this instead of `updateBlueprint` for deployment notes.\n",
+        "tags": [
+          "Blueprints"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id",
+            "schema": {
+              "$ref": "#/components/schemas/BlueprintID"
+            }
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "job_id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "note"
+                ],
+                "properties": {
+                  "note": {
+                    "type": "string",
+                    "nullable": true,
+                    "maxLength": 2000,
+                    "description": "The note. `null` or an empty string clears it."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated deployment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintDeployment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body"
+          },
+          "404": {
+            "description": "Blueprint not found, or no deployment on it has this job_id"
+          },
+          "409": {
+            "description": "Blueprint kept changing concurrently; retry."
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/post-sync-checklist": {
+      "put": {
+        "operationId": "setBlueprintDeploymentPostSyncChecklist",
+        "x-epilot-permissions": [
+          {
+            "access": "org"
+          }
+        ],
+        "summary": "setBlueprintDeploymentPostSyncChecklist",
+        "description": "Set or clear the post-sync checklist of one install/sync recorded on a blueprint in the caller's org\n(written by Luna after the sync, ticked off by users). Only the latest checklist is kept: setting one\nremoves it from every other deployment of the blueprint.\n",
+        "tags": [
+          "Blueprints"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id",
+            "schema": {
+              "$ref": "#/components/schemas/BlueprintID"
+            }
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "job_id",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "post_sync_checklist"
+                ],
+                "properties": {
+                  "post_sync_checklist": {
+                    "$ref": "#/components/schemas/BlueprintDeploymentPostSyncChecklist"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated deployment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintDeployment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request body"
+          },
+          "404": {
+            "description": "Blueprint not found, or no deployment on it has this job_id"
+          },
+          "409": {
+            "description": "Blueprint kept changing concurrently; retry."
           }
         }
       }
@@ -1891,7 +2042,7 @@
         "operationId": "formatBlueprintDescription",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "formatBlueprintDescription",
@@ -1956,7 +2107,7 @@
         },
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "suggestBlueprintResources",
@@ -1993,7 +2144,7 @@
         "operationId": "addBlueprintResource",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "addBlueprintResource",
@@ -2078,7 +2229,7 @@
         "operationId": "syncDependencies",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "syncDependencies",
@@ -2146,7 +2297,7 @@
         "operationId": "setBlueprintResourcesEnabled",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "x-epilot-agent": {
@@ -2259,7 +2410,7 @@
         "operationId": "bulkAddBlueprintResources",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "bulkAddBlueprintResources",
@@ -2345,7 +2496,7 @@
         "operationId": "bulkUpdateBlueprintResources",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "bulkUpdateBlueprintResources",
@@ -2400,7 +2551,7 @@
         "operationId": "bulkDeleteBlueprintResources",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "bulkDeleteBlueprintResources",
@@ -2457,7 +2608,7 @@
         "operationId": "updateBlueprintResource",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "updateBlueprintResource",
@@ -2517,7 +2668,7 @@
         "operationId": "deleteBlueprintResource",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "deleteBlueprintResource",
@@ -2815,7 +2966,7 @@
         "operationId": "createMarketplaceListing",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "createMarketplaceListing",
@@ -3043,7 +3194,7 @@
         "operationId": "updateMarketplaceListing",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "updateMarketplaceListing",
@@ -3077,7 +3228,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MarketplaceListing"
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/MarketplaceListing"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "has_unpublished_content": {
+                          "type": "boolean",
+                          "description": "The listing text differs from the text of the live version; publish it with publishMarketplaceListingContent"
+                        }
+                      }
+                    }
+                  ]
                 }
               }
             }
@@ -3100,7 +3264,7 @@
         "operationId": "deleteMarketplaceListing",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "deleteMarketplaceListing",
@@ -3139,7 +3303,7 @@
         "operationId": "createMarketplaceListingVersion",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "createMarketplaceListingVersion",
@@ -3252,7 +3416,7 @@
         "operationId": "updateMarketplaceListingVersion",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "updateMarketplaceListingVersion",
@@ -3331,7 +3495,7 @@
         "operationId": "publishMarketplaceListingVersion",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "publishMarketplaceListingVersion",
@@ -3366,7 +3530,8 @@
                 "properties": {
                   "update_note": {
                     "type": "string",
-                    "nullable": true
+                    "nullable": true,
+                    "description": "Release notes; when absent, the version's own note or else its tag's `note`. `null` publishes without notes."
                   }
                 }
               }
@@ -3405,65 +3570,35 @@
         }
       }
     },
-    "/v1/marketplace-listings/{listing_id}/versions/{version_id}/rollback": {
-      "post": {
-        "operationId": "rollbackMarketplaceListingVersion",
+    "/v1/marketplace-listings:webflow-options": {
+      "get": {
+        "operationId": "getMarketplaceListingWebflowOptions",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
-        "summary": "rollbackMarketplaceListingVersion",
-        "description": "Make an archived version the live version again: pushes it to the Marketplace (Webflow) first, then makes it\nlive. When the push fails nothing changes.\n",
+        "summary": "getMarketplaceListingWebflowOptions",
+        "description": "Pick lists (live Webflow items) for the Listing tab's reference fields, cached for 10 minutes",
         "tags": [
-          "Marketplace Listing Versions"
-        ],
-        "parameters": [
-          {
-            "name": "listing_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "version_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
+          "Marketplace Listings"
         ],
         "responses": {
           "200": {
-            "description": "The version is live and pushed to the Marketplace",
+            "description": "Options per reference field",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MarketplaceListing"
+                  "$ref": "#/components/schemas/MarketplaceWebflowOptions"
                 }
               }
             }
           },
-          "400": {
-            "description": "Version is not archived or cannot be rolled back"
-          },
           "403": {
             "description": "Marketplace publishing not enabled"
           },
-          "404": {
-            "description": "Version or listing not found"
-          },
-          "409": {
-            "description": "Another version was published meanwhile or concurrent change\n"
-          },
-          "413": {
-            "description": "Version is too large to publish"
-          },
           "502": {
-            "description": "The Marketplace (Webflow) push failed; nothing was changed"
+            "description": "Reading the Marketplace (Webflow) failed"
           }
         }
       }
@@ -3473,7 +3608,7 @@
         "operationId": "syncMarketplaceListing",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "syncMarketplaceListing",
@@ -3517,12 +3652,61 @@
         }
       }
     },
+    "/v1/marketplace-listings/{listing_id}/unpublish": {
+      "post": {
+        "operationId": "unpublishMarketplaceListing",
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:manage"
+          }
+        ],
+        "summary": "unpublishMarketplaceListing",
+        "description": "Takes the listing off the Marketplace: unpublishes its Webflow item first (skipped in `draft`\nmarketplace_mode, which never made it live), then archives the live version and sets the listing back to\n`draft` with nothing live. When Webflow fails nothing changes. Installed orgs keep their installation; the\ntag keeps `published_at`.\n",
+        "tags": [
+          "Marketplace Listings"
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The listing, now a draft with nothing live",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceListing"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Blueprint versions (`blueprint-versioning` flag) or Marketplace publishing not enabled"
+          },
+          "404": {
+            "description": "Listing not found"
+          },
+          "409": {
+            "description": "Nothing is live, another version was published meanwhile, a concurrent change, or the live version\nrecord is missing. When the change fails after Webflow was unpublished, the live listing is pushed back.\n"
+          },
+          "502": {
+            "description": "The Marketplace (Webflow) unpublish failed; nothing was changed"
+          }
+        }
+      }
+    },
     "/v1/marketplace-listings/{listing_id}/publish-content": {
       "post": {
         "operationId": "publishMarketplaceListingContent",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "publishMarketplaceListingContent",
@@ -3572,16 +3756,86 @@
         }
       }
     },
+    "/v1/marketplace-listings/{listing_id}/restore-content": {
+      "post": {
+        "operationId": "restoreMarketplaceListingContent",
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:manage"
+          }
+        ],
+        "summary": "restoreMarketplaceListingContent",
+        "description": "Replaces the listing's text with the listing text a tag of its blueprint (a draft or a release) saved. Only\nthe listing's content fields change: no resources are touched, nothing is published or pushed to the\nMarketplace.\n",
+        "tags": [
+          "Marketplace Listings"
+        ],
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "tag_id"
+                ],
+                "properties": {
+                  "tag_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The listing with the restored text",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketplaceListing"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The tag saved no listing text, or the installation slug would change while the listing is live"
+          },
+          "403": {
+            "description": "Blueprint versions (`blueprint-versioning` flag) are not enabled for this organization"
+          },
+          "404": {
+            "description": "Listing not found, or the tag is not a tag of the listing's blueprint"
+          },
+          "409": {
+            "description": "Listing was changed concurrently"
+          },
+          "413": {
+            "description": "Listing is too large"
+          }
+        }
+      }
+    },
     "/v3/blueprint-manifest/blueprints/{blueprint_id}/tags": {
       "post": {
         "operationId": "createBlueprintTag",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "createBlueprintTag",
-        "description": "Tags the blueprint's current state as a release. The zip is built once in the background\n(poll the tag until `status` is `ready`) and never changes afterwards. When it is ready, the\nblueprint's `version` becomes the tag name.\n",
+        "description": "Tags the blueprint's current state as a release. The zip is built once in the background\n(poll the tag until `status` is `ready`) and never changes afterwards. When it is ready, the\nblueprint's `version` becomes the tag name.\n\nWith `kind: draft` it saves a checkpoint instead: the resources are captured in the background\ninto a manifest (no zip, no signing), or copied from the `from_tag_id` sync tag (ready at once).\nA draft never expires, never changes the blueprint's `version`, cannot be published directly and\nbecomes the base of the blueprint's Marketplace listing (`base_tag_id`).\n\nWith `publish` a release is also published once it is ready: a listing version is created from it and\npublished like publishMarketplaceListingVersion; the outcome is the tag's `publish_result`.\n",
         "tags": [
           "Blueprint Tags"
         ],
@@ -3601,13 +3855,18 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": [
-                  "name"
-                ],
                 "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "release",
+                      "draft"
+                    ],
+                    "default": "release"
+                  },
                   "name": {
                     "type": "string",
-                    "description": "Semantic version, higher than every release tag of this blueprint",
+                    "description": "Releases: required semantic version, higher than every release tag of this blueprint.\nDrafts: optional free text, defaults to `Draft <dd.mm.yyyy hh:mm>` (UTC).\n",
                     "example": "1.2.0"
                   },
                   "note": {
@@ -3617,7 +3876,19 @@
                   "from_tag_id": {
                     "type": "string",
                     "nullable": true,
-                    "description": "Ready, succeeded sync tag of this blueprint to build the release from, instead of the current state"
+                    "description": "Tag of this blueprint to take the resources from, instead of the current state. Releases: a\nready sync tag whose sync succeeded, a ready draft or a ready release (\"Publish again\").\nDrafts: a ready sync tag whose sync succeeded (\"Save as draft\").\n"
+                  },
+                  "publish": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "description": "Releases only: publish the tag on the blueprint's Marketplace listing once it is ready. Needs a\nlisting with an installation slug (the first publish creates the listing) and Marketplace\npublishing (`blueprint-marketplace-publishing`). A failed publish leaves the tag ready and\nunpublished.\n",
+                    "properties": {
+                      "update_note": {
+                        "type": "string",
+                        "nullable": true,
+                        "description": "Release notes; when absent, the tag's `note`. `null` publishes without notes."
+                      }
+                    }
                   }
                 }
               }
@@ -3626,7 +3897,7 @@
         },
         "responses": {
           "202": {
-            "description": "Tag created; its zip is building",
+            "description": "Tag created; its zip (release) or manifest (draft) is building, or ready for a draft from a sync tag",
             "content": {
               "application/json": {
                 "schema": {
@@ -3636,16 +3907,16 @@
             }
           },
           "400": {
-            "description": "Name is not a semantic version, is taken or is not higher than the latest release tag, or `from_tag_id` is not a sync tag"
+            "description": "Release name is not a semantic version, is taken or is not higher than the latest release tag, a draft's `from_tag_id` is not a sync tag, or `publish` on a draft or without a listing with an installation slug"
           },
           "403": {
-            "description": "Blueprint versions (`blueprint-versioning` flag) are not enabled for this organization"
+            "description": "Blueprint versions (`blueprint-versioning` flag) are not enabled for this organization, or `publish` without Marketplace publishing"
           },
           "404": {
             "description": "Blueprint or `from_tag_id` tag not found"
           },
           "409": {
-            "description": "The `from_tag_id` sync tag is not ready or its sync did not succeed"
+            "description": "The `from_tag_id` tag is not ready, or it is a sync tag whose sync did not succeed"
           }
         }
       },
@@ -3657,7 +3928,7 @@
           }
         ],
         "summary": "listBlueprintTags",
-        "description": "Tags of the blueprint, newest first",
+        "description": "Tags of the blueprint, newest first, with their Marketplace state and whether they are the listing's base",
         "tags": [
           "Blueprint Tags"
         ],
@@ -3716,7 +3987,7 @@
           }
         ],
         "summary": "getBlueprintTag",
-        "description": "A release or sync tag of the blueprint, with its build status",
+        "description": "A tag of the blueprint, with its build status, Marketplace state and whether it is the listing's base",
         "tags": [
           "Blueprint Tags"
         ],
@@ -3761,11 +4032,11 @@
         "operationId": "deleteBlueprintTag",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "deleteBlueprintTag",
-        "description": "Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept.",
+        "description": "Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept. Deleting the\nlisting's base draft moves the base to the newest remaining draft, or clears it.\n",
         "tags": [
           "Blueprint Tags"
         ],
@@ -3865,12 +4136,78 @@
         }
       }
     },
+    "/v3/blueprint-manifest/blueprints/{blueprint_id}/tags/{tag_id}/changes": {
+      "get": {
+        "operationId": "getBlueprintTagChanges",
+        "x-epilot-permissions": [
+          {
+            "access": "org"
+          }
+        ],
+        "summary": "getBlueprintTagChanges",
+        "description": "What changed in a tag's resources since another tag of the blueprint, payload by payload: resources\nadded, removed and changed (with the changed field paths), and the version bump the changes call for.\n\nPayloads are compared the way installs compare them (timestamps, audit fields and per-type volatile\nfields ignored), so a resource counts as changed only when installing it would change something.\n\nWithout `since_tag_id` the tag is compared with the live Marketplace version's tag, else with the\nnewest ready release (for a release tag: the newest lower release). To see what the blueprint's current\nstate would release, save a draft (createBlueprintTag `kind: draft`), compare the draft, then create the\nrelease with `from_tag_id` set to that draft: it releases exactly the compared resources.\n",
+        "tags": [
+          "Blueprint Tags"
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id",
+            "schema": {
+              "$ref": "#/components/schemas/BlueprintID"
+            }
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "tag_id",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "required": false,
+            "name": "since_tag_id",
+            "description": "The tag to compare with. A ready tag of the same blueprint, other than `tag_id`.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Changes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTagChanges"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`since_tag_id` is the tag itself"
+          },
+          "403": {
+            "description": "Blueprint versions (`blueprint-versioning` flag) are not enabled for this organization"
+          },
+          "404": {
+            "description": "Tag or `since_tag_id` tag not found"
+          },
+          "409": {
+            "description": "The tag or the `since_tag_id` tag is not ready"
+          }
+        }
+      }
+    },
     "/v3/blueprint-manifest/blueprints/{blueprint_id}:publish": {
       "post": {
         "operationId": "publishBlueprintV3",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "publishBlueprintV3",
@@ -3951,7 +4288,7 @@
         "operationId": "sendBlueprintAssistantMessage",
         "x-epilot-permissions": [
           {
-            "access": "org"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "sendBlueprintAssistantMessage",
@@ -4174,7 +4511,7 @@
         "operationId": "uploadBlueprintAssistantSkill",
         "x-epilot-permissions": [
           {
-            "action": "blueprint:*"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "uploadBlueprintAssistantSkill",
@@ -4287,7 +4624,7 @@
         "operationId": "updateBlueprintAssistantSkill",
         "x-epilot-permissions": [
           {
-            "action": "blueprint:*"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "updateBlueprintAssistantSkill",
@@ -4345,7 +4682,7 @@
         "operationId": "deleteBlueprintAssistantSkill",
         "x-epilot-permissions": [
           {
-            "action": "blueprint:*"
+            "action": "blueprint:manage"
           }
         ],
         "summary": "deleteBlueprintAssistantSkill",
@@ -7236,7 +7573,7 @@
       "post": {
         "operationId": "createBlueprintGraphSuggestions",
         "summary": "createBlueprintGraphSuggestions",
-        "description": "Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.",
+        "description": "Generate engine-verified test suggestions from the blueprint configuration graph. Without `resource_ids` the generation covers every subject of the blueprint. With `resource_ids` it is focused: only subjects (journeys, automations, workflows, flow templates, products) that are one of the selected resources, or are linked to a selected resource by one graph edge in either direction (e.g. the automation that sends a selected email template), are generated for; per-type subjects are skipped. When none of the selected ids is a resource of the blueprint the request is refused with 400 `no_subjects_in_focus`; when the configuration graph has no subject in focus the generation fails with error code `no_subjects_in_focus` (not retriable), or, for a Luna flow-mode generation, the request is refused with 400 `no_subjects_in_focus`. A focused flow-mode generation skips the flow-grouping session: the subjects in focus form its flows (chunks of at most 12 subjects), and only they are listed, checked, submitted and reported as incomplete. Requires the blueprint-test-cases organization feature flag.",
         "tags": [
           "Blueprints"
         ],
@@ -7264,7 +7601,21 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "additionalProperties": false
+                "additionalProperties": false,
+                "properties": {
+                  "resource_ids": {
+                    "type": "array",
+                    "description": "Focus the generation on these blueprint resources (plain resource ids as stored in the blueprint's resources, e.g. a journey or automation flow id; no type prefix). Omit for the whole blueprint.",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    }
+                  }
+                }
               }
             }
           }
@@ -7568,6 +7919,105 @@
           },
           "409": {
             "description": "Configuration or tests changed since the generation (suggestions_stale, with accepted_ids) or the acceptance changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/test-suite/suggestions/{generation_id}/cancel": {
+      "post": {
+        "operationId": "cancelBlueprintGraphSuggestions",
+        "summary": "cancelBlueprintGraphSuggestions",
+        "description": "Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Blueprints"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "blueprint_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The generation after the cancel (first page)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintGraphSuggestionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint or generation not found",
             "content": {
               "application/json": {
                 "schema": {
@@ -8052,7 +8502,7 @@
       "post": {
         "operationId": "queryBlueprintSuggestionGraph",
         "summary": "queryBlueprintSuggestionGraph",
-        "description": "Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. Requires the blueprint-test-cases organization feature flag.",
+        "description": "Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. A focused generation (`resource_ids`) lists only its subjects in focus; when there is none, the generation fails as `no_subjects_in_focus` and the tool answers `{ ok: false, error: 'no_subjects_in_focus' }`. Requires the blueprint-test-cases organization feature flag.",
         "tags": [
           "Blueprints"
         ],
@@ -8659,10 +9109,3313 @@
           }
         }
       }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases": {
+      "get": {
+        "operationId": "listUseCaseTestCases",
+        "summary": "listUseCaseTestCases",
+        "description": "Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestCasePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Feature unavailable, insufficient Blueprint permissions, or organization override denied"
+          },
+          "404": {
+            "description": "Blueprint or test case not found"
+          },
+          "409": {
+            "description": "Definition revision conflict"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Permissions service unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createUseCaseTestCase",
+        "summary": "createUseCaseTestCase",
+        "description": "Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestCaseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Feature unavailable, insufficient Blueprint permissions, or organization override denied"
+          },
+          "404": {
+            "description": "Blueprint or test case not found"
+          },
+          "409": {
+            "description": "Definition revision conflict"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Permissions service unavailable"
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}": {
+      "get": {
+        "operationId": "getUseCaseTestCase",
+        "summary": "getUseCaseTestCase",
+        "description": "Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740990
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Feature unavailable, insufficient Blueprint permissions, or organization override denied"
+          },
+          "404": {
+            "description": "Blueprint or test case not found"
+          },
+          "409": {
+            "description": "Definition revision conflict"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Permissions service unavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateUseCaseTestCase",
+        "summary": "updateUseCaseTestCase",
+        "description": "Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestCaseUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Feature unavailable, insufficient Blueprint permissions, or organization override denied"
+          },
+          "404": {
+            "description": "Blueprint or test case not found"
+          },
+          "409": {
+            "description": "Definition revision conflict"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Permissions service unavailable"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteUseCaseTestCase",
+        "summary": "deleteUseCaseTestCase",
+        "description": "Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_revision",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740990
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful operation"
+          },
+          "400": {
+            "description": "Invalid request or cursor"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Feature unavailable, insufficient Blueprint permissions, or organization override denied"
+          },
+          "404": {
+            "description": "Blueprint or test case not found"
+          },
+          "409": {
+            "description": "Definition revision conflict"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Permissions service unavailable"
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases:batchDelete": {
+      "post": {
+        "operationId": "batchDeleteUseCaseTestCases",
+        "summary": "batchDeleteUseCaseTestCases",
+        "description": "Delete up to 100 test cases of the blueprint in one request. Each case is deleted exactly like deleteBlueprintTestCase (own revision check, never all-or-nothing across cases); every requested id is returned in exactly one of deleted, conflicts or not_found. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestCaseBatchDeleteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per-case outcome",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestCaseBatchDeleteResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, including duplicate test case ids"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Feature unavailable, insufficient Blueprint permissions, or organization override denied"
+          },
+          "404": {
+            "description": "Blueprint not found"
+          },
+          "409": {
+            "description": "Blueprint-wide write conflict (for example a local overlay exists)"
+          },
+          "500": {
+            "description": "Internal server error"
+          },
+          "503": {
+            "description": "Permissions service unavailable"
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/duplicate": {
+      "post": {
+        "operationId": "duplicateUseCaseTestCase",
+        "summary": "duplicateUseCaseTestCase",
+        "description": "Copy a v2 test case of the blueprint into a new test case that keeps the source's clauses. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160,
+                    "pattern": "\\S"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Test case duplicated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint or test case not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The source is not a v2 test case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-operations/{run_id}": {
+      "get": {
+        "operationId": "getSourceTestOperationForUseCase",
+        "summary": "getSourceTestOperationForUseCase",
+        "description": "Read a source-only generation or manual run. Requires the blueprint-test-cases organization feature flag and the original caller's organization.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintSourceTestOperation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, test case or run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, active run or session lifetime conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Organization run quota reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable or retryable storage conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-confirmed-runs": {
+      "post": {
+        "operationId": "createSourceConfirmedRunForUseCase",
+        "summary": "createSourceConfirmedRunForUseCase",
+        "description": "Evaluate previously confirmed checks against the source Blueprint only. Requires the blueprint-test-cases organization feature flag and the original caller's organization.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestRunInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, test case or run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, active run or session lifetime conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Organization run quota reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable or retryable storage conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs": {
+      "post": {
+        "operationId": "createUseCaseTestRun",
+        "summary": "createUseCaseTestRun",
+        "description": "Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestRunInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, test case or run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, active run or session lifetime conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Organization run quota reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable or retryable storage conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listUseCaseTestRuns",
+        "summary": "listUseCaseTestRuns",
+        "description": "Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, test case or run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, active run or session lifetime conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Organization run quota reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable or retryable storage conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs/{run_id}": {
+      "get": {
+        "operationId": "getUseCaseTestRun",
+        "summary": "getUseCaseTestRun",
+        "description": "Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, test case or run not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Revision, active run or session lifetime conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Organization run quota reached",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable or retryable storage conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestRunError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite": {
+      "get": {
+        "operationId": "getUseCaseTestSuite",
+        "summary": "getUseCaseTestSuite",
+        "description": "The v2 test cases of the blueprint with their current latest suite result (stale results never count as passed) and a summary over all cases. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuite"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, run or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs": {
+      "post": {
+        "operationId": "createUseCaseTestSuiteRun",
+        "summary": "createUseCaseTestSuiteRun",
+        "description": "Run every v2 test case of the blueprint against one configuration snapshot. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "case_ids": {
+                    "type": "array",
+                    "description": "Run only these v2 test cases. Omit to run every v2 test case.",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Suite run queued",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiteRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, run or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A suite run is already active (active_suite_run) or the session expires too soon",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Organization run quota reached (org_run_limit); see retry-after",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs/{run_id}": {
+      "get": {
+        "operationId": "getUseCaseTestSuiteRun",
+        "summary": "getUseCaseTestSuiteRun",
+        "description": "Read a suite run. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuiteRun"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, run or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions": {
+      "post": {
+        "operationId": "createUseCaseGraphSuggestions",
+        "summary": "createUseCaseGraphSuggestions",
+        "description": "Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "resource_ids": {
+                    "type": "array",
+                    "description": "Focus the generation on these use-case resources (plain resource ids as stored in the use case, e.g. a journey or automation flow id; no type prefix). Omit for the whole use case.",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 500
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Generation started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintGraphSuggestionsStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, run or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A generation is already running for this blueprint (active_generation) or the session expires too soon",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}": {
+      "get": {
+        "operationId": "getUseCaseGraphSuggestions",
+        "summary": "getUseCaseGraphSuggestions",
+        "description": "Read a graph suggestion generation and a page of its suggestions. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "shape",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/BlueprintTestCaseShape"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2048
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintGraphSuggestionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, run or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/accept": {
+      "post": {
+        "operationId": "acceptUseCaseGraphSuggestions",
+        "summary": "acceptUseCaseGraphSuggestions",
+        "description": "Accept suggestions as v2 test cases. Idempotent per suggestion id. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintGraphSuggestionAcceptInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintGraphSuggestionAcceptance"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, run or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Configuration or tests changed since the generation (suggestions_stale, with accepted_ids) or the acceptance changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/cancel": {
+      "post": {
+        "operationId": "cancelUseCaseGraphSuggestions",
+        "summary": "cancelUseCaseGraphSuggestions",
+        "description": "Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The generation after the cancel (first page)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintGraphSuggestionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Use case or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations": {
+      "post": {
+        "operationId": "createUseCaseTestInterpretation",
+        "summary": "createUseCaseTestInterpretation",
+        "description": "Start interpreting an author's plain-language test against the blueprint configuration. With test_case_id the result rewrites that case. One active interpretation per author and blueprint. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestInterpretationInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Interpretation started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestInterpretationStarted"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request, or the text is longer than 2000 characters (interpretation_input_too_large)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, interpretation or test case not found (an interpretation is visible only to its author)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "An interpretation is already running for this author (active_generation, with generation_id), the test case cannot be rewritten (conflict) or the session expires too soon",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}": {
+      "get": {
+        "operationId": "getUseCaseTestInterpretation",
+        "summary": "getUseCaseTestInterpretation",
+        "description": "Read the caller's own text interpretation. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "interpretation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestInterpretationResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, interpretation or test case not found (an interpretation is visible only to its author)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}/confirm": {
+      "post": {
+        "operationId": "confirmUseCaseTestInterpretationV2",
+        "summary": "confirmUseCaseTestInterpretationV2",
+        "description": "Save the author's confirmed selection of a completed interpretation as a v2 test case (201), or as a new revision of the case it rewrites (200, needs expected_revision). Ambiguous parts need a chosen candidate, unsupported parts must be omitted; only engine-verified clauses are saved. An interpretation is confirmed at most once. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "interpretation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestInterpretationConfirmInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rewritten test case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestInterpretationConfirmation"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The new test case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestInterpretationConfirmation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Original caller authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, interpretation or test case not found (an interpretation is visible only to its author)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not completed yet (interpretation_not_ready), already confirmed (interpretation_used), a part unresolved (interpretation_incomplete), changed checks not confirmed (confirmation_required) or the test case changed (conflict)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/graph-query": {
+      "post": {
+        "operationId": "queryUseCaseSuggestionGraph",
+        "summary": "queryUseCaseSuggestionGraph",
+        "description": "Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-agent": {
+          "effect": "read"
+        },
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintSuggestionGraphQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintSuggestionGraphQueryResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable, or the token is not a Luna agent token acting for the user who started the generation (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The generation is not a running Luna generation (generation_not_running), or a submission for it is being saved (generation_submitting)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/check": {
+      "post": {
+        "operationId": "checkUseCaseTestSuggestion",
+        "summary": "checkUseCaseTestSuggestion",
+        "description": "Checks one draft suggestion with the engine for a running Luna generation (offered, failed, excluded or invalid) without storing anything. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-agent": {
+          "effect": "read"
+        },
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintSuggestionCheck"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintSuggestionCheckResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable, or the token is not a Luna agent token acting for the user who started the generation (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The generation is not a running Luna generation (generation_not_running), or a submission for it is being saved (generation_submitting)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/submissions": {
+      "post": {
+        "operationId": "submitUseCaseTestSuggestions",
+        "summary": "submitUseCaseTestSuggestions",
+        "x-epilot-agent": {
+          "effect": "write"
+        },
+        "description": "Final submission of the Luna suggestions agent. Verifies every draft, stores suggestions and problems and completes the generation. Only once per running Luna generation; while a submission is being saved every Luna endpoint of the generation answers 409 generation_submitting. Name every subject from list_subjects: a subject with an empty `suggestions` array counts as covered, every subject not named is stored as incomplete. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintSuggestionSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintSuggestionSubmissionResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable, or the token is not a Luna agent token acting for the user who started the generation (forbidden)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint or generation not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The generation is not a running Luna generation (generation_not_running), or a submission for it is being saved (generation_submitting)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/flow-plan": {
+      "post": {
+        "operationId": "submitUseCaseTestFlowPlan",
+        "summary": "submitUseCaseTestFlowPlan",
+        "x-epilot-agent": {
+          "effect": "write"
+        },
+        "description": "The flow plan of a flow-mode Luna generation: groups the blueprint's subjects into business flows. Only the generation's plan session may submit it, once, while the generation is planning (otherwise 409 plan_not_running). A plan that does not pass validation is still accepted and the candidate flows are used instead (`used: fallback`). Afterwards one Luna session per flow writes that flow's tests. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintTestFlowPlan"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestFlowPlanResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable, the token is not a Luna agent token acting for the user who started the generation (forbidden), or its session has no role in the generation (session_mismatch)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, generation or part not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The generation is not a running Luna generation (generation_not_running), the plan is not open (plan_not_running), or the session is not registered yet (session_not_ready, retriable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/parts/{part_key}/submissions": {
+      "post": {
+        "operationId": "submitUseCaseTestSuggestionPart",
+        "summary": "submitUseCaseTestSuggestionPart",
+        "x-epilot-agent": {
+          "effect": "write"
+        },
+        "description": "Submission of one flow (part) of a flow-mode Luna generation, by that part's own session. Name the part's subjects (from list_subjects) with their suggestions; a subject outside the part is refused (400). Stored once: a second submit gets 409 part_submitted. Drafts are verified when every part has finished. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "pattern": "^[a-zA-Z0-9_-]+$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "part_key",
+            "required": true,
+            "description": "The part key from the session context (`<generation id>~<flow id>`).",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 300
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlueprintSuggestionSubmission"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful operation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintSuggestionPartResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Feature or Blueprint permission unavailable, the token is not a Luna agent token acting for the user who started the generation (forbidden), or its session has no role in the generation (session_mismatch)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Blueprint, generation or part not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The generation is not a running Luna generation (generation_not_running), the part is not running (part_not_running) or already submitted (part_submitted), or the session is not registered yet (session_not_ready, retriable)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Temporarily unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlueprintTestSuiteError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases": {
+      "get": {
+        "operationId": "listUseCases",
+        "summary": "listUseCases",
+        "description": "The use cases of the organization, newest first. A use case is a saved set of resources that is tested like a Blueprint. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Use cases",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "results"
+                  ],
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/UseCaseSummary"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createUseCase",
+        "summary": "createUseCase",
+        "description": "Create a use case from a selection of resources. Requires the blueprint-test-cases organization feature flag.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseCaseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created use case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UseCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          }
+        }
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}": {
+      "get": {
+        "operationId": "getUseCase",
+        "summary": "getUseCase",
+        "description": "Get a use case with its resources.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:view"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UseCaseID"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Use case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UseCase"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Use case not found"
+          }
+        }
+      },
+      "put": {
+        "operationId": "updateUseCase",
+        "summary": "updateUseCase",
+        "description": "Replace the name, description and resources of a use case.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UseCaseID"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UseCaseInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated use case",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UseCase"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request"
+          },
+          "404": {
+            "description": "Use case not found"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteUseCase",
+        "summary": "deleteUseCase",
+        "description": "Delete a use case.",
+        "tags": [
+          "Use cases"
+        ],
+        "x-epilot-permissions": [
+          {
+            "action": "blueprint:*"
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UseCaseID"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          },
+          "404": {
+            "description": "Use case not found"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "UseCaseID": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200,
+        "pattern": "^[a-zA-Z0-9_-]+$"
+      },
+      "UseCaseResource": {
+        "type": "object",
+        "required": [
+          "type",
+          "id"
+        ],
+        "properties": {
+          "type": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100,
+            "example": "journey"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "UseCaseInput": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "resources"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000
+          },
+          "resources": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 1000,
+            "items": {
+              "$ref": "#/components/schemas/UseCaseResource"
+            }
+          }
+        }
+      },
+      "UseCaseSummary": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "resource_count",
+          "created_at",
+          "updated_at"
+        ],
+        "properties": {
+          "id": {
+            "$ref": "#/components/schemas/UseCaseID"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "resource_count": {
+            "type": "integer"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "$ref": "#/components/schemas/CallerIdentity"
+          }
+        }
+      },
+      "UseCase": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/UseCaseSummary"
+          },
+          {
+            "type": "object",
+            "required": [
+              "resources"
+            ],
+            "properties": {
+              "resources": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/UseCaseResource"
+                }
+              }
+            }
+          }
+        ]
+      },
       "BlueprintTestSuiteError": {
         "type": "object",
         "additionalProperties": false,
@@ -8711,7 +12464,8 @@
               "interpretation_incomplete",
               "interpretation_not_ready",
               "interpretation_used",
-              "confirmation_required"
+              "confirmation_required",
+              "no_subjects_in_focus"
             ]
           },
           "retriable": {
@@ -9133,6 +12887,13 @@
                 "resource_count": {
                   "type": "integer",
                   "minimum": 0
+                },
+                "resource_ids": {
+                  "type": "array",
+                  "description": "The distinct blueprint resource ids the case's clauses name (anchors and assertion targets), resolved through lineage where the blueprint knows the resource. Best effort; empty for schema version 1 cases or when nothing is known.",
+                  "items": {
+                    "type": "string"
+                  }
                 }
               }
             }
@@ -10264,6 +14025,44 @@
                 "minimum": 1
               }
             }
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "kind",
+              "source_org_id",
+              "source_blueprint_id",
+              "source_case_id",
+              "source_revision",
+              "installation_job_id"
+            ],
+            "description": "Shipped with the blueprint by an install or sync, with resource ids rewritten to this org's. The next install or sync replaces it; duplicate it to keep a local variant.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "imported"
+                ]
+              },
+              "source_org_id": {
+                "type": "string"
+              },
+              "source_blueprint_id": {
+                "type": "string"
+              },
+              "source_case_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "source_revision": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "installation_job_id": {
+                "type": "string"
+              }
+            }
           }
         ]
       },
@@ -10309,11 +14108,19 @@
             "properties": {
               "code": {
                 "type": "string",
-                "pattern": "^[a-z0-9_]{1,64}$"
+                "pattern": "^[a-z0-9_]{1,64}$",
+                "description": "Why the generation failed, e.g. `model_unavailable`, `timeout`, `expired`, `not_authorized`, `suggestion_stale`, `no_subjects_in_focus` (a focused generation whose selected resources have no subject in focus)."
               },
               "retriable": {
                 "type": "boolean"
               }
+            }
+          },
+          "resource_ids": {
+            "type": "array",
+            "description": "The resource ids the generation was focused on; absent when it covers the whole blueprint.",
+            "items": {
+              "type": "string"
             }
           },
           "prompt_version": {
@@ -12295,6 +16102,248 @@
           }
         }
       },
+      "BlueprintDeploymentPostSyncChecklist": {
+        "type": "object",
+        "description": "What is left to do in the destination after this sync, as a checklist.",
+        "required": [
+          "summary",
+          "steps"
+        ],
+        "properties": {
+          "summary": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "steps": {
+            "type": "array",
+            "description": "At most 8 steps; enforced by the service boundary.",
+            "items": {
+              "type": "object",
+              "required": [
+                "title",
+                "done"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "maxLength": 50
+                },
+                "priority": {
+                  "type": "string",
+                  "enum": [
+                    "required",
+                    "recommended"
+                  ]
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "detail": {
+                  "type": "string",
+                  "maxLength": 600
+                },
+                "done": {
+                  "type": "boolean"
+                },
+                "resources": {
+                  "type": "array",
+                  "description": "At most 20 resources; enforced by the service boundary.",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "type"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "maxLength": 200
+                      },
+                      "type": {
+                        "type": "string",
+                        "maxLength": 50
+                      },
+                      "target_id": {
+                        "type": "string",
+                        "maxLength": 200
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "BlueprintDeployment": {
+        "type": "object",
+        "properties": {
+          "source_org_id": {
+            "type": "string"
+          },
+          "source_blueprint_id": {
+            "type": "string"
+          },
+          "destination_org_id": {
+            "type": "string"
+          },
+          "destination_blueprint_id": {
+            "type": "string"
+          },
+          "job_id": {
+            "type": "string",
+            "description": "Blueprint installation job that created or updated this deployment record"
+          },
+          "triggered_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "performed_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CallerIdentity"
+              }
+            ],
+            "description": "Who actually ran this synchronization — the caller of the install job.\nAbsent on deployments recorded before this field existed; consumers\nshould fall back to the blueprint's `updated_by` for those.\n"
+          },
+          "note": {
+            "type": "string",
+            "description": "User-provided note about this synchronization"
+          },
+          "post_sync_checklist": {
+            "$ref": "#/components/schemas/BlueprintDeploymentPostSyncChecklist"
+          },
+          "status": {
+            "type": "string",
+            "description": "Outcome of this deployment",
+            "enum": [
+              "IN_PROGRESS",
+              "SUCCESS",
+              "PARTIAL_SUCCESS",
+              "FAILED"
+            ]
+          },
+          "merge_plan_id": {
+            "type": "string",
+            "description": "The merge plan this deployment applied. Such a deployment reverts through the plan;\nonly a failed or partially applied plan also offers the whole-deployment restore\n(`snapshot_restore_available`).\n"
+          },
+          "merge_snapshot_id": {
+            "type": "string",
+            "description": "The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;\nthe whole-deployment restore of a merge deployment restores it.\n"
+          },
+          "snapshot_restore_available": {
+            "type": "boolean",
+            "description": "Merge deployments only (absent otherwise). True when the whole-deployment restore\n(`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or\n`partially_applied`, the merge snapshot exists, the revert window is open and no\nrestore ran or runs for it. That restore applies every resource the snapshot captured\n(edits made after the update are overwritten), invalidates the update's merge evidence\n(the next update plans those resources two-way) and leaves the plan `reverted` or\n`revert_partial`, after which \"Revert this update\" is no longer offered. The endpoint\nanswers 409 `merge_snapshot_restore_unavailable` otherwise, and\n`revert_newer_update_first` when a later deployment changed the destination.\n"
+          },
+          "merge_plan_state": {
+            "$ref": "#/components/schemas/MergePlanState"
+          },
+          "revert_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Last moment the merge update of this deployment can be reverted."
+          },
+          "restore_details": {
+            "type": "object",
+            "description": "Restore lifecycle metadata for this deployment.",
+            "properties": {
+              "has_revertible_changes": {
+                "type": "boolean",
+                "description": "Whether this sync changed destination resources in a way that can\nbe reverted. `false` means the sync completed without create,\nupdate, internal-update, or delete impacts, so there is no revert\naction to offer.\n"
+              },
+              "resource_impact_summary": {
+                "type": "object",
+                "description": "Counts of resource impact values from the V3 apply result.",
+                "properties": {
+                  "create": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "update": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "internal_update": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "delete": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "no_op": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "ignored": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              },
+              "last_restore_job_id": {
+                "type": "string",
+                "description": "BlueprintInstallationJob id of the most recent restore that ran\nagainst this deployment. Used by the FE to keep the restore-status\nbadge visible across page reloads. Frontends poll this job to\nrender the latest restore outcome.\n"
+              },
+              "last_restore_at": {
+                "type": "string",
+                "format": "date-time",
+                "description": "Timestamp of the most recent restore that ran against this\ndeployment. Stamped when the restore sweep finishes. Used by the\nFE to show when a sync was reverted.\n"
+              },
+              "last_restored_by": {
+                "type": "object",
+                "description": "Identity of the caller who triggered the most recent restore.\nStamped when the restore sweep finishes. Used by the FE to show\nwho reverted a sync.\n",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "description": "Display name (email or token name) of the restorer."
+                  },
+                  "user_id": {
+                    "type": "string",
+                    "description": "User id of the restorer, when triggered by a user."
+                  }
+                }
+              },
+              "status": {
+                "type": "string",
+                "description": "Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.\n`available` when the deployment is restorable but has no prior\nrestore (including pure-create deployments without `snapshot_id`,\nreverted via sweep-only);\n`in_progress` while an install or restore is running on this\nblueprint instance;\n`restored` / `partially_restored` / `restore_failed` reflect the\nterminal status of the job referenced by `last_restore_job_id`;\n`unavailable` means there is no revert action, for example\nmalformed deployment rows missing `job_id` or no-change syncs.\n",
+                "enum": [
+                  "available",
+                  "in_progress",
+                  "restored",
+                  "partially_restored",
+                  "restore_failed",
+                  "unavailable"
+                ]
+              }
+            }
+          },
+          "has_revertible_changes": {
+            "type": "boolean",
+            "deprecated": true,
+            "description": "Deprecated. Use `restore_details.has_revertible_changes`.\n"
+          },
+          "last_restore_job_id": {
+            "type": "string",
+            "deprecated": true,
+            "description": "Deprecated. Use `restore_details.last_restore_job_id`.\n"
+          },
+          "restore_status": {
+            "type": "string",
+            "deprecated": true,
+            "description": "Deprecated. Use `restore_details.status`.\n",
+            "enum": [
+              "available",
+              "in_progress",
+              "restored",
+              "partially_restored",
+              "restore_failed",
+              "unavailable"
+            ]
+          }
+        }
+      },
       "BlueprintID": {
         "type": "string",
         "description": "ID of a blueprint",
@@ -12348,169 +16397,7 @@
           "deployments": {
             "type": "array",
             "items": {
-              "type": "object",
-              "properties": {
-                "source_org_id": {
-                  "type": "string"
-                },
-                "source_blueprint_id": {
-                  "type": "string"
-                },
-                "destination_org_id": {
-                  "type": "string"
-                },
-                "destination_blueprint_id": {
-                  "type": "string"
-                },
-                "job_id": {
-                  "type": "string",
-                  "description": "Blueprint installation job that created or updated this deployment record"
-                },
-                "triggered_at": {
-                  "type": "string",
-                  "format": "date-time"
-                },
-                "performed_by": {
-                  "allOf": [
-                    {
-                      "$ref": "#/components/schemas/CallerIdentity"
-                    }
-                  ],
-                  "description": "Who actually ran this synchronization — the caller of the install job.\nAbsent on deployments recorded before this field existed; consumers\nshould fall back to the blueprint's `updated_by` for those.\n"
-                },
-                "note": {
-                  "type": "string",
-                  "description": "User-provided note about this synchronization"
-                },
-                "status": {
-                  "type": "string",
-                  "description": "Outcome of this deployment",
-                  "enum": [
-                    "IN_PROGRESS",
-                    "SUCCESS",
-                    "PARTIAL_SUCCESS",
-                    "FAILED"
-                  ]
-                },
-                "merge_plan_id": {
-                  "type": "string",
-                  "description": "The merge plan this deployment applied. Such a deployment reverts through the plan;\nonly a failed or partially applied plan also offers the whole-deployment restore\n(`snapshot_restore_available`).\n"
-                },
-                "merge_snapshot_id": {
-                  "type": "string",
-                  "description": "The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;\nthe whole-deployment restore of a merge deployment restores it.\n"
-                },
-                "snapshot_restore_available": {
-                  "type": "boolean",
-                  "description": "Merge deployments only (absent otherwise). True when the whole-deployment restore\n(`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or\n`partially_applied`, the merge snapshot exists, the revert window is open and no\nrestore ran or runs for it. That restore applies every resource the snapshot captured\n(edits made after the update are overwritten), invalidates the update's merge evidence\n(the next update plans those resources two-way) and leaves the plan `reverted` or\n`revert_partial`, after which \"Revert this update\" is no longer offered. The endpoint\nanswers 409 `merge_snapshot_restore_unavailable` otherwise, and\n`revert_newer_update_first` when a later deployment changed the destination.\n"
-                },
-                "merge_plan_state": {
-                  "$ref": "#/components/schemas/MergePlanState"
-                },
-                "revert_until": {
-                  "type": "string",
-                  "format": "date-time",
-                  "description": "Last moment the merge update of this deployment can be reverted."
-                },
-                "restore_details": {
-                  "type": "object",
-                  "description": "Restore lifecycle metadata for this deployment.",
-                  "properties": {
-                    "has_revertible_changes": {
-                      "type": "boolean",
-                      "description": "Whether this sync changed destination resources in a way that can\nbe reverted. `false` means the sync completed without create,\nupdate, internal-update, or delete impacts, so there is no revert\naction to offer.\n"
-                    },
-                    "resource_impact_summary": {
-                      "type": "object",
-                      "description": "Counts of resource impact values from the V3 apply result.",
-                      "properties": {
-                        "create": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "update": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "internal_update": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "delete": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "no_op": {
-                          "type": "integer",
-                          "minimum": 0
-                        },
-                        "ignored": {
-                          "type": "integer",
-                          "minimum": 0
-                        }
-                      }
-                    },
-                    "last_restore_job_id": {
-                      "type": "string",
-                      "description": "BlueprintInstallationJob id of the most recent restore that ran\nagainst this deployment. Used by the FE to keep the restore-status\nbadge visible across page reloads. Frontends poll this job to\nrender the latest restore outcome.\n"
-                    },
-                    "last_restore_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "Timestamp of the most recent restore that ran against this\ndeployment. Stamped when the restore sweep finishes. Used by the\nFE to show when a sync was reverted.\n"
-                    },
-                    "last_restored_by": {
-                      "type": "object",
-                      "description": "Identity of the caller who triggered the most recent restore.\nStamped when the restore sweep finishes. Used by the FE to show\nwho reverted a sync.\n",
-                      "properties": {
-                        "name": {
-                          "type": "string",
-                          "description": "Display name (email or token name) of the restorer."
-                        },
-                        "user_id": {
-                          "type": "string",
-                          "description": "User id of the restorer, when triggered by a user."
-                        }
-                      }
-                    },
-                    "status": {
-                      "type": "string",
-                      "description": "Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.\n`available` when the deployment is restorable but has no prior\nrestore (including pure-create deployments without `snapshot_id`,\nreverted via sweep-only);\n`in_progress` while an install or restore is running on this\nblueprint instance;\n`restored` / `partially_restored` / `restore_failed` reflect the\nterminal status of the job referenced by `last_restore_job_id`;\n`unavailable` means there is no revert action, for example\nmalformed deployment rows missing `job_id` or no-change syncs.\n",
-                      "enum": [
-                        "available",
-                        "in_progress",
-                        "restored",
-                        "partially_restored",
-                        "restore_failed",
-                        "unavailable"
-                      ]
-                    }
-                  }
-                },
-                "has_revertible_changes": {
-                  "type": "boolean",
-                  "deprecated": true,
-                  "description": "Deprecated. Use `restore_details.has_revertible_changes`.\n"
-                },
-                "last_restore_job_id": {
-                  "type": "string",
-                  "deprecated": true,
-                  "description": "Deprecated. Use `restore_details.last_restore_job_id`.\n"
-                },
-                "restore_status": {
-                  "type": "string",
-                  "deprecated": true,
-                  "description": "Deprecated. Use `restore_details.status`.\n",
-                  "enum": [
-                    "available",
-                    "in_progress",
-                    "restored",
-                    "partially_restored",
-                    "restore_failed",
-                    "unavailable"
-                  ]
-                }
-              }
+              "$ref": "#/components/schemas/BlueprintDeployment"
             }
           },
           "is_verified": {
@@ -13845,6 +17732,8 @@
               "unknown_mapping_attribute",
               "workflow_edge_limit",
               "dead_purpose_reference",
+              "purpose_slug_reference",
+              "doubled_classification_slug",
               "broken_portal_reference",
               "orphaned_portal_block",
               "broken_closing_reason",
@@ -14715,6 +18604,7 @@
           "workflow_definition",
           "closing_reason",
           "taxonomy_classification",
+          "file_collection",
           "webhook",
           "integration",
           "dashboard",
@@ -15409,7 +19299,11 @@
                 "type": "string"
               },
               "conflictingResource": {
-                "$ref": "#/components/schemas/FormattedErrorData",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/FormattedErrorData"
+                  }
+                ],
                 "description": "Another resource that already holds the id the reported resource needs (custom_schema_id_conflict)"
               },
               "resources": {
@@ -15585,6 +19479,74 @@
           }
         }
       },
+      "MarketplaceWebflowOption": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "slug"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          }
+        }
+      },
+      "MarketplaceWebflowOptions": {
+        "type": "object",
+        "required": [
+          "categories",
+          "main_categories",
+          "resource_cards",
+          "journeys",
+          "testimonials",
+          "compatible_apps"
+        ],
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceWebflowOption"
+            }
+          },
+          "main_categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceWebflowOption"
+            }
+          },
+          "resource_cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceWebflowOption"
+            }
+          },
+          "journeys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceWebflowOption"
+            }
+          },
+          "testimonials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceWebflowOption"
+            }
+          },
+          "compatible_apps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MarketplaceWebflowOption"
+            }
+          }
+        }
+      },
       "MarketplaceListing": {
         "type": "object",
         "required": [
@@ -15604,38 +19566,13 @@
             "type": "string"
           },
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 256
           },
           "slug": {
             "type": "string"
           },
-          "logo": {
-            "type": "string",
-            "nullable": true
-          },
           "documentation_url": {
-            "type": "string",
-            "nullable": true
-          },
-          "pricing_type": {
-            "type": "string",
-            "enum": [
-              "free",
-              "paid",
-              "freemium",
-              "contact_us"
-            ],
-            "nullable": true
-          },
-          "support_email": {
-            "type": "string",
-            "nullable": true
-          },
-          "portal_description": {
-            "type": "string",
-            "nullable": true
-          },
-          "teaser_name": {
             "type": "string",
             "nullable": true
           },
@@ -15645,6 +19582,7 @@
           },
           "teaser_thumbnail": {
             "type": "string",
+            "format": "uri",
             "nullable": true
           },
           "details_page_title": {
@@ -15657,12 +19595,14 @@
           },
           "details_page_hero_image": {
             "type": "string",
+            "format": "uri",
             "nullable": true
           },
           "details_page_carousel": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             },
             "nullable": true
           },
@@ -15676,10 +19616,12 @@
           },
           "resources_section_benefits_list": {
             "type": "string",
+            "description": "HTML",
             "nullable": true
           },
           "resources_section_process_details": {
             "type": "string",
+            "description": "HTML",
             "nullable": true
           },
           "partner": {
@@ -15692,6 +19634,7 @@
           },
           "partner_logo": {
             "type": "string",
+            "format": "uri",
             "nullable": true
           },
           "partner_website_link": {
@@ -15754,6 +19697,48 @@
               "type": "string"
             },
             "nullable": true
+          },
+          "background_color": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "is_paid": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "is_internal": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "resource_cards": {
+            "type": "array",
+            "description": "Webflow item ids of the Resources collection",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "journeys": {
+            "type": "array",
+            "description": "Webflow item ids of the Journeys collection",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "compatible_apps": {
+            "type": "array",
+            "description": "Webflow item ids of the Compatible Apps collection",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "release_notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Not sent to Webflow; cleared when a version goes live"
           },
           "status": {
             "type": "string",
@@ -15796,6 +19781,15 @@
               }
             }
           },
+          "base_tag_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The newest draft tag of the blueprint; set when a draft is created"
+          },
+          "has_unsaved_changes": {
+            "type": "boolean",
+            "description": "Set on single-listing responses. The listing text differs from the base draft's saved text or, without a\nbase, from the live version's text.\n"
+          },
           "webflow_item_id": {
             "type": "string",
             "nullable": true
@@ -15837,38 +19831,13 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 256
           },
           "slug": {
             "type": "string"
           },
-          "logo": {
-            "type": "string",
-            "nullable": true
-          },
           "documentation_url": {
-            "type": "string",
-            "nullable": true
-          },
-          "pricing_type": {
-            "type": "string",
-            "enum": [
-              "free",
-              "paid",
-              "freemium",
-              "contact_us"
-            ],
-            "nullable": true
-          },
-          "support_email": {
-            "type": "string",
-            "nullable": true
-          },
-          "portal_description": {
-            "type": "string",
-            "nullable": true
-          },
-          "teaser_name": {
             "type": "string",
             "nullable": true
           },
@@ -15878,6 +19847,7 @@
           },
           "teaser_thumbnail": {
             "type": "string",
+            "format": "uri",
             "nullable": true
           },
           "details_page_title": {
@@ -15890,12 +19860,14 @@
           },
           "details_page_hero_image": {
             "type": "string",
+            "format": "uri",
             "nullable": true
           },
           "details_page_carousel": {
             "type": "array",
             "items": {
-              "type": "string"
+              "type": "string",
+              "format": "uri"
             },
             "nullable": true
           },
@@ -15909,10 +19881,12 @@
           },
           "resources_section_benefits_list": {
             "type": "string",
+            "description": "HTML",
             "nullable": true
           },
           "resources_section_process_details": {
             "type": "string",
+            "description": "HTML",
             "nullable": true
           },
           "partner": {
@@ -15925,6 +19899,7 @@
           },
           "partner_logo": {
             "type": "string",
+            "format": "uri",
             "nullable": true
           },
           "partner_website_link": {
@@ -15987,6 +19962,48 @@
               "type": "string"
             },
             "nullable": true
+          },
+          "background_color": {
+            "type": "string",
+            "nullable": true,
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "is_paid": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "is_internal": {
+            "type": "boolean",
+            "nullable": true
+          },
+          "resource_cards": {
+            "type": "array",
+            "description": "Webflow item ids of the Resources collection",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "journeys": {
+            "type": "array",
+            "description": "Webflow item ids of the Journeys collection",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "compatible_apps": {
+            "type": "array",
+            "description": "Webflow item ids of the Compatible Apps collection",
+            "items": {
+              "type": "string"
+            },
+            "nullable": true
+          },
+          "release_notes": {
+            "type": "string",
+            "nullable": true,
+            "description": "Not sent to Webflow; cleared when a version goes live"
           }
         }
       },
@@ -16176,10 +20193,11 @@
       },
       "BlueprintTagKind": {
         "type": "string",
-        "description": "`release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging.",
+        "description": "`release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. `draft`: a saved checkpoint of the resources and the listing text, never published directly.",
         "enum": [
           "release",
-          "sync"
+          "sync",
+          "draft"
         ]
       },
       "BlueprintTag": {
@@ -16201,7 +20219,7 @@
           },
           "name": {
             "type": "string",
-            "description": "Semantic version for release tags, `sync-<UTC timestamp>` for sync tags"
+            "description": "Semantic version for release tags, `sync-<UTC timestamp>` for sync tags, free text for drafts"
           },
           "kind": {
             "$ref": "#/components/schemas/BlueprintTagKind"
@@ -16240,12 +20258,12 @@
             "type": "string",
             "format": "date-time",
             "nullable": true,
-            "description": "Sync tags are deleted after 90 days; release tags never expire"
+            "description": "Sync tags are deleted after 90 days; release and draft tags never expire"
           },
           "source_tag_id": {
             "type": "string",
             "nullable": true,
-            "description": "The sync tag a release was built from (`from_tag_id`)"
+            "description": "The tag a release or draft was built from (`from_tag_id`)"
           },
           "package": {
             "type": "object",
@@ -16257,7 +20275,7 @@
                   "zip",
                   "manifest"
                 ],
-                "description": "`zip`: the signed package, built once. `manifest`: the resources a sync sent; the download builds the signed zip on first use."
+                "description": "`zip`: the signed package, built once. `manifest`: the resources a sync sent or a draft saved; the download builds the signed zip on first use."
               },
               "job_id": {
                 "type": "string",
@@ -16292,6 +20310,249 @@
               "status": {
                 "type": "string"
               }
+            }
+          },
+          "listing": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MarketplaceListingUpdate"
+              }
+            ],
+            "nullable": true,
+            "description": "The Marketplace listing text when a release or draft tag was created (a release from a draft or release takes its source's); listing versions from this tag ship it. Not set on sync tags."
+          },
+          "marketplace_state": {
+            "type": "string",
+            "enum": [
+              "live",
+              "past",
+              null
+            ],
+            "nullable": true,
+            "description": "Set by listBlueprintTags and getBlueprintTag. `live`: the listing's live version ships this tag. `past`: it was published before."
+          },
+          "is_base": {
+            "type": "boolean",
+            "description": "Set by listBlueprintTags and getBlueprintTag. The draft the listing's unsaved changes are compared to."
+          },
+          "publish": {
+            "type": "object",
+            "nullable": true,
+            "description": "The publish requested with the release (`createBlueprintTag` `publish`); runs once the tag is ready",
+            "properties": {
+              "update_note": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "publish_result": {
+            "type": "object",
+            "nullable": true,
+            "description": "Outcome of `publish`. A failed publish leaves the tag ready and unpublished.",
+            "required": [
+              "status",
+              "at"
+            ],
+            "properties": {
+              "status": {
+                "type": "string",
+                "enum": [
+                  "published",
+                  "failed"
+                ]
+              },
+              "at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "version_id": {
+                "type": "string",
+                "nullable": true,
+                "description": "The listing version created for the publish."
+              },
+              "error": {
+                "type": "string",
+                "nullable": true,
+                "description": "Error code, e.g. `WEBFLOW_PUSH_FAILED`."
+              },
+              "detail": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "BlueprintTagChangeBump": {
+        "type": "string",
+        "description": "`major`: an update is not 1:1 for installed organizations (a schema attribute removed, or its technical\nname or type changed: installs match attributes by name, so the old one stays next to the new one).\n`minor`: resources added or removed. `patch`: existing resources changed. `none`: nothing changed.\n",
+        "enum": [
+          "major",
+          "minor",
+          "patch",
+          "none"
+        ]
+      },
+      "BlueprintTagResourceChange": {
+        "type": "object",
+        "required": [
+          "type",
+          "id",
+          "name",
+          "change"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "description": "The resource's id in this organization"
+          },
+          "name": {
+            "type": "string"
+          },
+          "change": {
+            "type": "string",
+            "enum": [
+              "added",
+              "removed",
+              "changed"
+            ]
+          },
+          "previous_name": {
+            "type": "string",
+            "description": "The name in the compared tag, when it differs"
+          },
+          "paths": {
+            "type": "array",
+            "description": "Changed field paths (`changed` only), e.g. `steps`, `logics.0`, `body`",
+            "items": {
+              "type": "string"
+            }
+          },
+          "paths_truncated": {
+            "type": "boolean",
+            "description": "More paths changed than `paths` lists"
+          }
+        }
+      },
+      "BlueprintTagChanges": {
+        "type": "object",
+        "required": [
+          "tag_id",
+          "since",
+          "counts",
+          "bump",
+          "suggested_version",
+          "reasons",
+          "resources"
+        ],
+        "properties": {
+          "tag_id": {
+            "type": "string"
+          },
+          "since": {
+            "type": "object",
+            "nullable": true,
+            "description": "The compared tag; null when the blueprint has no release to compare with (every resource is added)",
+            "required": [
+              "tag_id",
+              "name",
+              "kind",
+              "live"
+            ],
+            "properties": {
+              "tag_id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "kind": {
+                "$ref": "#/components/schemas/BlueprintTagKind"
+              },
+              "live": {
+                "type": "boolean",
+                "description": "The live version of the blueprint's Marketplace listing"
+              }
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "added",
+              "removed",
+              "changed",
+              "unchanged"
+            ],
+            "properties": {
+              "added": {
+                "type": "integer"
+              },
+              "removed": {
+                "type": "integer"
+              },
+              "changed": {
+                "type": "integer"
+              },
+              "unchanged": {
+                "type": "integer"
+              }
+            }
+          },
+          "bump": {
+            "$ref": "#/components/schemas/BlueprintTagChangeBump"
+          },
+          "suggested_version": {
+            "type": "string",
+            "nullable": true,
+            "description": "The next release name for `bump`, from the highest release tag (`1.0.0` without one). Null for a\nrelease tag and when nothing changed. Check it is also higher than the version on the Marketplace.\n"
+          },
+          "reasons": {
+            "type": "array",
+            "description": "Why `bump`, strongest first",
+            "items": {
+              "type": "object",
+              "required": [
+                "bump",
+                "message"
+              ],
+              "properties": {
+                "bump": {
+                  "$ref": "#/components/schemas/BlueprintTagChangeBump"
+                },
+                "message": {
+                  "type": "string"
+                },
+                "resource": {
+                  "type": "object",
+                  "required": [
+                    "type",
+                    "id",
+                    "name"
+                  ],
+                  "properties": {
+                    "type": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "resources": {
+            "type": "array",
+            "description": "Removed, then added, then changed resources; unchanged ones are only counted",
+            "items": {
+              "$ref": "#/components/schemas/BlueprintTagResourceChange"
             }
           }
         }
