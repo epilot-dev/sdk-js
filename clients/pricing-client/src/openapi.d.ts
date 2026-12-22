@@ -17445,9 +17445,10 @@ declare namespace Components {
         export interface PortalContext {
             [name: string]: any;
             /**
-             * The contract information.
+             * The contract the recommendations are for. Optional only because the catalog is external: on portal pages without a contract (e.g. the overview) it is left out, and the external catalog gets only the contact and decides which of the customer's contracts get an offer. Recommendations from the epilot catalog always need a contract.
+             *
              */
-            contract: {
+            contract?: {
                 [name: string]: any;
             };
             /**
