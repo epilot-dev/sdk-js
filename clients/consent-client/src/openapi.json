@@ -392,6 +392,20 @@
               "minimum": 1,
               "maximum": 1000
             }
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "required": false,
+            "description": "`draft` answers each definition's `name` and `legal_text` as they are edited. `active` answers those of the active version, which customers see; a definition that was never published keeps its draft.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "draft",
+                "active"
+              ],
+              "default": "draft"
+            }
           }
         ],
         "responses": {
@@ -442,7 +456,7 @@
           }
         ],
         "summary": "getConsentDefinition",
-        "description": "Reads one consent definition by id.\n\nRequires the `consent:definition:view` grant. Not available until the consent definitions release.\n",
+        "description": "Reads one consent definition by id. `name` and `legal_text` are the draft being edited; what customers see is the\nactive version (`active_version`), read with `getConsentDefinitionVersion`.\n\nRequires the `consent:definition:view` grant. Not available until the consent definitions release.\n",
         "tags": [
           "consent_definitions"
         ],
@@ -477,7 +491,7 @@
           }
         ],
         "summary": "updateConsentDefinition",
-        "description": "Updates a consent definition's name, legal text and double opt-in settings. Only the fields sent\nare changed; send `null` to clear an email template.\n\n`topic`, `channel`, `attribute` and `status` may be sent with their current value, for clients that\nsend the whole definition back, but changing them is rejected with `400`. The status changes through\nits own operations (publish, archive, unarchive).\n\nA blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.\n\nA published definition's changes take effect at once: the next journey that loads shows the new text.\nA new name also becomes the label of its contact attribute, within seconds.\nIt must stay publishable, with the same checks as publishing: a change that leaves it without a legal\ntext, or with double opt-in and a confirmation or reminder email template that does not exist, is\nrejected with `400` and `missing_fields`. The templates are looked up on every change, since they can\nbe deleted after publishing. A draft may be saved incomplete.\n\nAn archived definition keeps its name, legal text and double opt-in setting until it is unarchived:\nchanging them answers `409`. Only its email templates can be changed, without the publish checks, so a\ntemplate deleted while it was archived can be replaced before unarchiving. A definition in the trash\ncannot be changed (`409`).\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
+        "description": "Updates a consent definition's name, legal text and double opt-in settings. Only the fields sent\nare changed; send `null` to clear an email template.\n\n`topic`, `channel`, `attribute` and `status` may be sent with their current value, for clients that\nsend the whole definition back, but changing them is rejected with `400`. The status changes through\nits own operations (publish, archive, unarchive).\n\nA blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.\n\nA new `name` or `legal_text` of a published definition is a draft: customers keep seeing the active version\nuntil the definition is published again, and `has_unpublished_changes` says so. A draft may be saved\nincomplete.\n\nThe double opt-in settings are not part of a version: on a published definition they take effect at once. A\nchange that leaves it with double opt-in and a confirmation or reminder email template that does not exist\nis rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can be\ndeleted after publishing.\n\nAn archived definition keeps its name, legal text and double opt-in setting until it is unarchived:\nchanging them answers `409`. Only its email templates can be changed, without the publish checks, so a\ntemplate deleted while it was archived can be replaced before unarchiving. A definition in the trash\ncannot be changed (`409`).\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
         "tags": [
           "consent_definitions"
         ],
@@ -503,7 +517,7 @@
             }
           },
           "400": {
-            "description": "The request is invalid, or it changes a fixed field. A blank name, and for a published definition a change that leaves it unpublishable, come with `missing_fields`.",
+            "description": "The request is invalid, or it changes a fixed field. A blank name, and for a published definition a change that leaves double opt-in without its emails, come with `missing_fields`.",
             "content": {
               "application/json": {
                 "schema": {
@@ -601,10 +615,20 @@
           }
         ],
         "summary": "publishConsentDefinition",
-        "description": "Publishes a draft consent definition, so journeys can use it. Its current name, legal text and\ndouble opt-in settings are what customers see from then on.\n\nA definition is published only when it has a name and a legal text, and, with double opt-in, a\nconfirmation email template that exists and, when one is set, a reminder email template that exists.\nOtherwise the request is rejected with `400` and `missing_fields`.\n\nPublishing is one-way: a published definition never goes back to `draft`. Its name, text and\ndouble opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect\nat once. Publishing a definition that is already published changes nothing and answers `200`.\n\nPublishing also sets up the contact attribute that holds the definition's consents (`attribute`,\nlabelled with the name and channel). This happens in the background within seconds, so the response\nusually says `attribute_status: setting_up`; read the definition again until it is `ready`. An\nexisting consent attribute of that name that belongs to no definition is adopted. A name taken by an\nattribute of another type, or by another consent definition, is rejected with `409` before anything\nchanges.\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
+        "description": "Publishes the definition's current name and legal text as a new version. Customers see it from then on: the\nnext journey that loads shows it, and its name becomes the label of the contact attribute within seconds.\nVersions are numbered 1, 2, 3, … per definition and never change; the last one published is the active one.\n\nWith `from_version`, the wording of that earlier version is published again, as a new version with the next\nnumber, and replaces the definition's current name and legal text.\n\nWhen the wording equals the active version's, no new version is stored and the request answers `200`, so it\ncan be repeated safely. `from_version` with the active version discards the unpublished changes.\n\nA definition is published only when it has a name and a legal text, and, with double opt-in, a\nconfirmation email template that exists and, when one is set, a reminder email template that exists.\nOtherwise the request is rejected with `400` and `missing_fields`.\n\nPublishing is one-way: a published definition never goes back to `draft`. It stays editable through\n`updateConsentDefinition`.\n\nThe first publish also sets up the contact attribute that holds the definition's consents (`attribute`,\nlabelled with the name and channel). This happens in the background within seconds, so the response\nusually says `attribute_status: setting_up`; read the definition again until it is `ready`. An\nexisting consent attribute of that name that belongs to no definition is adopted. A name taken by an\nattribute of another type, or by another consent definition, is rejected with `409` before anything\nchanges.\n\nRequires the `consent:definition:edit` grant. Not available until the consent definitions release.\n",
         "tags": [
           "consent_definitions"
         ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentDefinitionPublishRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "The published consent definition",
@@ -636,7 +660,7 @@
             "$ref": "#/components/responses/NotFound"
           },
           "409": {
-            "description": "The definition is archived or in the trash, or its attribute name is taken on the contact schema,\nso it cannot be published\n",
+            "description": "The definition is archived or in the trash, its attribute name is taken on the contact schema, or\nanother wording was published at the same moment, so it cannot be published\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -644,6 +668,117 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/consent/definitions/{definition_id}/versions": {
+      "parameters": [
+        {
+          "name": "definition_id",
+          "in": "path",
+          "required": true,
+          "description": "The consent definition's id",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "listConsentDefinitionVersions",
+        "x-release-flag": "consent-definitions",
+        "x-epilot-permissions": [
+          {
+            "action": "consent:definition:view"
+          }
+        ],
+        "summary": "listConsentDefinitionVersions",
+        "description": "Lists the published versions of a consent definition, newest first, without their `content`. Empty for a\ndefinition that was never published.\n\nRequires the `consent:definition:view` grant. Not available until the consent definitions release.\n",
+        "tags": [
+          "consent_definitions"
+        ],
+        "responses": {
+          "200": {
+            "description": "The definition's versions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDefinitionVersionListResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          }
+        }
+      }
+    },
+    "/v1/consent/definitions/{definition_id}/versions/{version}": {
+      "parameters": [
+        {
+          "name": "definition_id",
+          "in": "path",
+          "required": true,
+          "description": "The consent definition's id",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "version",
+          "in": "path",
+          "required": true,
+          "description": "The version's number",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getConsentDefinitionVersion",
+        "x-release-flag": "consent-definitions",
+        "x-epilot-permissions": [
+          {
+            "action": "consent:definition:view"
+          }
+        ],
+        "summary": "getConsentDefinitionVersion",
+        "description": "Reads one published version of a consent definition with its `content`.\n\nRequires the `consent:definition:view` grant. Not available until the consent definitions release.\n",
+        "tags": [
+          "consent_definitions"
+        ],
+        "responses": {
+          "200": {
+            "description": "The version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentDefinitionVersion"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           }
         }
       }
@@ -1377,6 +1512,32 @@
           "reminder_email_template_id": {
             "$ref": "#/components/schemas/ConsentDefinitionEmailTemplateId"
           },
+          "active_version": {
+            "type": "integer",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Number of the version customers see, the one published last. `null` when there is none.",
+            "example": 3
+          },
+          "active_version_name": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "The active version's own name, not the consent's",
+            "example": "Legal review Q1"
+          },
+          "active_version_published_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "readOnly": true,
+            "description": "When the active version was published"
+          },
+          "has_unpublished_changes": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the name or legal text was changed since the active version was published. `false` for a definition that was never published."
+          },
           "attribute": {
             "type": "string",
             "description": "Name of the contact attribute that holds this consent, generated as `consent_<topic>_<channel>`\non creation. Unique in the organization and fixed after creation.\n",
@@ -1415,7 +1576,7 @@
             "format": "date-time",
             "nullable": true,
             "readOnly": true,
-            "description": "When the legal text was last changed, on creation or by an update that changed it. `null` when it was\nnever set, and for definitions whose text was last changed before this field existed.\n"
+            "description": "When the draft's legal text was last changed, on creation or by an update that changed it. `null` when it\nwas never set, and for definitions whose text was last changed before this field existed. Customers got to\nsee a text when its version was published (`active_version_published_at`).\n"
           },
           "legal_text_updated_by": {
             "type": "string",
@@ -1532,8 +1693,159 @@
             "type": "string",
             "nullable": true,
             "description": "Ignored"
+          },
+          "active_version": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Ignored"
+          },
+          "active_version_name": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ignored"
+          },
+          "active_version_published_at": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ignored"
+          },
+          "has_unpublished_changes": {
+            "type": "boolean",
+            "description": "Ignored"
           }
         }
+      },
+      "ConsentDefinitionPublishRequest": {
+        "type": "object",
+        "nullable": true,
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120,
+            "description": "The version's own name, not the consent's. Defaults to \"Version n\".",
+            "example": "Legal review Q1"
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "What changed or why, for the version history"
+          },
+          "from_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Publish the wording of this earlier version again instead of the current one",
+            "example": 1
+          }
+        }
+      },
+      "ConsentDefinitionWording": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "$ref": "#/components/schemas/ConsentDefinitionName"
+          },
+          "legal_text": {
+            "$ref": "#/components/schemas/ConsentDefinitionLegalText"
+          }
+        },
+        "required": [
+          "name",
+          "legal_text"
+        ]
+      },
+      "ConsentDefinitionVersionContent": {
+        "type": "object",
+        "description": "The wording of a version, filed by language. Holds one language for now, `de`.",
+        "properties": {
+          "fallback_language": {
+            "type": "string",
+            "description": "The language shown when a customer's language has no text. Always a key of `texts`.",
+            "example": "de"
+          },
+          "texts": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ConsentDefinitionWording"
+            },
+            "example": {
+              "de": {
+                "name": "PV newsletter",
+                "legal_text": "<p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>"
+              }
+            }
+          }
+        },
+        "required": [
+          "fallback_language",
+          "texts"
+        ]
+      },
+      "ConsentDefinitionVersion": {
+        "type": "object",
+        "description": "A published wording of a consent definition. Never changed or deleted.",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "description": "The publish sequence number, 1 for the first publish. The version's only id.",
+            "example": 4
+          },
+          "name": {
+            "type": "string",
+            "description": "The version's own name; the consent's name is in `content`",
+            "example": "Back to launch wording"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_by": {
+            "type": "string",
+            "nullable": true,
+            "description": "Id of the user who published it. `null` for a service token without a user.",
+            "example": "10010729"
+          },
+          "republished_from": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The earlier version whose wording was published again",
+            "example": 1
+          },
+          "is_active": {
+            "type": "boolean",
+            "description": "Whether customers see this version, the one with the highest number"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ConsentDefinitionVersionContent"
+          }
+        },
+        "required": [
+          "version",
+          "name",
+          "description",
+          "published_at",
+          "published_by",
+          "republished_from",
+          "is_active"
+        ]
+      },
+      "ConsentDefinitionVersionListResponse": {
+        "type": "object",
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentDefinitionVersion"
+            }
+          }
+        },
+        "required": [
+          "results"
+        ]
       },
       "ConsentDefinitionListResponse": {
         "type": "object",
@@ -1635,6 +1947,29 @@
             "type": "string",
             "description": "For an answer given in a journey: the consent text as the customer saw it, with environment variables\nfilled in, copied from the journey submission named by `source_id`. Plain text, as the journey app\nsubmits it: lines separated by `\\n`, list items starting with `- `, links as their URL in brackets. Kept\nunchanged as evidence; a forged submission can hold anything, so show it as text, never as HTML. Missing\nfor answers that did not come from a journey, and for journey answers whose text could not be found.\n",
             "example": "I agree that ACME Energy may send me the PV newsletter by email.\nPrivacy policy (https://www.acme-energy.example/privacy)"
+          },
+          "language": {
+            "type": "string",
+            "description": "The language of the journey the text in `shown_text` was shown in, as the submission names it; missing when\nit names none\n",
+            "example": "de"
+          },
+          "definition_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version of the consent definition the answer was given under. Missing when none was found, see\n`version_match`, and on entries recorded before versions were\n",
+            "example": 3
+          },
+          "version_match": {
+            "type": "string",
+            "description": "How `definition_version` was found, or why it is missing:\n\n- `matched`: the text the customer saw in the journey (`shown_text`) is the text of this version\n- `unmatched`: the text the customer saw fits no version of the definition\n- `no_text`: the answer came from a journey, but the text the customer saw could not be read\n- `confirmed`: a double opt-in confirmation has the version of the pending answer it confirms, if that had one\n- `active`: any other answer has the version that was active when it was given, if there was one\n\nMissing on entries with `event`, on cleared consents and on entries recorded before versions were.\n",
+            "enum": [
+              "matched",
+              "unmatched",
+              "no_text",
+              "confirmed",
+              "active"
+            ],
+            "example": "matched"
           },
           "actor": {
             "type": "object",
@@ -1743,7 +2078,7 @@
             "properties": {
               "missing_fields": {
                 "type": "array",
-                "description": "The fields that keep the definition from being published, or that a published definition must keep valid. With double opt-in, `confirmation_email_template_id` is listed when the template is not set or does not exist, and `reminder_email_template_id` when it is set but does not exist.",
+                "description": "The fields that keep the definition from being published, or that an update must keep valid. With double opt-in, `confirmation_email_template_id` is listed when the template is not set or does not exist, and `reminder_email_template_id` when it is set but does not exist.",
                 "items": {
                   "type": "string",
                   "enum": [
@@ -1784,7 +2119,7 @@
           },
           "language": {
             "type": "string",
-            "description": "The language the texts are wanted in, e.g. `de`. Accepted and ignored for now: a definition has one text. Callers send it already so they do not change once texts per language arrive (ER-5685).",
+            "description": "The language the texts are wanted in, e.g. `de`. A version without a text in it answers its fallback language. For now every version holds one language (texts per language: ER-5685).",
             "example": "de"
           },
           "all_published": {
@@ -1801,7 +2136,7 @@
       },
       "ResolvedConsentDefinition": {
         "type": "object",
-        "description": "A published definition with its current text. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.",
+        "description": "A published definition with the wording of its active version. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.",
         "properties": {
           "id": {
             "type": "string",
@@ -1818,7 +2153,7 @@
           },
           "legal_text": {
             "type": "string",
-            "description": "The current consent text as rich text (HTML), as stored. Environment variables such as `{{env.company_name}}` are left in place for the caller's templating to fill in.",
+            "description": "The active version's consent text as rich text (HTML), as stored. Environment variables such as `{{env.company_name}}` are left in place for the caller's templating to fill in.",
             "example": "<p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>"
           },
           "double_opt_in": {
@@ -1836,9 +2171,21 @@
             "enum": [
               "published"
             ]
+          },
+          "version": {
+            "type": "integer",
+            "description": "The active version, which `name` and `legal_text` come from",
+            "example": 3
+          },
+          "language": {
+            "type": "string",
+            "description": "The language `name` and `legal_text` are in",
+            "example": "de"
           }
         },
         "required": [
+          "version",
+          "language",
           "id",
           "name",
           "topic",
