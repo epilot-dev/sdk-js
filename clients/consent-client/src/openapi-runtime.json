@@ -83,6 +83,11 @@
             "name": "size",
             "in": "query",
             "required": false
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "required": false
           }
         ],
         "responses": {}
@@ -127,6 +132,46 @@
       ],
       "post": {
         "operationId": "publishConsentDefinition",
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/consent/definitions/{definition_id}/versions": {
+      "parameters": [
+        {
+          "name": "definition_id",
+          "in": "path",
+          "required": true,
+          "description": "The consent definition's id"
+        }
+      ],
+      "get": {
+        "operationId": "listConsentDefinitionVersions",
+        "responses": {}
+      }
+    },
+    "/v1/consent/definitions/{definition_id}/versions/{version}": {
+      "parameters": [
+        {
+          "name": "definition_id",
+          "in": "path",
+          "required": true,
+          "description": "The consent definition's id"
+        },
+        {
+          "name": "version",
+          "in": "path",
+          "required": true,
+          "description": "The version's number"
+        }
+      ],
+      "get": {
+        "operationId": "getConsentDefinitionVersion",
         "responses": {}
       }
     },
