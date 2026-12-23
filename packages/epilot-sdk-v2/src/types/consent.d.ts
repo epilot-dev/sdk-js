@@ -96,6 +96,37 @@ export declare namespace Components {
              */
             shown_text?: string;
             /**
+             * The language of the journey the text in `shown_text` was shown in, as the submission names it; missing when
+             * it names none
+             *
+             * example:
+             * de
+             */
+            language?: string;
+            /**
+             * The version of the consent definition the answer was given under. Missing when none was found, see
+             * `version_match`, and on entries recorded before versions were
+             *
+             * example:
+             * 3
+             */
+            definition_version?: number;
+            /**
+             * How `definition_version` was found, or why it is missing:
+             *
+             * - `matched`: the text the customer saw in the journey (`shown_text`) is the text of this version
+             * - `unmatched`: the text the customer saw fits no version of the definition
+             * - `no_text`: the answer came from a journey, but the text the customer saw could not be read
+             * - `confirmed`: a double opt-in confirmation has the version of the pending answer it confirms, if that had one
+             * - `active`: any other answer has the version that was active when it was given, if there was one
+             *
+             * Missing on entries with `event`, on cleared consents and on entries recorded before versions were.
+             *
+             * example:
+             * matched
+             */
+            version_match?: "matched" | "unmatched" | "no_text" | "confirmed" | "active";
+            /**
              * Who made the write, from the entity event
              */
             actor?: {
@@ -200,6 +231,26 @@ export declare namespace Components {
              */
             ConsentDefinitionEmailTemplateId;
             /**
+             * Number of the version customers see, the one published last. `null` when there is none.
+             * example:
+             * 3
+             */
+            active_version?: number | null;
+            /**
+             * The active version's own name, not the consent's
+             * example:
+             * Legal review Q1
+             */
+            active_version_name?: string | null;
+            /**
+             * When the active version was published
+             */
+            active_version_published_at?: string | null; // date-time
+            /**
+             * Whether the name or legal text was changed since the active version was published. `false` for a definition that was never published.
+             */
+            has_unpublished_changes?: boolean;
+            /**
              * Name of the contact attribute that holds this consent, generated as `consent_<topic>_<channel>`
              * on creation. Unique in the organization and fixed after creation.
              *
@@ -239,8 +290,9 @@ export declare namespace Components {
              */
             published_at?: string | null; // date-time
             /**
-             * When the legal text was last changed, on creation or by an update that changed it. `null` when it was
-             * never set, and for definitions whose text was last changed before this field existed.
+             * When the draft's legal text was last changed, on creation or by an update that changed it. `null` when it
+             * was never set, and for definitions whose text was last changed before this field existed. Customers got to
+             * see a text when its version was published (`active_version_published_at`).
              *
              */
             legal_text_updated_at?: string | null; // date-time
@@ -389,7 +441,7 @@ export declare namespace Components {
              */
             error: string;
             /**
-             * The fields that keep the definition from being published, or that a published definition must keep valid. With double opt-in, `confirmation_email_template_id` is listed when the template is not set or does not exist, and `reminder_email_template_id` when it is set but does not exist.
+             * The fields that keep the definition from being published, or that an update must keep valid. With double opt-in, `confirmation_email_template_id` is listed when the template is not set or does not exist, and `reminder_email_template_id` when it is set but does not exist.
              * example:
              * [
              *   "legal_text"
@@ -397,6 +449,24 @@ export declare namespace Components {
              */
             missing_fields?: ("name" | "legal_text" | "confirmation_email_template_id" | "reminder_email_template_id")[];
         }
+        export type ConsentDefinitionPublishRequest = {
+            /**
+             * The version's own name, not the consent's. Defaults to "Version n".
+             * example:
+             * Legal review Q1
+             */
+            name?: string;
+            /**
+             * What changed or why, for the version history
+             */
+            description?: string;
+            /**
+             * Publish the wording of this earlier version again instead of the current one
+             * example:
+             * 1
+             */
+            from_version?: number;
+        } | null;
         /**
          * Not an HTTP request body: the payload a service sends when it invokes the consent definition resolver
          * Lambda directly. There is no token: only services allowed by IAM to invoke the function can call it, and
@@ -419,7 +489,7 @@ export declare namespace Components {
              */
             ids?: string[];
             /**
-             * The language the texts are wanted in, e.g. `de`. Accepted and ignored for now: a definition has one text. Callers send it already so they do not change once texts per language arrive (ER-5685).
+             * The language the texts are wanted in, e.g. `de`. A version without a text in it answers its fallback language. For now every version holds one language (texts per language: ER-5685).
              * example:
              * de
              */
@@ -449,7 +519,7 @@ export declare namespace Components {
          * The resolved definitions and the ids that did not resolve, each id in one of the two lists
          */
         export interface ConsentDefinitionResolveResult {
-            items: /* A published definition with its current text. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors. */ ResolvedConsentDefinition[];
+            items: /* A published definition with the wording of its active version. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors. */ ResolvedConsentDefinition[];
             errors: /* An id that does not resolve. Nothing else about the definition is given. */ UnresolvedConsentDefinition[];
         }
         /**
@@ -559,6 +629,102 @@ export declare namespace Components {
              * Ignored
              */
             legal_text_updated_by?: string | null;
+            /**
+             * Ignored
+             */
+            active_version?: number | null;
+            /**
+             * Ignored
+             */
+            active_version_name?: string | null;
+            /**
+             * Ignored
+             */
+            active_version_published_at?: string | null;
+            /**
+             * Ignored
+             */
+            has_unpublished_changes?: boolean;
+        }
+        /**
+         * A published wording of a consent definition. Never changed or deleted.
+         */
+        export interface ConsentDefinitionVersion {
+            /**
+             * The publish sequence number, 1 for the first publish. The version's only id.
+             * example:
+             * 4
+             */
+            version: number;
+            /**
+             * The version's own name; the consent's name is in `content`
+             * example:
+             * Back to launch wording
+             */
+            name: string;
+            description: string | null;
+            published_at: string; // date-time
+            /**
+             * Id of the user who published it. `null` for a service token without a user.
+             * example:
+             * 10010729
+             */
+            published_by: string | null;
+            /**
+             * The earlier version whose wording was published again
+             * example:
+             * 1
+             */
+            republished_from: number | null;
+            /**
+             * Whether customers see this version, the one with the highest number
+             */
+            is_active: boolean;
+            content?: /* The wording of a version, filed by language. Holds one language for now, `de`. */ ConsentDefinitionVersionContent;
+        }
+        /**
+         * The wording of a version, filed by language. Holds one language for now, `de`.
+         */
+        export interface ConsentDefinitionVersionContent {
+            /**
+             * The language shown when a customer's language has no text. Always a key of `texts`.
+             * example:
+             * de
+             */
+            fallback_language: string;
+            /**
+             * example:
+             * {
+             *   "de": {
+             *     "name": "PV newsletter",
+             *     "legal_text": "<p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>"
+             *   }
+             * }
+             */
+            texts: {
+                [name: string]: ConsentDefinitionWording;
+            };
+        }
+        export interface ConsentDefinitionVersionListResponse {
+            results: /* A published wording of a consent definition. Never changed or deleted. */ ConsentDefinitionVersion[];
+        }
+        export interface ConsentDefinitionWording {
+            name: /**
+             * The label customers see. Defaults to the topic, also when created blank. An update cannot make it blank (`400` with `missing_fields`).
+             * example:
+             * PV newsletter
+             */
+            ConsentDefinitionName;
+            legal_text: /**
+             * The consent text customers agree to, as rich text (HTML). May contain environment variables such as
+             * `{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (`<iframe>`,
+             * `<svg>`, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, ...) that are not http(s),
+             * mailto, tel, relative or an environment variable (`{{env.agb.url}}`) answer 400.
+             *
+             * example:
+             * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
+             */
+            ConsentDefinitionLegalText;
         }
         /**
          * A recorded consent event representing a change in customer consent status.
@@ -832,7 +998,7 @@ export declare namespace Components {
          */
         export type OrganizationId = string;
         /**
-         * A published definition with its current text. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.
+         * A published definition with the wording of its active version. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.
          */
         export interface ResolvedConsentDefinition {
             /**
@@ -863,7 +1029,7 @@ export declare namespace Components {
              */
             ConsentChannel;
             /**
-             * The current consent text as rich text (HTML), as stored. Environment variables such as `{{env.company_name}}` are left in place for the caller's templating to fill in.
+             * The active version's consent text as rich text (HTML), as stored. Environment variables such as `{{env.company_name}}` are left in place for the caller's templating to fill in.
              * example:
              * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
              */
@@ -882,6 +1048,18 @@ export declare namespace Components {
              * Always `published`, since only published definitions resolve
              */
             status: "published";
+            /**
+             * The active version, which `name` and `legal_text` come from
+             * example:
+             * 3
+             */
+            version: number;
+            /**
+             * The language `name` and `legal_text` are in
+             * example:
+             * de
+             */
+            language: string;
         }
         /**
          * An id that does not resolve. Nothing else about the definition is given.
@@ -940,6 +1118,15 @@ export declare namespace Paths {
             export type $404 = Components.Responses.NotFound;
         }
     }
+    namespace GetConsentDefinitionVersion {
+        namespace Responses {
+            export type $200 = /* A published wording of a consent definition. Never changed or deleted. */ Components.Schemas.ConsentDefinitionVersion;
+            export type $400 = Components.Responses.BadRequest;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $404 = Components.Responses.NotFound;
+        }
+    }
     namespace HandleOptInWithToken {
         namespace Parameters {
             export type Lang = string;
@@ -988,8 +1175,17 @@ export declare namespace Paths {
             lang?: Parameters.Lang;
         }
     }
+    namespace ListConsentDefinitionVersions {
+        namespace Responses {
+            export type $200 = Components.Schemas.ConsentDefinitionVersionListResponse;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $404 = Components.Responses.NotFound;
+        }
+    }
     namespace ListConsentDefinitions {
         namespace Parameters {
+            export type Content = "draft" | "active";
             export type From = number;
             export type IncludeArchived = boolean;
             export type Size = number;
@@ -1012,6 +1208,7 @@ export declare namespace Paths {
             include_archived?: Parameters.IncludeArchived;
             from?: Parameters.From;
             size?: Parameters.Size;
+            content?: Parameters.Content;
         }
         namespace Responses {
             export type $200 = Components.Schemas.ConsentDefinitionListResponse;
@@ -1083,6 +1280,7 @@ export declare namespace Paths {
         }
     }
     namespace PublishConsentDefinition {
+        export type RequestBody = Components.Schemas.ConsentDefinitionPublishRequest;
         namespace Responses {
             export type $200 = /* A consent the organization collects, for one topic on one channel */ Components.Schemas.ConsentDefinition;
             export type $400 = /* Error returned by the consent definition operations */ Components.Schemas.ConsentDefinitionNotPublishableError;
@@ -1167,6 +1365,24 @@ export declare namespace Paths {
             definition_id: Parameters.DefinitionId /* uuid */;
         }
     }
+    namespace V1ConsentDefinitions$DefinitionIdVersions {
+        namespace Parameters {
+            export type DefinitionId = string; // uuid
+        }
+        export interface PathParameters {
+            definition_id: Parameters.DefinitionId /* uuid */;
+        }
+    }
+    namespace V1ConsentDefinitions$DefinitionIdVersions$Version {
+        namespace Parameters {
+            export type DefinitionId = string; // uuid
+            export type Version = number;
+        }
+        export interface PathParameters {
+            definition_id: Parameters.DefinitionId /* uuid */;
+            version: Parameters.Version;
+        }
+    }
 }
 
 
@@ -1249,7 +1465,8 @@ export interface OperationMethods {
   /**
    * getConsentDefinition - getConsentDefinition
    * 
-   * Reads one consent definition by id.
+   * Reads one consent definition by id. `name` and `legal_text` are the draft being edited; what customers see is the
+   * active version (`active_version`), read with `getConsentDefinitionVersion`.
    * 
    * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
    * 
@@ -1271,12 +1488,14 @@ export interface OperationMethods {
    * 
    * A blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.
    * 
-   * A published definition's changes take effect at once: the next journey that loads shows the new text.
-   * A new name also becomes the label of its contact attribute, within seconds.
-   * It must stay publishable, with the same checks as publishing: a change that leaves it without a legal
-   * text, or with double opt-in and a confirmation or reminder email template that does not exist, is
-   * rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can
-   * be deleted after publishing. A draft may be saved incomplete.
+   * A new `name` or `legal_text` of a published definition is a draft: customers keep seeing the active version
+   * until the definition is published again, and `has_unpublished_changes` says so. A draft may be saved
+   * incomplete.
+   * 
+   * The double opt-in settings are not part of a version: on a published definition they take effect at once. A
+   * change that leaves it with double opt-in and a confirmation or reminder email template that does not exist
+   * is rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can be
+   * deleted after publishing.
    * 
    * An archived definition keeps its name, legal text and double opt-in setting until it is unarchived:
    * changing them answers `409`. Only its email templates can be changed, without the publish checks, so a
@@ -1313,18 +1532,24 @@ export interface OperationMethods {
   /**
    * publishConsentDefinition - publishConsentDefinition
    * 
-   * Publishes a draft consent definition, so journeys can use it. Its current name, legal text and
-   * double opt-in settings are what customers see from then on.
+   * Publishes the definition's current name and legal text as a new version. Customers see it from then on: the
+   * next journey that loads shows it, and its name becomes the label of the contact attribute within seconds.
+   * Versions are numbered 1, 2, 3, … per definition and never change; the last one published is the active one.
+   * 
+   * With `from_version`, the wording of that earlier version is published again, as a new version with the next
+   * number, and replaces the definition's current name and legal text.
+   * 
+   * When the wording equals the active version's, no new version is stored and the request answers `200`, so it
+   * can be repeated safely. `from_version` with the active version discards the unpublished changes.
    * 
    * A definition is published only when it has a name and a legal text, and, with double opt-in, a
    * confirmation email template that exists and, when one is set, a reminder email template that exists.
    * Otherwise the request is rejected with `400` and `missing_fields`.
    * 
-   * Publishing is one-way: a published definition never goes back to `draft`. Its name, text and
-   * double opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect
-   * at once. Publishing a definition that is already published changes nothing and answers `200`.
+   * Publishing is one-way: a published definition never goes back to `draft`. It stays editable through
+   * `updateConsentDefinition`.
    * 
-   * Publishing also sets up the contact attribute that holds the definition's consents (`attribute`,
+   * The first publish also sets up the contact attribute that holds the definition's consents (`attribute`,
    * labelled with the name and channel). This happens in the background within seconds, so the response
    * usually says `attribute_status: setting_up`; read the definition again until it is `ready`. An
    * existing consent attribute of that name that belongs to no definition is adopted. A name taken by an
@@ -1336,9 +1561,36 @@ export interface OperationMethods {
    */
   'publishConsentDefinition'(
     parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdPublish.PathParameters> | null,
-    data?: any,
+    data?: Paths.PublishConsentDefinition.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PublishConsentDefinition.Responses.$200>
+  /**
+   * listConsentDefinitionVersions - listConsentDefinitionVersions
+   * 
+   * Lists the published versions of a consent definition, newest first, without their `content`. Empty for a
+   * definition that was never published.
+   * 
+   * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+   * 
+   */
+  'listConsentDefinitionVersions'(
+    parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListConsentDefinitionVersions.Responses.$200>
+  /**
+   * getConsentDefinitionVersion - getConsentDefinitionVersion
+   * 
+   * Reads one published version of a consent definition with its `content`.
+   * 
+   * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+   * 
+   */
+  'getConsentDefinitionVersion'(
+    parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions$Version.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetConsentDefinitionVersion.Responses.$200>
   /**
    * archiveConsentDefinition - archiveConsentDefinition
    * 
@@ -1584,7 +1836,8 @@ export interface PathsDictionary {
     /**
      * getConsentDefinition - getConsentDefinition
      * 
-     * Reads one consent definition by id.
+     * Reads one consent definition by id. `name` and `legal_text` are the draft being edited; what customers see is the
+     * active version (`active_version`), read with `getConsentDefinitionVersion`.
      * 
      * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
      * 
@@ -1606,12 +1859,14 @@ export interface PathsDictionary {
      * 
      * A blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.
      * 
-     * A published definition's changes take effect at once: the next journey that loads shows the new text.
-     * A new name also becomes the label of its contact attribute, within seconds.
-     * It must stay publishable, with the same checks as publishing: a change that leaves it without a legal
-     * text, or with double opt-in and a confirmation or reminder email template that does not exist, is
-     * rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can
-     * be deleted after publishing. A draft may be saved incomplete.
+     * A new `name` or `legal_text` of a published definition is a draft: customers keep seeing the active version
+     * until the definition is published again, and `has_unpublished_changes` says so. A draft may be saved
+     * incomplete.
+     * 
+     * The double opt-in settings are not part of a version: on a published definition they take effect at once. A
+     * change that leaves it with double opt-in and a confirmation or reminder email template that does not exist
+     * is rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can be
+     * deleted after publishing.
      * 
      * An archived definition keeps its name, legal text and double opt-in setting until it is unarchived:
      * changing them answers `409`. Only its email templates can be changed, without the publish checks, so a
@@ -1650,18 +1905,24 @@ export interface PathsDictionary {
     /**
      * publishConsentDefinition - publishConsentDefinition
      * 
-     * Publishes a draft consent definition, so journeys can use it. Its current name, legal text and
-     * double opt-in settings are what customers see from then on.
+     * Publishes the definition's current name and legal text as a new version. Customers see it from then on: the
+     * next journey that loads shows it, and its name becomes the label of the contact attribute within seconds.
+     * Versions are numbered 1, 2, 3, … per definition and never change; the last one published is the active one.
+     * 
+     * With `from_version`, the wording of that earlier version is published again, as a new version with the next
+     * number, and replaces the definition's current name and legal text.
+     * 
+     * When the wording equals the active version's, no new version is stored and the request answers `200`, so it
+     * can be repeated safely. `from_version` with the active version discards the unpublished changes.
      * 
      * A definition is published only when it has a name and a legal text, and, with double opt-in, a
      * confirmation email template that exists and, when one is set, a reminder email template that exists.
      * Otherwise the request is rejected with `400` and `missing_fields`.
      * 
-     * Publishing is one-way: a published definition never goes back to `draft`. Its name, text and
-     * double opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect
-     * at once. Publishing a definition that is already published changes nothing and answers `200`.
+     * Publishing is one-way: a published definition never goes back to `draft`. It stays editable through
+     * `updateConsentDefinition`.
      * 
-     * Publishing also sets up the contact attribute that holds the definition's consents (`attribute`,
+     * The first publish also sets up the contact attribute that holds the definition's consents (`attribute`,
      * labelled with the name and channel). This happens in the background within seconds, so the response
      * usually says `attribute_status: setting_up`; read the definition again until it is `ready`. An
      * existing consent attribute of that name that belongs to no definition is adopted. A name taken by an
@@ -1673,9 +1934,40 @@ export interface PathsDictionary {
      */
     'post'(
       parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdPublish.PathParameters> | null,
-      data?: any,
+      data?: Paths.PublishConsentDefinition.RequestBody,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PublishConsentDefinition.Responses.$200>
+  }
+  ['/v1/consent/definitions/{definition_id}/versions']: {
+    /**
+     * listConsentDefinitionVersions - listConsentDefinitionVersions
+     * 
+     * Lists the published versions of a consent definition, newest first, without their `content`. Empty for a
+     * definition that was never published.
+     * 
+     * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListConsentDefinitionVersions.Responses.$200>
+  }
+  ['/v1/consent/definitions/{definition_id}/versions/{version}']: {
+    /**
+     * getConsentDefinitionVersion - getConsentDefinitionVersion
+     * 
+     * Reads one published version of a consent definition with its `content`.
+     * 
+     * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions$Version.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetConsentDefinitionVersion.Responses.$200>
   }
   ['/v1/consent/definitions/{definition_id}/archive']: {
     /**
@@ -1862,12 +2154,17 @@ export type ConsentDefinitionLegalText = Components.Schemas.ConsentDefinitionLeg
 export type ConsentDefinitionListResponse = Components.Schemas.ConsentDefinitionListResponse;
 export type ConsentDefinitionName = Components.Schemas.ConsentDefinitionName;
 export type ConsentDefinitionNotPublishableError = Components.Schemas.ConsentDefinitionNotPublishableError;
+export type ConsentDefinitionPublishRequest = Components.Schemas.ConsentDefinitionPublishRequest;
 export type ConsentDefinitionResolveEvent = Components.Schemas.ConsentDefinitionResolveEvent;
 export type ConsentDefinitionResolveResponse = Components.Schemas.ConsentDefinitionResolveResponse;
 export type ConsentDefinitionResolveResult = Components.Schemas.ConsentDefinitionResolveResult;
 export type ConsentDefinitionStatus = Components.Schemas.ConsentDefinitionStatus;
 export type ConsentDefinitionTopic = Components.Schemas.ConsentDefinitionTopic;
 export type ConsentDefinitionUpdateRequest = Components.Schemas.ConsentDefinitionUpdateRequest;
+export type ConsentDefinitionVersion = Components.Schemas.ConsentDefinitionVersion;
+export type ConsentDefinitionVersionContent = Components.Schemas.ConsentDefinitionVersionContent;
+export type ConsentDefinitionVersionListResponse = Components.Schemas.ConsentDefinitionVersionListResponse;
+export type ConsentDefinitionWording = Components.Schemas.ConsentDefinitionWording;
 export type ConsentEvent = Components.Schemas.ConsentEvent;
 export type ConsentEventListResponse = Components.Schemas.ConsentEventListResponse;
 export type ConsentEventRequestBody = Components.Schemas.ConsentEventRequestBody;

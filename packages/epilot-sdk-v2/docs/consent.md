@@ -39,6 +39,8 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`updateConsentDefinition`](#updateconsentdefinition)
 - [`deleteConsentDefinition`](#deleteconsentdefinition)
 - [`publishConsentDefinition`](#publishconsentdefinition)
+- [`listConsentDefinitionVersions`](#listconsentdefinitionversions)
+- [`getConsentDefinitionVersion`](#getconsentdefinitionversion)
 - [`archiveConsentDefinition`](#archiveconsentdefinition)
 - [`unarchiveConsentDefinition`](#unarchiveconsentdefinition)
 - [`listContactConsentChanges`](#listcontactconsentchanges)
@@ -62,6 +64,11 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`ConsentDefinition`](#consentdefinition)
 - [`ConsentDefinitionCreateRequest`](#consentdefinitioncreaterequest)
 - [`ConsentDefinitionUpdateRequest`](#consentdefinitionupdaterequest)
+- [`ConsentDefinitionPublishRequest`](#consentdefinitionpublishrequest)
+- [`ConsentDefinitionWording`](#consentdefinitionwording)
+- [`ConsentDefinitionVersionContent`](#consentdefinitionversioncontent)
+- [`ConsentDefinitionVersion`](#consentdefinitionversion)
+- [`ConsentDefinitionVersionListResponse`](#consentdefinitionversionlistresponse)
 - [`ConsentDefinitionListResponse`](#consentdefinitionlistresponse)
 - [`ConsentChangeStatus`](#consentchangestatus)
 - [`ConsentChange`](#consentchange)
@@ -210,6 +217,10 @@ const { data } = await client.createConsentDefinition(
   "double_opt_in": true,
   "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+  "active_version": 3,
+  "active_version_name": "Legal review Q1",
+  "active_version_published_at": "1970-01-01T00:00:00.000Z",
+  "has_unpublished_changes": true,
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
   "attribute_status": "ready",
@@ -238,6 +249,7 @@ const { data } = await client.listConsentDefinitions({
   include_archived: true,
   from: 1,
   size: 1,
+  content: 'example',
 })
 ```
 
@@ -256,6 +268,10 @@ const { data } = await client.listConsentDefinitions({
       "double_opt_in": true,
       "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
       "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+      "active_version": 3,
+      "active_version_name": "Legal review Q1",
+      "active_version_published_at": "1970-01-01T00:00:00.000Z",
+      "has_unpublished_changes": true,
       "attribute": "consent_pv_newsletter_email",
       "status": "draft",
       "attribute_status": "ready",
@@ -276,7 +292,8 @@ const { data } = await client.listConsentDefinitions({
 
 ### `getConsentDefinition`
 
-Reads one consent definition by id.
+Reads one consent definition by id. `name` and `legal_text` are the draft being edited; what customers see is the
+active version (`active_version`), read with `getConsentDefinitionVersion`.
 
 `GET /v1/consent/definitions/{definition_id}`
 
@@ -299,6 +316,10 @@ const { data } = await client.getConsentDefinition({
   "double_opt_in": true,
   "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+  "active_version": 3,
+  "active_version_name": "Legal review Q1",
+  "active_version_published_at": "1970-01-01T00:00:00.000Z",
+  "has_unpublished_changes": true,
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
   "attribute_status": "ready",
@@ -342,7 +363,11 @@ const { data } = await client.updateConsentDefinition(
     attribute_status: 'string',
     published_at: 'string',
     legal_text_updated_at: 'string',
-    legal_text_updated_by: 'string'
+    legal_text_updated_by: 'string',
+    active_version: 0,
+    active_version_name: 'string',
+    active_version_published_at: 'string',
+    has_unpublished_changes: true
   },
 )
 ```
@@ -360,6 +385,10 @@ const { data } = await client.updateConsentDefinition(
   "double_opt_in": true,
   "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+  "active_version": 3,
+  "active_version_name": "Legal review Q1",
+  "active_version_published_at": "1970-01-01T00:00:00.000Z",
+  "has_unpublished_changes": true,
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
   "attribute_status": "ready",
@@ -401,6 +430,10 @@ const { data } = await client.deleteConsentDefinition({
   "double_opt_in": true,
   "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+  "active_version": 3,
+  "active_version_name": "Legal review Q1",
+  "active_version_published_at": "1970-01-01T00:00:00.000Z",
+  "has_unpublished_changes": true,
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
   "attribute_status": "ready",
@@ -418,15 +451,22 @@ const { data } = await client.deleteConsentDefinition({
 
 ### `publishConsentDefinition`
 
-Publishes a draft consent definition, so journeys can use it. Its current name, legal text and
-double opt-in settings are what customers see from then on.
+Publishes the definition's current name and legal text as a new version. Customers see it from then on: the
+next journey that loads shows it, and its name becomes the label of the contact attribute wi
 
 `POST /v1/consent/definitions/{definition_id}/publish`
 
 ```ts
-const { data } = await client.publishConsentDefinition({
-  definition_id: 'example',
-})
+const { data } = await client.publishConsentDefinition(
+  {
+    definition_id: 'example',
+  },
+  {
+    name: 'Legal review Q1',
+    description: 'string',
+    from_version: 1
+  },
+)
 ```
 
 <details>
@@ -442,6 +482,10 @@ const { data } = await client.publishConsentDefinition({
   "double_opt_in": true,
   "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+  "active_version": 3,
+  "active_version_name": "Legal review Q1",
+  "active_version_published_at": "1970-01-01T00:00:00.000Z",
+  "has_unpublished_changes": true,
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
   "attribute_status": "ready",
@@ -450,6 +494,92 @@ const { data } = await client.publishConsentDefinition({
   "published_at": "1970-01-01T00:00:00.000Z",
   "legal_text_updated_at": "1970-01-01T00:00:00.000Z",
   "legal_text_updated_by": "10010729"
+}
+```
+
+</details>
+
+---
+
+### `listConsentDefinitionVersions`
+
+Lists the published versions of a consent definition, newest first, without their `content`. Empty for a
+definition that was never published.
+
+`GET /v1/consent/definitions/{definition_id}/versions`
+
+```ts
+const { data } = await client.listConsentDefinitionVersions({
+  definition_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "version": 4,
+      "name": "Back to launch wording",
+      "description": "string",
+      "published_at": "1970-01-01T00:00:00.000Z",
+      "published_by": "10010729",
+      "republished_from": 1,
+      "is_active": true,
+      "content": {
+        "fallback_language": "de",
+        "texts": {
+          "de": {
+            "name": "PV newsletter",
+            "legal_text": "<p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>"
+          }
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getConsentDefinitionVersion`
+
+Reads one published version of a consent definition with its `content`.
+
+`GET /v1/consent/definitions/{definition_id}/versions/{version}`
+
+```ts
+const { data } = await client.getConsentDefinitionVersion({
+  definition_id: 'example',
+  version: 1,
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "version": 4,
+  "name": "Back to launch wording",
+  "description": "string",
+  "published_at": "1970-01-01T00:00:00.000Z",
+  "published_by": "10010729",
+  "republished_from": 1,
+  "is_active": true,
+  "content": {
+    "fallback_language": "de",
+    "texts": {
+      "de": {
+        "name": "PV newsletter",
+        "legal_text": "<p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>"
+      }
+    }
+  }
 }
 ```
 
@@ -483,6 +613,10 @@ const { data } = await client.archiveConsentDefinition({
   "double_opt_in": true,
   "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+  "active_version": 3,
+  "active_version_name": "Legal review Q1",
+  "active_version_published_at": "1970-01-01T00:00:00.000Z",
+  "has_unpublished_changes": true,
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
   "attribute_status": "ready",
@@ -523,6 +657,10 @@ const { data } = await client.unarchiveConsentDefinition({
   "double_opt_in": true,
   "confirmation_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
   "reminder_email_template_id": "8d396871-95a0-4c9d-bb4d-9eda9c35776c",
+  "active_version": 3,
+  "active_version_name": "Legal review Q1",
+  "active_version_published_at": "1970-01-01T00:00:00.000Z",
+  "has_unpublished_changes": true,
   "attribute": "consent_pv_newsletter_email",
   "status": "draft",
   "attribute_status": "ready",
@@ -575,6 +713,9 @@ const { data } = await client.listContactConsentChanges({
       "event": "double_opt_in_requested",
       "reason": "no_address",
       "shown_text": "I agree that ACME Energy may send me the PV newsletter by email.\nPrivacy policy (https://www.acme-energy.example/privacy)",
+      "language": "de",
+      "definition_version": 3,
+      "version_match": "matched",
       "actor": {
         "type": "user",
         "id": "string"
@@ -855,6 +996,10 @@ type ConsentDefinition = {
   double_opt_in: boolean
   confirmation_email_template_id?: string
   reminder_email_template_id?: string
+  active_version?: number
+  active_version_name?: string
+  active_version_published_at?: string // date-time
+  has_unpublished_changes?: boolean
   attribute: string
   status: "draft" | "published" | "archived"
   attribute_status?: "none" | "setting_up" | "ready" | "conflict"
@@ -900,6 +1045,86 @@ type ConsentDefinitionUpdateRequest = {
   published_at?: string
   legal_text_updated_at?: string
   legal_text_updated_by?: string
+  active_version?: number
+  active_version_name?: string
+  active_version_published_at?: string
+  has_unpublished_changes?: boolean
+}
+```
+
+### `ConsentDefinitionPublishRequest`
+
+```ts
+type ConsentDefinitionPublishRequest = {
+  name?: string
+  description?: string
+  from_version?: number
+}
+```
+
+### `ConsentDefinitionWording`
+
+```ts
+type ConsentDefinitionWording = {
+  name: string
+  legal_text: string
+}
+```
+
+### `ConsentDefinitionVersionContent`
+
+The wording of a version, filed by language. Holds one language for now, `de`.
+
+```ts
+type ConsentDefinitionVersionContent = {
+  fallback_language: string
+  texts: Record<string, {
+    name: string
+    legal_text: string
+  }>
+}
+```
+
+### `ConsentDefinitionVersion`
+
+A published wording of a consent definition. Never changed or deleted.
+
+```ts
+type ConsentDefinitionVersion = {
+  version: number
+  name: string
+  description: string
+  published_at: string // date-time
+  published_by: string
+  republished_from: number
+  is_active: boolean
+  content?: {
+    fallback_language: string
+    texts: Record<string, {
+      name: { ... }
+      legal_text: { ... }
+    }>
+  }
+}
+```
+
+### `ConsentDefinitionVersionListResponse`
+
+```ts
+type ConsentDefinitionVersionListResponse = {
+  results: Array<{
+    version: number
+    name: string
+    description: string
+    published_at: string // date-time
+    published_by: string
+    republished_from: number
+    is_active: boolean
+    content?: {
+      fallback_language: { ... }
+      texts: { ... }
+    }
+  }>
 }
 ```
 
@@ -916,6 +1141,10 @@ type ConsentDefinitionListResponse = {
     double_opt_in: boolean
     confirmation_email_template_id?: string
     reminder_email_template_id?: string
+    active_version?: number
+    active_version_name?: string
+    active_version_published_at?: string // date-time
+    has_unpublished_changes?: boolean
     attribute: string
     status: "draft" | "published" | "archived"
     attribute_status?: "none" | "setting_up" | "ready" | "conflict"
@@ -960,6 +1189,9 @@ type ConsentChange = {
   event?: "double_opt_in_requested" | "double_opt_in_not_sent" | "double_opt_in_reminder_sent"
   reason?: "no_address" | "invalid_address" | "definition_archived" | "template_missing" | "send_failed"
   shown_text?: string
+  language?: string
+  definition_version?: number
+  version_match?: "matched" | "unmatched" | "no_text" | "confirmed" | "active"
   actor?: {
     type?: string
     id?: string
@@ -989,6 +1221,9 @@ type ConsentChangeListResponse = {
     event?: "double_opt_in_requested" | "double_opt_in_not_sent" | "double_opt_in_reminder_sent"
     reason?: "no_address" | "invalid_address" | "definition_archived" | "template_missing" | "send_failed"
     shown_text?: string
+    language?: string
+    definition_version?: number
+    version_match?: "matched" | "unmatched" | "no_text" | "confirmed" | "active"
     actor?: {
       type?: { ... }
       id?: { ... }
@@ -1051,7 +1286,7 @@ type ConsentDefinitionResolveEvent = {
 
 ### `ResolvedConsentDefinition`
 
-A published definition with its current text. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.
+A published definition with the wording of its active version. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.
 
 ```ts
 type ResolvedConsentDefinition = {
@@ -1063,6 +1298,8 @@ type ResolvedConsentDefinition = {
   double_opt_in: boolean
   attribute: string
   status: "published"
+  version: number
+  language: string
 }
 ```
 
@@ -1092,6 +1329,8 @@ type ConsentDefinitionResolveResult = {
     double_opt_in: boolean
     attribute: string
     status: "published"
+    version: number
+    language: string
   }>
   errors: Array<{
     id: string
@@ -1119,6 +1358,8 @@ type ConsentDefinitionResolveResponse = {
       double_opt_in: { ... }
       attribute: { ... }
       status: { ... }
+      version: { ... }
+      language: { ... }
     }>
     errors: Array<{
       id: { ... }

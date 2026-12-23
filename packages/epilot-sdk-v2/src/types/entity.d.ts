@@ -2339,6 +2339,15 @@ export declare namespace Components {
              */
             identifier?: string;
             /**
+             * The version of the consent definition the answer was given under. Set by consent-api a few seconds after the
+             * answer; other writers leave it out. Missing when the text the customer saw fits no version, when nothing was
+             * published by then, or when the consent is older than versions
+             *
+             * example:
+             * 3
+             */
+            definition_version?: number;
+            /**
              * When the status was set
              */
             updated_at: string; // date-time
