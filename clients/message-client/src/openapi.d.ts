@@ -1895,10 +1895,10 @@ declare namespace Components {
              * The 24-hour reply window has closed. WhatsApp only allows replies within 24 hours of the customer's last message.
              */
             error?: string;
-            code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_SEND_FAILED";
+            code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_FILE_NOT_SUPPORTED" | "WHATSAPP_FILE_NOT_SENT" | "WHATSAPP_SEND_FAILED" | "WHATSAPP_SEND_UNKNOWN";
         }
         /**
-         * A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never
+         * A text, or one photo or PDF with an optional caption, on a WhatsApp thread. The business number and the customer come from the thread, never
          * from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
          * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.
          *
@@ -1919,11 +1919,38 @@ declare namespace Components {
              */
             parent_id?: string;
             /**
-             * Message body. No attachments, cc or bcc.
+             * The message, or the caption (up to 1024 characters) of `file`. Required without `file`. No cc or bcc.
              * example:
              * Hallo Erika, dein Zählerstand ist angekommen.
              */
-            text: string;
+            text?: string;
+            /**
+             * One file entity to send: a JPEG or PNG of up to 5 MB or a PDF of up to 25 MB, else 400
+             * `WHATSAPP_FILE_NOT_SUPPORTED`. The caller must be able to view it. It stays private: its content is
+             * handed to WhatsApp, never a link.
+             *
+             */
+            file?: {
+                /**
+                 * Exactly one file, else 400 `WHATSAPP_INVALID_REQUEST`.
+                 */
+                $relation?: {
+                    /**
+                     * example:
+                     * 8f0a1c52-0c3e-4a0e-9a51-1f0c5f0b7f11
+                     */
+                    entity_id?: string;
+                }[];
+            };
+            /**
+             * The client's own ID of this message, unique within the thread. A request with an ID that was used before
+             * sends nothing: it returns the message sent then, or 502 `WHATSAPP_SEND_UNKNOWN` while that one's outcome is
+             * open. An ID is free again when the message was certainly not sent. Kept for 7 days.
+             *
+             * example:
+             * 0b7f2a0e-5b1c-4a53-9a43-3f6f0c8f7a10
+             */
+            send_id?: string;
         }
         export interface WorkflowStartedEvent {
             type: "WORKFLOW_STARTED";
@@ -3588,7 +3615,7 @@ declare namespace Paths {
             do_not_create_entities?: Parameters.DoNotCreateEntities;
         }
         export type RequestBody = Components.Schemas.MessageRequestParams | /**
-         * A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never
+         * A text, or one photo or PDF with an optional caption, on a WhatsApp thread. The business number and the customer come from the thread, never
          * from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
          * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.
          *
@@ -4305,7 +4332,7 @@ export interface OperationMethods {
    * request starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only
    * `message:send` is required. Checked with the caller's token before the send is queued (403).
    * 
-   * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a plain-text reply on a WhatsApp
+   * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a text or file reply on a WhatsApp
    * thread, sent synchronously; the response is the stored SENT message.
    * 
    */
@@ -4953,7 +4980,7 @@ export interface PathsDictionary {
      * request starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only
      * `message:send` is required. Checked with the caller's token before the send is queued (403).
      * 
-     * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a plain-text reply on a WhatsApp
+     * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a text or file reply on a WhatsApp
      * thread, sent synchronously; the response is the stored SENT message.
      * 
      */

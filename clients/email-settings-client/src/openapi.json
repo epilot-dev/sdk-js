@@ -23,6 +23,10 @@
       "description": "Inbox buckets are internal storage containers associated with shared inboxes. Each shared inbox\nhas a corresponding bucket for message storage. The default bucket is always available.\n"
     },
     {
+      "name": "Partner sharing",
+      "description": "A vendor organization shares sender addresses and shared inboxes with its partner organizations, so partner\nusers can work its inboxes and reply under its identity. Only the address is shared, never its configuration.\nGated by the `partner-shared-inboxes` feature flag.\n"
+    },
+    {
       "name": "O365 Outlook Connection",
       "description": "Microsoft Office 365 Outlook integration endpoints. These endpoints enable organizations to:\n- Initiate OAuth connections with Microsoft 365\n- Connect Outlook shared mailboxes\n- Manage connection status and tokens\n- Disconnect integrations when needed\n\nThe integration supports multiple Azure AD tenants and handles token refresh automatically.\n"
     },
@@ -59,7 +63,7 @@
       "put": {
         "operationId": "provisionEpilotEmailAddress",
         "summary": "provisionEpilotEmailAddress",
-        "description": "Provisions or reactivates an epilot-managed email address for the organization.\n\nWhen provisioning a new epilot email address, any previously active epilot email addresses\nwill be automatically deactivated. Only one epilot email address can be active at a time.\n\nEpilot email addresses use the `@epilot.cloud` domain and are fully managed by the platform.\n\nRequires the `email_setting:create` permission, or `email_setting:edit` to reactivate an\nepilot email address the organization already has.\n",
+        "description": "Provisions or reactivates an epilot-managed email address for the organization.\n\nWhen provisioning a new epilot email address, any previously active epilot email addresses\nwill be automatically deactivated. Only one epilot email address can be active at a time.\n\nEpilot email addresses use the messaging domain (`@messaging.epilot.cloud` in production) and are\nfully managed by the platform. Any other domain is refused with 400: `epilot.cloud` and its other\nsubdomains as well as customer and freemail domains. Custom addresses on the organization's own\ndomain are added with addEmailAddress instead.\n\nRequires the `email_setting:create` permission, or `email_setting:edit` to reactivate an\nepilot email address the organization already has.\n",
         "tags": [
           "Email addresses"
         ],
@@ -72,7 +76,7 @@
                 "$ref": "#/components/schemas/ProvisionEpilotEmailAddressPayload"
               },
               "example": {
-                "address": "mycompany@epilot.cloud"
+                "address": "mycompany@messaging.epilot.cloud"
               }
             }
           }
@@ -268,7 +272,7 @@
       "post": {
         "operationId": "addEmailAddress",
         "summary": "addEmailAddress",
-        "description": "Adds a new email address to the organization.\n\nThe email address can be from a custom domain (if configured) or any external\nemail provider. Optionally assign users, groups, and a default signature.\n",
+        "description": "Adds a new email address to the organization.\n\nThe email address can be from a custom domain (if configured) or any external\nemail provider. Optionally assign users, groups, and a default signature.\n\nThe address is not domain-restricted, epilot.cloud subdomains included: only the\norganization's epilot address, created with provisionEpilotEmailAddress, must be on the\nmessaging domain. Reserved epilot mailbox names (such as `no-reply`) on epilot domains are\nrefused with 400.\n",
         "tags": [
           "Email addresses"
         ],
@@ -458,7 +462,7 @@
       "post": {
         "operationId": "addSharedInbox",
         "summary": "addSharedInbox",
-        "description": "Creates a new shared inbox for the organization.\n\nShared inboxes help teams organize and categorize incoming emails.\nEach inbox requires a name and color for visual identification.\n",
+        "description": "Creates a new shared inbox for the organization.\n\nShared inboxes help teams organize and categorize incoming emails.\nEach inbox requires a name and color for visual identification.\n\nWith the `partner-shared-inboxes` feature flag on, partner organizations (organization type `Partner`)\ncan't create shared inboxes: they work in the inboxes their vendors share with them. The request answers\n403 for them, and 503 when the organization type can't be read.\n",
         "tags": [
           "Shared inboxes"
         ],
@@ -497,6 +501,9 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         }
       }
@@ -518,6 +525,149 @@
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
+          }
+        }
+      }
+    },
+    "/v2/email-settings/partner-shares": {
+      "get": {
+        "operationId": "listPartnerShares",
+        "summary": "listPartnerShares",
+        "description": "Lists the sender addresses and shared inboxes the organization shares with partner organizations,\none entry per shared resource.\n\nOnly the organization itself can read its shares: a request made in another organization through\n`x-epilot-org-id` gets 403. Returns an empty list while the `partner-shared-inboxes` feature flag is\noff for the organization, and 503 when the flag can't be evaluated.\n",
+        "tags": [
+          "Partner sharing"
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ListPartnerSharesSuccessResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v2/email-settings/partner-shares/{resource_type}/{resource_id}": {
+      "get": {
+        "operationId": "getResourcePartnerShares",
+        "summary": "getResourcePartnerShares",
+        "description": "Lists the partner organizations one sender address or shared inbox is shared with.\n\nOnly the organization itself can read its shares: a request made in another organization through\n`x-epilot-org-id` gets 403.\n\nWhile the `partner-shared-inboxes` feature flag is off for the organization, answers `sharing_enabled: false`\nwith an empty `partner_org_ids`. That empty list is not an answer about the partners: a caller that takes\naccess away from partners missing from the list must treat `sharing_enabled: false` as \"unknown\" and revoke\nnothing. Otherwise `sharing_enabled` is true. Answers 503 when the flag can't be evaluated.\n",
+        "tags": [
+          "Partner sharing"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceType"
+          },
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ResourcePartnerSharesSuccessResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      },
+      "put": {
+        "operationId": "setResourcePartnerShares",
+        "summary": "setResourcePartnerShares",
+        "description": "Replaces the partner organizations a sender address or shared inbox is shared with. Send an empty list to\nstop sharing it.\n\nPartners get the address itself and its display name, never its configuration. A shared inbox brings the\nsender addresses that belong to it unless `include_addresses` is false. The default inbox can't be shared.\n\nEvery organization added to the list must be an active partner of the caller's organization: a `partner`\nentity in this organization with that `partner_org_id` and the `Partnership` status. Otherwise the request\nanswers 400 and changes nothing. Partners that stay on the list or are removed aren't checked, so the list\ncan always shrink, also after a partnership ended.\n\nRequires the `email_setting:edit` permission and the `partner-shared-inboxes` feature flag. Only the\norganization itself can share: a request made in another organization through `x-epilot-org-id` gets 403.\nAnswers 503 when the flag can't be evaluated, or when partners are added and the partnerships can't be read.\n",
+        "tags": [
+          "Partner sharing"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceType"
+          },
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetResourcePartnerSharesPayload"
+              },
+              "example": {
+                "partner_org_ids": [
+                  "20000981"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ResourcePartnerSharesSuccessResponse"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
+    "/v2/email-settings/shared-with-me": {
+      "get": {
+        "operationId": "listSharedWithMe",
+        "summary": "listSharedWithMe",
+        "description": "Lists the sender addresses and shared inboxes vendor organizations share with the caller's own\norganization, grouped by vendor. Each group only holds that vendor's resources.\n\nA caller acting in a vendor organization through `x-epilot-org-id` gets only what that vendor shares with\nthe caller's own organization. Returns an empty list while the `partner-shared-inboxes` feature flag is\noff for the caller's own organization, and leaves out vendors whose own flag is off. Answers 503 when the\nflag of the caller's organization or of any vendor in the answer can't be evaluated: an outage is never\nanswered as \"nothing shared\".\n\nA user only sees the vendors whose sharing role (`<vendor_org_id>:sharing_with:<partner_org_id>`) they hold,\nas read for the caller's token in the caller's own organization (what `GET /v1/permissions/me` of\npermissions-api returns). Expired roles don't count. Callers with an internal-auth token see every vendor.\nAnswers 503 when the caller's roles can't be read, never every vendor.\n",
+        "tags": [
+          "Partner sharing"
+        ],
+        "parameters": [
+          {
+            "name": "vendor_org_id",
+            "in": "query",
+            "required": false,
+            "description": "Only return what this vendor organization shares.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "20000936"
+          }
+        ],
+        "responses": {
+          "200": {
+            "$ref": "#/components/responses/ListSharedWithMeSuccessResponse"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
           }
         }
       }
@@ -610,6 +760,9 @@
           },
           "400": {
             "description": "Bad request - missing organization ID"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
           },
           "500": {
             "description": "Internal server error"
@@ -879,11 +1032,339 @@
         }
       }
     },
+    "/v2/channels/whatsapp/connect": {
+      "post": {
+        "operationId": "connectWhatsApp",
+        "summary": "connectWhatsApp",
+        "description": "Completes WhatsApp Embedded Signup for the organization. Exchanges the one-time `code` for a business\ntoken (stored encrypted, never returned), subscribes the Meta app to the WhatsApp Business Account and\nconnects the phone number.\n\nBehind the `whatsapp-channel` feature flag: answers 404 `WHATSAPP_CHANNEL_DISABLED` when it is off for the org.\nA number that is not registered with WhatsApp yet is registered as part of this call, with its\nmessages stored in Germany. If that fails, the number is still connected, and its health reports that it cannot\nsend. Connecting it again tries once more.\n",
+        "tags": [
+          "Channels"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code",
+                  "waba_id",
+                  "phone_number_id"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "description": "Single-use authorization code returned by Embedded Signup"
+                  },
+                  "waba_id": {
+                    "type": "string",
+                    "description": "WhatsApp Business Account ID"
+                  },
+                  "phone_number_id": {
+                    "type": "string",
+                    "description": "Meta phone number ID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Connected. Returns the resulting status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "The WhatsApp channel is not enabled for the organization (`WHATSAPP_CHANNEL_DISABLED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The phone number is already connected to another organization (`WHATSAPP_NUMBER_ALREADY_CONNECTED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Meta rejected a call (`WHATSAPP_CODE_EXCHANGE_FAILED`, `WHATSAPP_SUBSCRIBE_FAILED`,\n`WHATSAPP_PHONE_LOOKUP_FAILED`). The authorization code is single-use: restart Embedded Signup.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "WhatsApp is not configured in this environment, the Meta app secret is missing (`WHATSAPP_NOT_CONFIGURED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/channels/whatsapp/status": {
+      "get": {
+        "operationId": "getWhatsAppStatus",
+        "summary": "getWhatsAppStatus",
+        "description": "Returns the connected WhatsApp Business Accounts and phone numbers of the organization.\nNever includes the access token.\n",
+        "tags": [
+          "Channels"
+        ],
+        "responses": {
+          "200": {
+            "description": "WhatsApp status retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "The WhatsApp channel is not enabled for the organization (`WHATSAPP_CHANNEL_DISABLED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/channels/whatsapp/disconnect": {
+      "post": {
+        "operationId": "disconnectWhatsApp",
+        "summary": "disconnectWhatsApp",
+        "description": "Disconnects a WhatsApp Business Account: unsubscribes the Meta app (best effort), deletes the stored\naccess token and removes the account and its phone numbers.\n",
+        "tags": [
+          "Channels"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "waba_id"
+                ],
+                "properties": {
+                  "waba_id": {
+                    "type": "string",
+                    "description": "WhatsApp Business Account ID"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Disconnected. Returns the resulting status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "The channel is not enabled (`WHATSAPP_CHANNEL_DISABLED`) or the account is not connected (`WHATSAPP_ACCOUNT_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/channels/whatsapp/numbers/{phone_number_id}/shared-inbox": {
+      "parameters": [
+        {
+          "name": "phone_number_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp phone number connected to the organization",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "setWhatsAppNumberSharedInbox",
+        "x-epilot-permissions": [
+          {
+            "action": "email_setting:edit"
+          },
+          {
+            "action": "email_setting:view"
+          }
+        ],
+        "summary": "setWhatsAppNumberSharedInbox",
+        "description": "Sets the shared inbox that new conversations with a connected WhatsApp phone number are filed in.\nConversations that already exist stay where they are. Only that setting changes; the rest of the number\nstays as it is.\n\n`default` is the organization's default inbox and resets the routing: the number then has no\n`shared_inbox_id` in the status, which is how the default inbox is stored.\n\nNeeds the permission to view email settings as well, because the response is the full WhatsApp status.\n\nBehind the `whatsapp-channel` feature flag: answers 404 `WHATSAPP_CHANNEL_DISABLED` when it is off for the org.\n",
+        "tags": [
+          "Channels"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "shared_inbox_id"
+                ],
+                "properties": {
+                  "shared_inbox_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "ID of one of the organization's shared inboxes, or `default` for its default inbox"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Shared inbox set. Returns the resulting status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The organization has no shared inbox with this id (`WHATSAPP_SHARED_INBOX_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "The channel is not enabled (`WHATSAPP_CHANNEL_DISABLED`) or the number is not connected to the organization (`WHATSAPP_NUMBER_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v2/channels/whatsapp/numbers/{phone_number_id}/health": {
+      "parameters": [
+        {
+          "name": "phone_number_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp phone number connected to the organization",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "operationId": "getWhatsAppNumberHealth",
+        "x-epilot-permissions": [
+          {
+            "action": "email_setting:view"
+          }
+        ],
+        "summary": "getWhatsAppNumberHealth",
+        "description": "Asks Meta about a connected WhatsApp phone number at the time of the call: its status, its quality rating\nand whether it can send messages, with Meta's own description of what stands in the way. A number that was\nadded in the signup but is not registered with Meta yet shows up here; the status route does not know.\n\nNothing is stored, and the call takes as long as Meta takes to answer.\n\nBehind the `whatsapp-channel` feature flag: answers 404 `WHATSAPP_CHANNEL_DISABLED` when it is off for the org.\n",
+        "tags": [
+          "Channels"
+        ],
+        "responses": {
+          "200": {
+            "description": "What Meta says about the number",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppNumberHealth"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "The channel is not enabled (`WHATSAPP_CHANNEL_DISABLED`) or the number is not connected to the organization (`WHATSAPP_NUMBER_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Meta could not be read (`WHATSAPP_PHONE_LOOKUP_FAILED`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v2/outlook/mailbox/connect": {
       "post": {
         "operationId": "connectOutlookMailbox",
         "summary": "connectOutlookMailbox",
-        "description": "Connects an Outlook mailbox:\n  1. Validates the user has access to the mailbox via Microsoft Graph API\n  2. Creates a mapping between the email address of the mailbox and the outlook connection\n  3. Enables the user to send emails as the mailbox's email address\n",
+        "description": "Connects an Outlook mailbox:\n  1. Validates the user has access to the mailbox via Microsoft Graph API\n  2. Creates a mapping between the email address of the mailbox and the outlook connection\n  3. Enables the user to send emails as the mailbox's email address\n\nInbox and Sent Items are always synced. `sync_folder_ids` selects additional mail folders to sync\nnext to them (see `listOutlookMailboxFolders`); it requires the `outlook-folder-sync` feature.\n",
         "tags": [
           "O365 Outlook Connection"
         ],
@@ -946,6 +1427,9 @@
                   },
                   "sync_options": {
                     "$ref": "#/components/schemas/OutlookMailboxSyncOptions"
+                  },
+                  "sync_folder_ids": {
+                    "$ref": "#/components/schemas/OutlookSyncFolderIds"
                   }
                 }
               }
@@ -991,13 +1475,13 @@
             }
           },
           "400": {
-            "description": "Bad request - missing email parameter, or invalid `sync_options` (`recent_window_days` without `mirror_recent`)"
+            "description": "Bad request - missing email parameter, invalid `sync_options` (`recent_window_days` without\n`mirror_recent`), or `sync_folder_ids` with a folder that does not exist in the mailbox, cannot\nbe synced, or more than 200 folders\n"
           },
           "401": {
             "description": "Not connected to Microsoft 365"
           },
           "403": {
-            "description": "Access denied - user does not have access to the mailbox, the organization's\npricing tier does not include Microsoft 365 integrations (Professional or higher),\nor `mailboxSyncTimeframe` is a long timeframe (`3m`, `6m`, `1y`) not enabled for the organization\n"
+            "description": "Access denied - user does not have access to the mailbox, the organization's\npricing tier does not include Microsoft 365 integrations (Professional or higher),\n`mailboxSyncTimeframe` is a long timeframe (`3m`, `6m`, `1y`) not enabled for the organization,\nor `sync_folder_ids` is not empty and the `outlook-folder-sync` feature is not enabled for the organization\n"
           },
           "409": {
             "description": "The mailbox is already connected to an Outlook connection, or its email address is\nregistered to the organization by another provider. An address the organization\nregistered without a provider is handed over to Outlook instead, keeping its\nassignees and shared inbox.\n"
@@ -1085,6 +1569,11 @@
     "/v2/outlook/mailbox/{email}/sync-options": {
       "put": {
         "operationId": "updateOutlookMailboxSyncOptions",
+        "x-epilot-permissions": [
+          {
+            "action": "email_setting:edit"
+          }
+        ],
         "summary": "Update Outlook Mailbox Sync Options",
         "description": "Replaces the sync options of an already connected Outlook mailbox. The body replaces the stored\noptions entirely. `recent_window_days` is only allowed with `deletion_policy` `mirror_recent`\nand defaults to 30 when omitted.\n",
         "tags": [
@@ -1138,11 +1627,194 @@
         }
       }
     },
+    "/v2/outlook/mailbox/{email}/folders": {
+      "get": {
+        "operationId": "listOutlookMailboxFolders",
+        "x-epilot-permissions": [
+          {
+            "action": "email_setting:create"
+          }
+        ],
+        "summary": "listOutlookMailboxFolders",
+        "description": "Lists the mail folders of an Outlook mailbox that can be synced, for a folder picker.\n\nThe list is flat and in tree order: every folder is directly followed by its child folders, and\n`parent_folder_id` and `path` say where it sits. Inbox and Sent Items are included with\n`selectable: false`, because they are always synced. Drafts, Deleted Items, Junk Email, Outbox,\nConversation History, Sync Issues, Recoverable Items and hidden folders are left out, together\nwith every folder below them.\n\nWorks before the mailbox is connected: the organization's Outlook connection must be able to read\nthe mailbox. Needs the same permission as connecting a mailbox and the `outlook-folder-sync` feature.\n",
+        "tags": [
+          "O365 Outlook Connection"
+        ],
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "email"
+            },
+            "description": "Email address of the Outlook mailbox"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Mail folders of the mailbox",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "folders"
+                  ],
+                  "properties": {
+                    "folders": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OutlookMailFolder"
+                      }
+                    },
+                    "truncated": {
+                      "type": "boolean",
+                      "description": "Set when the mailbox has more folders than one response returns (500); the\nremaining folders are missing from `folders`.\n"
+                    }
+                  }
+                },
+                "example": {
+                  "folders": [
+                    {
+                      "id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAEMAAA=",
+                      "display_name": "Inbox",
+                      "path": "Inbox",
+                      "total_item_count": 1284,
+                      "child_folder_count": 1,
+                      "well_known_name": "inbox",
+                      "selectable": false
+                    },
+                    {
+                      "id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA=",
+                      "display_name": "Teresa",
+                      "parent_folder_id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAEMAAA=",
+                      "path": "Inbox/Teresa",
+                      "total_item_count": 57,
+                      "child_folder_count": 0,
+                      "selectable": true
+                    },
+                    {
+                      "id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAEJAAA=",
+                      "display_name": "Sent Items",
+                      "path": "Sent Items",
+                      "total_item_count": 412,
+                      "child_folder_count": 0,
+                      "well_known_name": "sentitems",
+                      "selectable": false
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The `email` path parameter is not an email address"
+          },
+          "401": {
+            "description": "Not connected to Microsoft 365, or the Outlook access token could not be refreshed"
+          },
+          "403": {
+            "description": "Missing permission, the `outlook-folder-sync` feature is not enabled for the organization, or\nthe organization's Outlook connection cannot read the mailbox\n"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        }
+      }
+    },
+    "/v2/outlook/mailbox/{email}/sync-folders": {
+      "put": {
+        "operationId": "updateOutlookMailboxSyncFolders",
+        "x-epilot-permissions": [
+          {
+            "action": "email_setting:edit"
+          }
+        ],
+        "summary": "updateOutlookMailboxSyncFolders",
+        "description": "Replaces the additional mail folders synced for an already connected Outlook mailbox, next to\nInbox and Sent Items, which are always synced. The body replaces the stored selection entirely;\nan empty list goes back to Inbox and Sent Items only.\n\nMails start syncing for newly selected folders and stop syncing for deselected ones. Mails that\nwere already synced from a deselected folder are not deleted. Every id is checked against the\nmailbox in Outlook, and `display_name` is taken from there. Ids of Inbox and Sent Items are\naccepted and ignored. A folder that is selected already but no longer exists in the mailbox, or\ncan no longer be synced (it was moved to Deleted Items, for example), is dropped from the\nselection instead of failing the request.\n\nA newly selected folder is `pending` until its sync has been set up. With many new folders in\none request some may still be `pending` in the response; they follow on their own.\n\nOnly one change per mailbox runs at a time: a request that overlaps another one answers 409 and\nchanges nothing.\n\nRequires the `outlook-folder-sync` feature.\n",
+        "tags": [
+          "O365 Outlook Connection"
+        ],
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "email"
+            },
+            "description": "Email address of the connected Outlook mailbox"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "sync_folder_ids"
+                ],
+                "properties": {
+                  "sync_folder_ids": {
+                    "$ref": "#/components/schemas/OutlookSyncFolderIds"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Selection replaced; returns the selected folders with their sync status",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "sync_folders"
+                  ],
+                  "properties": {
+                    "sync_folders": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/OutlookSyncFolder"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A newly selected folder id does not exist in the mailbox or cannot be synced (an excluded\nfolder or a folder below one), more than 200 folders were sent, or the `email` path\nparameter is not an email address\n"
+          },
+          "401": {
+            "description": "The Outlook access token could not be refreshed"
+          },
+          "403": {
+            "description": "Missing permission, the `outlook-folder-sync` feature is not enabled for the organization, or\nthe organization's Outlook connection can no longer read the mailbox\n"
+          },
+          "404": {
+            "description": "No Outlook mapping found for this email address"
+          },
+          "409": {
+            "description": "A mailbox sync is running for this mailbox (change the folders once it has finished), or\nanother change to the synced folders of this mailbox is in progress (try again in a moment)\n"
+          },
+          "500": {
+            "description": "Internal server error"
+          }
+        }
+      }
+    },
     "/v2/outlook/mailbox/{email}/sync": {
       "post": {
         "operationId": "startMailboxSync",
         "summary": "Start Mailbox Sync",
-        "description": "Triggers an Outlook mailbox sync for the specified email address.\nSyncs existing emails (inbox + sent items) for the specified timeframe.\n",
+        "description": "Triggers an Outlook mailbox sync for the specified email address.\nSyncs existing emails (inbox + sent items) for the specified timeframe, and after them the mailbox's\nadditional folders (`sync_folders`), if it has any.\n",
         "tags": [
           "O365 Outlook Connection"
         ],
@@ -1261,6 +1933,9 @@
               }
             }
           },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
           "404": {
             "description": "No sync found for this mailbox"
           },
@@ -1279,7 +1954,7 @@
           }
         ],
         "summary": "Estimate Mailbox Sync",
-        "description": "Counts the inbox and sent messages a mailbox sync would import for each timeframe, with the same date filter the\nsync uses, plus an estimated duration. Lets the sync dialog show real volumes before a sync is started.\n",
+        "description": "Counts the inbox and sent messages a mailbox sync would import for each timeframe, with the same date filter the\nsync uses, plus an estimated duration. Lets the sync dialog show real volumes before a sync is started.\nFor a mailbox with additional folders (`sync_folders`), their messages are counted as well.\n",
         "tags": [
           "O365 Outlook Connection"
         ],
@@ -1353,7 +2028,7 @@
       "post": {
         "operationId": "retryMailboxSync",
         "summary": "Retry Failed Messages",
-        "description": "Retries failed messages from a previous sync execution.\nOnly retries messages with status FAILED (not PERMANENTLY_FAILED).\nMessages that fail 3+ retries become PERMANENTLY_FAILED.\n",
+        "description": "Retries failed messages from a previous sync execution.\nOnly retries messages with status FAILED (not PERMANENTLY_FAILED).\nMessages that fail 3+ retries become PERMANENTLY_FAILED.\nFailed messages of additional folders are only retried while the mailbox still has additional folders.\n",
         "tags": [
           "O365 Outlook Connection"
         ],
@@ -2086,7 +2761,7 @@
       "get": {
         "operationId": "getSettings",
         "summary": "getSettings",
-        "description": "Retrieves settings of a specific type for the organization.\n\nIf an `id` is provided, returns only that specific setting.\nOtherwise, returns all settings of the specified type.\n\n## Setting Types\n\n| Type | Description |\n|------|-------------|\n| `signature` | HTML email signatures |\n| `email_domain` | Custom email domains |\n| `email_address` | Sender email addresses |\n| `whitelist_email_address` | Addresses exempt from duplicate detection |\n| `restrict_duplicates_within` | Time window for duplicate email detection |\n| `allowed_recipient_domains` | Extra recipient domains allowed for sandbox org sends |\n| `auto_link_identifier_attributes` | Extra attributes per entity schema that inbound auto-linking treats as identifiers (one per org, returned as a single object) |\n",
+        "description": "Retrieves settings of a specific type for the organization.\n\nIf an `id` is provided, returns only that specific setting.\nOtherwise, returns all settings of the specified type.\n\n## Setting Types\n\n| Type | Description |\n|------|-------------|\n| `signature` | HTML email signatures |\n| `email_domain` | Custom email domains |\n| `email_address` | Sender email addresses |\n| `whitelist_email_address` | Addresses exempt from duplicate detection |\n| `restrict_duplicates_within` | Time window for duplicate email detection |\n| `allowed_recipient_domains` | Extra recipient domains allowed for sandbox org sends |\n| `auto_link_identifier_attributes` | Extra attributes per entity schema that inbound auto-linking treats as identifiers (one per org, returned as a single object) |\n| `default_header_partial` | The partial new email templates start with as their header (one per org, returned as a single object) |\n| `default_footer_partial` | The partial new email templates start with as their footer (one per org, returned as a single object) |\n",
         "tags": [
           "Settings"
         ],
@@ -2159,7 +2834,7 @@
       "post": {
         "operationId": "addSetting",
         "summary": "addSetting",
-        "description": "Creates a new setting of the specified type.\n\nThe setting type determines which fields are applicable:\n- **signature**: Requires `name`, `value` (plain text), and `html` (HTML content)\n- **email_domain**: Requires `value` (domain name)\n- **whitelist_email_address**: Requires `value` (email address)\n- **restrict_duplicates_within**: Requires `value` (time duration like \"5m\", \"1d\")\n- **allowed_recipient_domains**: Requires `value` (recipient domain, e.g. \"partner-company.de\")\n- **auto_link_identifier_attributes**: Requires `schemas`. One setting per organization: posting again replaces it\n\nRequires the `email_setting:create` permission. The organization holds a single\n`restrict_duplicates_within` and a single `auto_link_identifier_attributes` value, so once\nit has one, adding it again changes it and requires `email_setting:edit` instead.\n",
+        "description": "Creates a new setting of the specified type.\n\nThe setting type determines which fields are applicable:\n- **signature**: Requires `name`, `value` (plain text), and `html` (HTML content)\n- **email_domain**: Refused with 400. Use `addDomain`\n- **whitelist_email_address**: Requires `value` (email address)\n- **restrict_duplicates_within**: Requires `value` (time duration like \"5m\", \"1d\")\n- **allowed_recipient_domains**: Requires `value` (recipient domain, e.g. \"partner-company.de\")\n- **auto_link_identifier_attributes**: Requires `schemas`. One setting per organization: posting again replaces it\n- **default_header_partial** / **default_footer_partial**: Requires `value` (the id of an email\n  template of type partial). One setting per organization: posting again replaces it, and\n  deleting it leaves new templates without a default header or footer\n- **email_address**: Requires `address`. `id`, if sent, must be the address (case-insensitive)\n  and is set from it otherwise. Reserved epilot mailbox names (such as `no-reply`) on epilot\n  domains are refused, and an address with `is_epilot_email_address: true` must be on the\n  messaging domain (@messaging.epilot.cloud in production). Each is a 400.\n\nRequires the `email_setting:create` permission. The organization holds a single value of\n`restrict_duplicates_within`, `auto_link_identifier_attributes`, `default_header_partial` and\n`default_footer_partial`, so once it has one, adding it again changes it and requires\n`email_setting:edit` instead.\n",
         "tags": [
           "Settings"
         ],
@@ -2215,6 +2890,13 @@
                       ]
                     }
                   }
+                },
+                "set_default_header_partial": {
+                  "summary": "Start new email templates with this partial as their header",
+                  "value": {
+                    "type": "default_header_partial",
+                    "value": "3f1c2a9e-7b4d-4e8a-9c21-5d6f0a1b2c3d"
+                  }
                 }
               }
             }
@@ -2242,7 +2924,7 @@
       "delete": {
         "operationId": "deleteSetting",
         "summary": "deleteSetting",
-        "description": "Deletes a setting by its ID and type.\n\nBoth the `id` and `type` are required to uniquely identify the setting to delete.\n\n**Warning**: This action cannot be undone.\n",
+        "description": "Deletes a setting by its ID and type.\n\nBoth the `id` and `type` are required to uniquely identify the setting to delete.\n\nAn `email_domain` is refused with 400. Use `deleteDomain`.\n\n**Warning**: This action cannot be undone.\n",
         "tags": [
           "Settings"
         ],
@@ -2292,7 +2974,7 @@
       "post": {
         "operationId": "updateSetting",
         "summary": "updateSetting",
-        "description": "Updates an existing setting identified by its ID.\n\nInclude the `type` field in the request body to specify which setting type\nis being updated. Only the fields provided will be updated.\n\nReturns 404 if no setting of that type exists with the given ID.\n",
+        "description": "Updates an existing setting identified by its ID.\n\nInclude the `type` field in the request body to specify which setting type\nis being updated. Only the fields provided will be updated.\n\nReturns 404 if no setting of that type exists with the given ID.\n\nOn an `email_address`, the body's `id`, `address`, `is_epilot_email_address` and `is_primary`\nare ignored (the stored values are kept). An inactive epilot address that is not on the\nmessaging domain cannot be re-activated: a body with `is_active: true` is refused with 400.\n\nAn `email_domain` is refused with 400. Use the domain endpoints.\n",
         "tags": [
           "Settings"
         ],
@@ -2348,7 +3030,7 @@
       "post": {
         "operationId": "addDomain",
         "summary": "addDomain",
-        "description": "Adds a custom email domain to the organization.\n\nAfter adding the domain, you must:\n1. Configure the required DNS records (provided in the response)\n2. Verify the domain using the verification endpoint\n\nUntil verification is complete, the domain cannot be used for sending emails.\n",
+        "description": "Adds a custom email domain to the organization.\n\nAfter adding the domain, you must:\n1. Configure the required DNS records (provided in the response)\n2. Verify the domain using the verification endpoint\n\nUntil verification is complete, the domain cannot be used for sending emails.\n\nThe domain is stored in lower case. Returns 400 if it is already in use.\n",
         "tags": [
           "Domains"
         ],
@@ -2656,6 +3338,42 @@
       "NoContent": {
         "description": "Success"
       },
+      "ListPartnerSharesSuccessResponse": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/ResourcePartnerShares"
+              }
+            }
+          }
+        }
+      },
+      "ResourcePartnerSharesSuccessResponse": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ResourcePartnerShares"
+            }
+          }
+        }
+      },
+      "ListSharedWithMeSuccessResponse": {
+        "description": "Success",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/SharedWithMeVendor"
+              }
+            }
+          }
+        }
+      },
       "CreateSharedInboxSuccessResponse": {
         "description": "Success",
         "content": {
@@ -2769,6 +3487,20 @@
           }
         }
       },
+      "ServiceUnavailable": {
+        "description": "A dependency the answer relies on (such as feature flag evaluation) is unavailable. The request can be\nretried; the response must not be read as an empty result.\n",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/ErrorResponse"
+            },
+            "example": {
+              "error": "Temporarily unavailable, retry later",
+              "status": 503
+            }
+          }
+        }
+      },
       "PricingTierRequired": {
         "description": "The organization's pricing tier does not include Microsoft 365 integrations\n(Outlook, MS Teams). Requires the Professional pricing tier or higher; sandbox\norganizations are exempt.\n",
         "content": {
@@ -2837,6 +3569,25 @@
             "value": "default"
           }
         }
+      },
+      "PartnerShareResourceType": {
+        "name": "resource_type",
+        "in": "path",
+        "required": true,
+        "description": "The kind of resource shared.",
+        "schema": {
+          "$ref": "#/components/schemas/PartnerShareResourceType"
+        }
+      },
+      "PartnerShareResourceId": {
+        "name": "resource_id",
+        "in": "path",
+        "required": true,
+        "description": "The email address itself for `email_address`, in any casing: addresses are matched and shared in their\nlower-cased form, also when the address setting was created with capitals. The shared inbox ID for\n`shared_inbox`.\n",
+        "schema": {
+          "type": "string"
+        },
+        "example": "service@vendor.de"
       }
     },
     "securitySchemes": {
@@ -2914,38 +3665,36 @@
             "format": "date-time"
           },
           "inbox": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "$ref": "#/components/schemas/MailboxSyncFolderStatuses"
-              },
-              "total_messages": {
-                "type": "integer"
-              },
-              "processed_messages": {
-                "type": "integer"
-              },
-              "failed_messages": {
-                "type": "integer"
-              }
-            }
+            "$ref": "#/components/schemas/MailboxSyncFolderProgress"
           },
           "sent_items": {
-            "type": "object",
-            "properties": {
-              "status": {
-                "$ref": "#/components/schemas/MailboxSyncFolderStatuses"
-              },
-              "total_messages": {
-                "type": "integer"
-              },
-              "processed_messages": {
-                "type": "integer"
-              },
-              "failed_messages": {
-                "type": "integer"
+            "$ref": "#/components/schemas/MailboxSyncFolderProgress"
+          },
+          "other_folders": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MailboxSyncFolderProgress"
               }
-            }
+            ],
+            "description": "Combined progress of the mailbox's additional folders (`sync_folders`), which are imported together after\nInbox and Sent Items. Only present when the sync imports additional folders; absent for a mailbox that\nsyncs only Inbox and Sent Items, and on syncs started before additional folders existed.\n"
+          }
+        }
+      },
+      "MailboxSyncFolderProgress": {
+        "type": "object",
+        "description": "Progress of one part of a mailbox sync.",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/MailboxSyncFolderStatuses"
+          },
+          "total_messages": {
+            "type": "integer"
+          },
+          "processed_messages": {
+            "type": "integer"
+          },
+          "failed_messages": {
+            "type": "integer"
           }
         }
       },
@@ -2994,8 +3743,13 @@
           "sent_messages": {
             "type": "integer"
           },
+          "other_messages": {
+            "type": "integer",
+            "description": "Messages in the mailbox's additional folders (`sync_folders`) together. Only present when the mailbox\nhas additional folders.\n"
+          },
           "total_messages": {
-            "type": "integer"
+            "type": "integer",
+            "description": "All messages the sync would import, `other_messages` included."
           },
           "estimated_duration_seconds": {
             "type": "integer",
@@ -3048,8 +3802,8 @@
         "properties": {
           "address": {
             "type": "string",
-            "description": "The epilot email address to provision (must be on @epilot.cloud domain)",
-            "example": "mycompany@epilot.cloud"
+            "description": "The epilot email address to provision (must be on the messaging domain, @messaging.epilot.cloud in production)",
+            "example": "mycompany@messaging.epilot.cloud"
           }
         }
       },
@@ -3228,7 +3982,7 @@
               },
               "is_epilot_email_address": {
                 "type": "boolean",
-                "description": "Whether this is an epilot-managed address (@epilot.cloud)",
+                "description": "Whether this is the organization's epilot-managed address. An address with this flag must\nbe on the messaging domain (@messaging.epilot.cloud in production); other addresses are not\ndomain-restricted.\n",
                 "example": false
               },
               "provider": {
@@ -3243,6 +3997,195 @@
             }
           }
         ]
+      },
+      "WhatsAppError": {
+        "type": "object",
+        "required": [
+          "status",
+          "error",
+          "code"
+        ],
+        "properties": {
+          "status": {
+            "type": "integer"
+          },
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "WHATSAPP_CHANNEL_DISABLED",
+              "WHATSAPP_NOT_CONFIGURED",
+              "WHATSAPP_CODE_EXCHANGE_FAILED",
+              "WHATSAPP_SUBSCRIBE_FAILED",
+              "WHATSAPP_PHONE_LOOKUP_FAILED",
+              "WHATSAPP_SECRET_STORE_FAILED",
+              "WHATSAPP_NUMBER_ALREADY_CONNECTED",
+              "WHATSAPP_ACCOUNT_NOT_FOUND",
+              "WHATSAPP_NUMBER_NOT_FOUND",
+              "WHATSAPP_SHARED_INBOX_NOT_FOUND"
+            ]
+          }
+        }
+      },
+      "WhatsAppStatus": {
+        "type": "object",
+        "required": [
+          "connected",
+          "accounts"
+        ],
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "description": "Whether at least one phone number is connected"
+          },
+          "accounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "waba_id",
+                "business_name",
+                "connected_by",
+                "connected_at",
+                "numbers"
+              ],
+              "properties": {
+                "waba_id": {
+                  "type": "string"
+                },
+                "business_name": {
+                  "type": "string"
+                },
+                "connected_by": {
+                  "type": "string",
+                  "description": "User ID who connected the account"
+                },
+                "connected_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "numbers": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "phone_number_id",
+                      "display_phone_number",
+                      "verified_name",
+                      "status"
+                    ],
+                    "properties": {
+                      "phone_number_id": {
+                        "type": "string"
+                      },
+                      "display_phone_number": {
+                        "type": "string",
+                        "description": "E.164 with leading `+`",
+                        "example": "+4915123456789"
+                      },
+                      "verified_name": {
+                        "type": "string"
+                      },
+                      "quality_rating": {
+                        "type": "string",
+                        "example": "GREEN"
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "connected",
+                          "disconnected"
+                        ]
+                      },
+                      "shared_inbox_id": {
+                        "type": "string",
+                        "description": "Shared inbox that new conversations with this number are filed in. Absent means the organization's default inbox."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "WhatsAppNumberHealth": {
+        "type": "object",
+        "description": "What Meta says about a WhatsApp phone number at the time of the call",
+        "required": [
+          "phone_number_id",
+          "checked_at",
+          "can_send_message",
+          "issues"
+        ],
+        "properties": {
+          "phone_number_id": {
+            "type": "string"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "can_send_message": {
+            "type": "string",
+            "enum": [
+              "AVAILABLE",
+              "LIMITED",
+              "BLOCKED",
+              "UNKNOWN"
+            ],
+            "description": "Meta's verdict on whether the number can send messages, across the number, its account, the business\nand the app. `LIMITED` means it can, with limitations. `UNKNOWN` means Meta gave no verdict.\n"
+          },
+          "status": {
+            "type": "string",
+            "description": "Meta's own status of the number. A number sends and receives only when it is `CONNECTED`.",
+            "example": "CONNECTED"
+          },
+          "quality_rating": {
+            "type": "string",
+            "description": "Meta's current quality rating of the number",
+            "example": "GREEN"
+          },
+          "issues": {
+            "type": "array",
+            "description": "What stands in the way, in Meta's own words. Blocking issues come first. Empty when nothing does.",
+            "items": {
+              "type": "object",
+              "required": [
+                "entity_type",
+                "severity",
+                "description"
+              ],
+              "properties": {
+                "entity_type": {
+                  "type": "string",
+                  "description": "The part Meta reports on",
+                  "example": "PHONE_NUMBER"
+                },
+                "severity": {
+                  "type": "string",
+                  "enum": [
+                    "blocking",
+                    "limiting"
+                  ]
+                },
+                "description": {
+                  "type": "string"
+                },
+                "solution": {
+                  "type": "string",
+                  "description": "What Meta suggests to do about a blocking issue"
+                },
+                "error_code": {
+                  "type": "integer",
+                  "description": "Meta's code of a blocking issue"
+                }
+              }
+            }
+          }
+        }
       },
       "OutlookDisconnectError": {
         "type": "object",
@@ -3462,6 +4405,215 @@
           }
         ]
       },
+      "PartnerShareResourceType": {
+        "type": "string",
+        "enum": [
+          "email_address",
+          "shared_inbox"
+        ]
+      },
+      "SetResourcePartnerSharesPayload": {
+        "type": "object",
+        "required": [
+          "partner_org_ids"
+        ],
+        "properties": {
+          "partner_org_ids": {
+            "type": "array",
+            "description": "The partner organizations to share with. Replaces the current list; empty stops sharing.",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "minLength": 1
+            },
+            "example": [
+              "20000981"
+            ]
+          },
+          "include_addresses": {
+            "type": "boolean",
+            "description": "Shared inboxes only: whether the partners may also send from the inbox's sender addresses. Without them\npartners still work the inbox's threads but can't send as the inbox. Ignored for sender addresses.\nOmitted keeps the inbox's current setting; only an explicit `true` or `false` changes it. An inbox that\nisn't shared with anyone yet has no setting, and then shares its addresses.\n"
+          }
+        }
+      },
+      "ResourcePartnerShares": {
+        "type": "object",
+        "description": "The partner organizations one sender address or shared inbox is shared with.",
+        "required": [
+          "resource_type",
+          "resource_id",
+          "partner_org_ids"
+        ],
+        "properties": {
+          "resource_type": {
+            "$ref": "#/components/schemas/PartnerShareResourceType"
+          },
+          "resource_id": {
+            "type": "string",
+            "description": "The email address itself, trimmed and lower-cased, for `email_address`; the shared inbox ID for\n`shared_inbox`.\n",
+            "example": "service@vendor.de"
+          },
+          "partner_org_ids": {
+            "type": "array",
+            "description": "The partners the resource is shared with directly.",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "20000981"
+            ]
+          },
+          "include_addresses": {
+            "type": "boolean",
+            "description": "Shared inboxes only. Whether the partners may also send from the inbox's sender addresses."
+          },
+          "sharing_enabled": {
+            "type": "boolean",
+            "description": "`getResourcePartnerShares` only. False while the `partner-shared-inboxes` feature flag is off for the\norganization: `partner_org_ids` is then empty without meaning \"no partners\", and must not be used to\nrevoke access. True otherwise. Absent in older responses, which callers should read as true.\n"
+          },
+          "shared_through": {
+            "type": "array",
+            "description": "Sender addresses only. The partners that get the address through its shared inbox, because the inbox is\nshared with them with `include_addresses` on.\n",
+            "items": {
+              "type": "object",
+              "required": [
+                "shared_inbox_id",
+                "partner_org_ids"
+              ],
+              "properties": {
+                "shared_inbox_id": {
+                  "type": "string"
+                },
+                "partner_org_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "SharedEmailAddress": {
+        "type": "object",
+        "description": "A vendor's sender address as a partner sees it. Its configuration stays with the vendor.",
+        "required": [
+          "address"
+        ],
+        "properties": {
+          "address": {
+            "type": "string",
+            "example": "service@vendor.de"
+          },
+          "name": {
+            "type": "string",
+            "description": "Display name of the address",
+            "example": "Vendor Service"
+          },
+          "shared_inbox_id": {
+            "type": "string",
+            "description": "The vendor's shared inbox the address belongs to, when that inbox is shared too.",
+            "example": "a10bd0ff-4391-4cfc-88ee-b19d718a9bf7"
+          },
+          "default_signature": {
+            "$ref": "#/components/schemas/SharedSignature"
+          }
+        }
+      },
+      "SharedSignature": {
+        "type": "object",
+        "description": "The vendor's default signature of a shared address, read-only for the partner. Present only when the address\nhas a default signature and that signature is enabled. No other vendor signature is shared.\n",
+        "required": [
+          "id",
+          "html",
+          "text"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "3f6c1a2e-9b7d-4c1e-8f2a-5d6e7f8a9b0c"
+          },
+          "name": {
+            "type": "string",
+            "example": "Vendor Service signature"
+          },
+          "html": {
+            "type": "string",
+            "example": "<p>Kind regards,<br/>Vendor Service</p>"
+          },
+          "text": {
+            "type": "string",
+            "example": "Kind regards, Vendor Service"
+          }
+        }
+      },
+      "SharedInboxSummary": {
+        "type": "object",
+        "description": "A vendor's shared inbox as a partner sees it. Assignees stay with the vendor.",
+        "required": [
+          "id",
+          "name",
+          "color",
+          "bucket_ids"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "a10bd0ff-4391-4cfc-88ee-b19d718a9bf7"
+          },
+          "name": {
+            "type": "string",
+            "example": "Customer Service"
+          },
+          "color": {
+            "type": "string",
+            "example": "#4CAF50"
+          },
+          "description": {
+            "type": "string",
+            "example": "Incoming customer requests"
+          },
+          "bucket_ids": {
+            "type": "array",
+            "description": "The vendor's buckets in this inbox. A thread's `bucket_id` among them means the thread is in this inbox.",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "bucket-abc"
+            ]
+          }
+        }
+      },
+      "SharedWithMeVendor": {
+        "type": "object",
+        "description": "What one vendor organization shares with the caller's organization.",
+        "required": [
+          "vendor_org_id",
+          "email_addresses",
+          "shared_inboxes"
+        ],
+        "properties": {
+          "vendor_org_id": {
+            "type": "string",
+            "example": "20000936"
+          },
+          "email_addresses": {
+            "type": "array",
+            "description": "Addresses the partner may send from when acting for this vendor: those shared directly and those\nbelonging to a shared inbox. Inactive addresses are left out.\n",
+            "items": {
+              "$ref": "#/components/schemas/SharedEmailAddress"
+            }
+          },
+          "shared_inboxes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SharedInboxSummary"
+            }
+          }
+        }
+      },
       "SettingsResponse": {
         "oneOf": [
           {
@@ -3537,6 +4689,106 @@
           },
           "sync_options": {
             "$ref": "#/components/schemas/OutlookMailboxSyncOptions"
+          },
+          "sync_folders": {
+            "type": "array",
+            "description": "Additional mail folders synced next to Inbox and Sent Items. Absent or empty when only\nInbox and Sent Items are synced.\n",
+            "items": {
+              "$ref": "#/components/schemas/OutlookSyncFolder"
+            }
+          }
+        }
+      },
+      "OutlookSyncFolderIds": {
+        "type": "array",
+        "description": "Ids of the additional mail folders to sync next to Inbox and Sent Items, as returned by\n`listOutlookMailboxFolders`. At most 200 folders; duplicates are ignored.\n",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "example": [
+          "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA="
+        ]
+      },
+      "OutlookMailFolder": {
+        "type": "object",
+        "description": "A mail folder of an Outlook mailbox, as listed from Microsoft Graph.",
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Microsoft Graph id of the folder; the value to send in `sync_folder_ids`.",
+            "example": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA="
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Name of the folder in Outlook",
+            "example": "Teresa"
+          },
+          "parent_folder_id": {
+            "type": "string",
+            "description": "Id of the folder this folder sits in. Absent for a top-level folder."
+          },
+          "path": {
+            "type": "string",
+            "description": "Names of the folder and the folders above it, joined with `/`.",
+            "example": "Inbox/Teresa"
+          },
+          "total_item_count": {
+            "type": "integer",
+            "description": "Number of mails in the folder, not counting its child folders",
+            "example": 57
+          },
+          "child_folder_count": {
+            "type": "integer",
+            "description": "Number of folders directly below this folder",
+            "example": 0
+          },
+          "well_known_name": {
+            "type": "string",
+            "enum": [
+              "inbox",
+              "sentitems"
+            ],
+            "description": "Only set on Inbox and Sent Items."
+          },
+          "selectable": {
+            "type": "boolean",
+            "description": "Whether the folder can be sent in `sync_folder_ids`. False for Inbox and Sent Items, which\nare always synced.\n"
+          }
+        }
+      },
+      "OutlookSyncFolder": {
+        "type": "object",
+        "description": "An additional mail folder selected for sync on a connected Outlook mailbox.",
+        "required": [
+          "id",
+          "display_name"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Microsoft Graph id of the folder",
+            "example": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA="
+          },
+          "display_name": {
+            "type": "string",
+            "description": "Name of the folder in Outlook when it was selected",
+            "example": "Teresa"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending",
+              "error",
+              "not_found"
+            ],
+            "readOnly": true,
+            "description": "- `active`: new mails in the folder are synced.\n- `pending`: the folder is selected, syncing has not been set up yet.\n- `error`: setting up the sync failed; it is retried, or save the selection again.\n- `not_found`: the folder no longer exists in Outlook.\n"
           }
         }
       },
@@ -4038,6 +5290,20 @@
           "auto_link_identifier_attributes"
         ]
       },
+      "DefaultHeaderPartialSetting": {
+        "type": "string",
+        "description": "- The partial (an email template of type partial) new email templates start with as their header.\n- Stored in `value`: the partial's id.\n- Only one value per organization: posting again replaces it, and listing returns a single object.\n",
+        "enum": [
+          "default_header_partial"
+        ]
+      },
+      "DefaultFooterPartialSetting": {
+        "type": "string",
+        "description": "- The partial (an email template of type partial) new email templates start with as their footer.\n- Stored in `value`: the partial's id.\n- Only one value per organization: posting again replaces it, and listing returns a single object.\n",
+        "enum": [
+          "default_footer_partial"
+        ]
+      },
       "AutoLinkIdentifierAttribute": {
         "type": "object",
         "additionalProperties": false,
@@ -4085,12 +5351,18 @@
           },
           {
             "$ref": "#/components/schemas/AutoLinkIdentifierAttributesSetting"
+          },
+          {
+            "$ref": "#/components/schemas/DefaultHeaderPartialSetting"
+          },
+          {
+            "$ref": "#/components/schemas/DefaultFooterPartialSetting"
           }
         ]
       },
       "Setting": {
         "type": "object",
-        "description": "Generic setting object used for various email configuration types.\nThe applicable fields depend on the setting type:\n- **signature**: Uses `name`, `value` (plain text), and `html` (rich text)\n- **email_domain**: Uses `value` (domain name)\n- **whitelist_email_address**: Uses `value` (email address)\n- **restrict_duplicates_within**: Uses `value` (time duration)\n- **allowed_recipient_domains**: Uses `value` (recipient domain allowed for sandbox sends)\n- **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)\n  and `excluded_senders` (sender addresses or domains never auto-linked)\n",
+        "description": "Generic setting object used for various email configuration types.\nThe applicable fields depend on the setting type:\n- **signature**: Uses `name`, `value` (plain text), and `html` (rich text)\n- **email_domain**: Uses `value` (domain name)\n- **whitelist_email_address**: Uses `value` (email address)\n- **restrict_duplicates_within**: Uses `value` (time duration)\n- **allowed_recipient_domains**: Uses `value` (recipient domain allowed for sandbox sends)\n- **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)\n  and `excluded_senders` (sender addresses or domains never auto-linked)\n- **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)\n",
         "required": [
           "type"
         ],
@@ -4115,7 +5387,7 @@
           },
           "value": {
             "type": "string",
-            "description": "The setting value. Interpretation depends on type:\n- signature: Plain text version of the signature\n- email_domain: Domain name (e.g., \"yourcompany.com\")\n- whitelist_email_address: Email address to whitelist\n- restrict_duplicates_within: Time duration (e.g., \"5m\", \"1d\")\n",
+            "description": "The setting value. Interpretation depends on type:\n- signature: Plain text version of the signature\n- email_domain: Domain name (e.g., \"yourcompany.com\")\n- whitelist_email_address: Email address to whitelist\n- restrict_duplicates_within: Time duration (e.g., \"5m\", \"1d\")\n- default_header_partial / default_footer_partial: Id of the partial email template\n",
             "example": "Best regards, The Team"
           },
           "html": {
