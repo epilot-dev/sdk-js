@@ -69,7 +69,7 @@
           }
         ],
         "summary": "sendMessage",
-        "description": "Send an email message\n\nRequires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the\nrequest starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only\n`message:send` is required. Checked with the caller's token before the send is queued (403).\n\nWith `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a plain-text reply on a WhatsApp\nthread, sent synchronously; the response is the stored SENT message.\n",
+        "description": "Send an email message\n\nRequires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the\nrequest starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only\n`message:send` is required. Checked with the caller's token before the send is queued (403).\n\nWith `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a text or file reply on a WhatsApp\nthread, sent synchronously; the response is the stored SENT message.\n",
         "tags": [
           "Messages"
         ],
@@ -125,7 +125,7 @@
             }
           },
           "502": {
-            "description": "WhatsApp only (`code` `WHATSAPP_SEND_FAILED`) - the WhatsApp Cloud API did not accept the message.",
+            "description": "WhatsApp only: `code` is `WHATSAPP_SEND_FAILED` (WhatsApp refused the message), `WHATSAPP_FILE_NOT_SENT`\n(the file could not be read or handed to WhatsApp) or `WHATSAPP_SEND_UNKNOWN` (WhatsApp did not confirm\nthe message: the customer may have it). Nothing was sent in the first two cases.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -3819,10 +3819,9 @@
       },
       "WhatsAppMessageRequestParams": {
         "type": "object",
-        "description": "A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never\nfrom the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's\nlast message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.\n",
+        "description": "A text, or one photo or PDF with an optional caption, on a WhatsApp thread. The business number and the customer come from the thread, never\nfrom the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's\nlast message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.\n",
         "required": [
-          "channel",
-          "text"
+          "channel"
         ],
         "additionalProperties": true,
         "properties": {
@@ -3845,8 +3844,34 @@
           "text": {
             "type": "string",
             "maxLength": 4096,
-            "description": "Message body. No attachments, cc or bcc.",
+            "description": "The message, or the caption (up to 1024 characters) of `file`. Required without `file`. No cc or bcc.",
             "example": "Hallo Erika, dein Zählerstand ist angekommen."
+          },
+          "file": {
+            "type": "object",
+            "description": "One file entity to send: a JPEG or PNG of up to 5 MB or a PDF of up to 25 MB, else 400\n`WHATSAPP_FILE_NOT_SUPPORTED`. The caller must be able to view it. It stays private: its content is\nhanded to WhatsApp, never a link.\n",
+            "properties": {
+              "$relation": {
+                "type": "array",
+                "description": "Exactly one file, else 400 `WHATSAPP_INVALID_REQUEST`.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "entity_id": {
+                      "type": "string",
+                      "example": "8f0a1c52-0c3e-4a0e-9a51-1f0c5f0b7f11"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "send_id": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "description": "The client's own ID of this message, unique within the thread. A request with an ID that was used before\nsends nothing: it returns the message sent then, or 502 `WHATSAPP_SEND_UNKNOWN` while that one's outcome is\nopen. An ID is free again when the message was certainly not sent. Kept for 7 days.\n",
+            "example": "0b7f2a0e-5b1c-4a53-9a43-3f6f0c8f7a10"
           }
         }
       },
@@ -3869,7 +3894,10 @@
               "WHATSAPP_NOT_A_WHATSAPP_THREAD",
               "WHATSAPP_WINDOW_CLOSED",
               "WHATSAPP_NOT_CONNECTED",
-              "WHATSAPP_SEND_FAILED"
+              "WHATSAPP_FILE_NOT_SUPPORTED",
+              "WHATSAPP_FILE_NOT_SENT",
+              "WHATSAPP_SEND_FAILED",
+              "WHATSAPP_SEND_UNKNOWN"
             ]
           }
         }

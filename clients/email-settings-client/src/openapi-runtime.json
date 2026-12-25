@@ -140,6 +140,57 @@
         "responses": {}
       }
     },
+    "/v2/email-settings/partner-shares": {
+      "get": {
+        "operationId": "listPartnerShares",
+        "responses": {}
+      }
+    },
+    "/v2/email-settings/partner-shares/{resource_type}/{resource_id}": {
+      "get": {
+        "operationId": "getResourcePartnerShares",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceType"
+          },
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceId"
+          }
+        ],
+        "responses": {}
+      },
+      "put": {
+        "operationId": "setResourcePartnerShares",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceType"
+          },
+          {
+            "$ref": "#/components/parameters/PartnerShareResourceId"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/email-settings/shared-with-me": {
+      "get": {
+        "operationId": "listSharedWithMe",
+        "parameters": [
+          {
+            "name": "vendor_org_id",
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
+    },
     "/v2/outlook/connect": {
       "post": {
         "operationId": "connectOutlook",
@@ -204,6 +255,70 @@
         "responses": {}
       }
     },
+    "/v2/channels/whatsapp/connect": {
+      "post": {
+        "operationId": "connectWhatsApp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/channels/whatsapp/status": {
+      "get": {
+        "operationId": "getWhatsAppStatus",
+        "responses": {}
+      }
+    },
+    "/v2/channels/whatsapp/disconnect": {
+      "post": {
+        "operationId": "disconnectWhatsApp",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/channels/whatsapp/numbers/{phone_number_id}/shared-inbox": {
+      "parameters": [
+        {
+          "name": "phone_number_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp phone number connected to the organization"
+        }
+      ],
+      "put": {
+        "operationId": "setWhatsAppNumberSharedInbox",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/channels/whatsapp/numbers/{phone_number_id}/health": {
+      "parameters": [
+        {
+          "name": "phone_number_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp phone number connected to the organization"
+        }
+      ],
+      "get": {
+        "operationId": "getWhatsAppNumberHealth",
+        "responses": {}
+      }
+    },
     "/v2/outlook/mailbox/connect": {
       "post": {
         "operationId": "connectOutlookMailbox",
@@ -232,6 +347,38 @@
     "/v2/outlook/mailbox/{email}/sync-options": {
       "put": {
         "operationId": "updateOutlookMailboxSyncOptions",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/outlook/mailbox/{email}/folders": {
+      "get": {
+        "operationId": "listOutlookMailboxFolders",
+        "parameters": [
+          {
+            "name": "email",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/outlook/mailbox/{email}/sync-folders": {
+      "put": {
+        "operationId": "updateOutlookMailboxSyncFolders",
         "parameters": [
           {
             "name": "email",
@@ -660,6 +807,21 @@
         }
       },
       "NoContent": {},
+      "ListPartnerSharesSuccessResponse": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "ResourcePartnerSharesSuccessResponse": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "ListSharedWithMeSuccessResponse": {
+        "content": {
+          "application/json": {}
+        }
+      },
       "CreateSharedInboxSuccessResponse": {
         "content": {
           "application/json": {}
@@ -705,6 +867,11 @@
           "application/json": {}
         }
       },
+      "ServiceUnavailable": {
+        "content": {
+          "application/json": {}
+        }
+      },
       "PricingTierRequired": {
         "content": {
           "application/json": {}
@@ -724,6 +891,16 @@
       },
       "SharedInboxId": {
         "name": "id",
+        "in": "path",
+        "required": true
+      },
+      "PartnerShareResourceType": {
+        "name": "resource_type",
+        "in": "path",
+        "required": true
+      },
+      "PartnerShareResourceId": {
+        "name": "resource_id",
         "in": "path",
         "required": true
       }
