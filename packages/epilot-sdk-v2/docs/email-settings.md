@@ -43,6 +43,12 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 **Inbox buckets**
 - [`listInboxBuckets`](#listinboxbuckets)
 
+**Partner sharing**
+- [`listPartnerShares`](#listpartnershares)
+- [`getResourcePartnerShares`](#getresourcepartnershares)
+- [`setResourcePartnerShares`](#setresourcepartnershares)
+- [`listSharedWithMe`](#listsharedwithme)
+
 **O365 Outlook Connection**
 - [`connectOutlook`](#connectoutlook)
 - [`getOutlookConnectionStatus`](#getoutlookconnectionstatus)
@@ -53,6 +59,8 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`connectOutlookMailbox`](#connectoutlookmailbox)
 - [`disconnectOutlookMailbox`](#disconnectoutlookmailbox)
 - [`updateOutlookMailboxSyncOptions`](#updateoutlookmailboxsyncoptions)
+- [`listOutlookMailboxFolders`](#listoutlookmailboxfolders)
+- [`updateOutlookMailboxSyncFolders`](#updateoutlookmailboxsyncfolders)
 - [`startMailboxSync`](#startmailboxsync)
 - [`getMailboxSyncStatus`](#getmailboxsyncstatus)
 - [`getMailboxSyncEstimate`](#getmailboxsyncestimate)
@@ -65,6 +73,11 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`connectMsTeams`](#connectmsteams)
 - [`disconnectMsTeams`](#disconnectmsteams)
 - [`getMsTeamsStatus`](#getmsteamsstatus)
+- [`connectWhatsApp`](#connectwhatsapp)
+- [`getWhatsAppStatus`](#getwhatsappstatus)
+- [`disconnectWhatsApp`](#disconnectwhatsapp)
+- [`setWhatsAppNumberSharedInbox`](#setwhatsappnumbersharedinbox)
+- [`getWhatsAppNumberHealth`](#getwhatsappnumberhealth)
 
 **Custom SMTP**
 - [`listSmtpConnections`](#listsmtpconnections)
@@ -94,6 +107,7 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 **Schemas**
 - [`ConnectOutlookRequest`](#connectoutlookrequest)
 - [`MailboxSyncStatus`](#mailboxsyncstatus)
+- [`MailboxSyncFolderProgress`](#mailboxsyncfolderprogress)
 - [`MailboxSyncStatuses`](#mailboxsyncstatuses)
 - [`MailboxSyncFolderStatuses`](#mailboxsyncfolderstatuses)
 - [`MailboxSyncEstimate`](#mailboxsyncestimate)
@@ -104,15 +118,28 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`UpdateEmailAddressPayload`](#updateemailaddresspayload)
 - [`CreateEmailAddressPayload`](#createemailaddresspayload)
 - [`EmailAddressResponse`](#emailaddressresponse)
+- [`WhatsAppError`](#whatsapperror)
+- [`WhatsAppStatus`](#whatsappstatus)
+- [`WhatsAppNumberHealth`](#whatsappnumberhealth)
 - [`OutlookDisconnectError`](#outlookdisconnecterror)
 - [`ErrorResponse`](#errorresponse)
 - [`SettingMeta`](#settingmeta)
 - [`UpdateSharedInboxPayload`](#updatesharedinboxpayload)
 - [`CreateSharedInboxPayload`](#createsharedinboxpayload)
 - [`SharedInboxResponse`](#sharedinboxresponse)
+- [`PartnerShareResourceType`](#partnershareresourcetype)
+- [`SetResourcePartnerSharesPayload`](#setresourcepartnersharespayload)
+- [`ResourcePartnerShares`](#resourcepartnershares)
+- [`SharedEmailAddress`](#sharedemailaddress)
+- [`SharedSignature`](#sharedsignature)
+- [`SharedInboxSummary`](#sharedinboxsummary)
+- [`SharedWithMeVendor`](#sharedwithmevendor)
 - [`SettingsResponse`](#settingsresponse)
 - [`OutlookMailboxSyncOptions`](#outlookmailboxsyncoptions)
 - [`ConnectedOutlookEmail`](#connectedoutlookemail)
+- [`OutlookSyncFolderIds`](#outlooksyncfolderids)
+- [`OutlookMailFolder`](#outlookmailfolder)
+- [`OutlookSyncFolder`](#outlooksyncfolder)
 - [`OutlookConnectionError`](#outlookconnectionerror)
 - [`CalendarAdminConsentStatus`](#calendaradminconsentstatus)
 - [`MyCalendarConnectionResponse`](#mycalendarconnectionresponse)
@@ -131,6 +158,8 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`RestrictDuplicatesWithinSetting`](#restrictduplicateswithinsetting)
 - [`AllowedRecipientDomainsSetting`](#allowedrecipientdomainssetting)
 - [`AutoLinkIdentifierAttributesSetting`](#autolinkidentifierattributessetting)
+- [`DefaultHeaderPartialSetting`](#defaultheaderpartialsetting)
+- [`DefaultFooterPartialSetting`](#defaultfooterpartialsetting)
 - [`AutoLinkIdentifierAttribute`](#autolinkidentifierattribute)
 - [`SettingType`](#settingtype)
 - [`Setting`](#setting)
@@ -146,7 +175,7 @@ Provisions or reactivates an epilot-managed email address for the organization.
 const { data } = await client.provisionEpilotEmailAddress(
   null,
   {
-    address: 'mycompany@epilot.cloud'
+    address: 'mycompany@messaging.epilot.cloud'
   },
 )
 ```
@@ -600,6 +629,171 @@ const { data } = await client.listInboxBuckets()
 
 ---
 
+### `listPartnerShares`
+
+Lists the sender addresses and shared inboxes the organization shares with partner organizations,
+one entry per shared resource.
+
+`GET /v2/email-settings/partner-shares`
+
+```ts
+const { data } = await client.listPartnerShares()
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+[
+  {
+    "resource_type": "email_address",
+    "resource_id": "service@vendor.de",
+    "partner_org_ids": ["20000981"],
+    "include_addresses": true,
+    "sharing_enabled": true,
+    "shared_through": [
+      {
+        "shared_inbox_id": "string",
+        "partner_org_ids": ["string"]
+      }
+    ]
+  }
+]
+```
+
+</details>
+
+---
+
+### `getResourcePartnerShares`
+
+Lists the partner organizations one sender address or shared inbox is shared with.
+
+`GET /v2/email-settings/partner-shares/{resource_type}/{resource_id}`
+
+```ts
+const { data } = await client.getResourcePartnerShares({
+  resource_type: 'example',
+  resource_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "resource_type": "email_address",
+  "resource_id": "service@vendor.de",
+  "partner_org_ids": ["20000981"],
+  "include_addresses": true,
+  "sharing_enabled": true,
+  "shared_through": [
+    {
+      "shared_inbox_id": "string",
+      "partner_org_ids": ["string"]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `setResourcePartnerShares`
+
+Replaces the partner organizations a sender address or shared inbox is shared with. Send an empty list to
+stop sharing it.
+
+`PUT /v2/email-settings/partner-shares/{resource_type}/{resource_id}`
+
+```ts
+const { data } = await client.setResourcePartnerShares(
+  {
+    resource_type: 'example',
+    resource_id: 'example',
+  },
+  {
+    partner_org_ids: ['20000981'],
+    include_addresses: true
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "resource_type": "email_address",
+  "resource_id": "service@vendor.de",
+  "partner_org_ids": ["20000981"],
+  "include_addresses": true,
+  "sharing_enabled": true,
+  "shared_through": [
+    {
+      "shared_inbox_id": "string",
+      "partner_org_ids": ["string"]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `listSharedWithMe`
+
+Lists the sender addresses and shared inboxes vendor organizations share with the caller's own
+organization, grouped by vendor. Each group only holds that vendor's resources.
+
+`GET /v2/email-settings/shared-with-me`
+
+```ts
+const { data } = await client.listSharedWithMe({
+  vendor_org_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+[
+  {
+    "vendor_org_id": "20000936",
+    "email_addresses": [
+      {
+        "address": "service@vendor.de",
+        "name": "Vendor Service",
+        "shared_inbox_id": "a10bd0ff-4391-4cfc-88ee-b19d718a9bf7",
+        "default_signature": {
+          "id": "3f6c1a2e-9b7d-4c1e-8f2a-5d6e7f8a9b0c",
+          "name": "Vendor Service signature",
+          "html": "<p>Kind regards,<br/>Vendor Service</p>",
+          "text": "Kind regards, Vendor Service"
+        }
+      }
+    ],
+    "shared_inboxes": [
+      {
+        "id": "a10bd0ff-4391-4cfc-88ee-b19d718a9bf7",
+        "name": "Customer Service",
+        "color": "#4CAF50",
+        "description": "Incoming customer requests",
+        "bucket_ids": ["bucket-abc"]
+      }
+    ]
+  }
+]
+```
+
+</details>
+
+---
+
 ### `connectOutlook`
 
 Returns the Microsoft authorization URL for Outlook OAuth.
@@ -846,6 +1040,232 @@ const { data } = await client.getMsTeamsStatus()
 
 ---
 
+### `connectWhatsApp`
+
+Completes WhatsApp Embedded Signup for the organization. Exchanges the one-time `code` for a business
+token (stored encrypted, never returned), subscribes the Meta app to the WhatsApp Business Account
+
+`POST /v2/channels/whatsapp/connect`
+
+```ts
+const { data } = await client.connectWhatsApp(
+  null,
+  {
+    code: 'string',
+    waba_id: 'string',
+    phone_number_id: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "connected": true,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "business_name": "string",
+      "connected_by": "string",
+      "connected_at": "1970-01-01T00:00:00.000Z",
+      "numbers": [
+        {
+          "phone_number_id": "string",
+          "display_phone_number": "+4915123456789",
+          "verified_name": "string",
+          "quality_rating": "GREEN",
+          "status": "connected",
+          "shared_inbox_id": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getWhatsAppStatus`
+
+Returns the connected WhatsApp Business Accounts and phone numbers of the organization.
+Never includes the access token.
+
+`GET /v2/channels/whatsapp/status`
+
+```ts
+const { data } = await client.getWhatsAppStatus()
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "connected": true,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "business_name": "string",
+      "connected_by": "string",
+      "connected_at": "1970-01-01T00:00:00.000Z",
+      "numbers": [
+        {
+          "phone_number_id": "string",
+          "display_phone_number": "+4915123456789",
+          "verified_name": "string",
+          "quality_rating": "GREEN",
+          "status": "connected",
+          "shared_inbox_id": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `disconnectWhatsApp`
+
+Disconnects a WhatsApp Business Account: unsubscribes the Meta app (best effort), deletes the stored
+access token and removes the account and its phone numbers.
+
+`POST /v2/channels/whatsapp/disconnect`
+
+```ts
+const { data } = await client.disconnectWhatsApp(
+  null,
+  {
+    waba_id: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "connected": true,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "business_name": "string",
+      "connected_by": "string",
+      "connected_at": "1970-01-01T00:00:00.000Z",
+      "numbers": [
+        {
+          "phone_number_id": "string",
+          "display_phone_number": "+4915123456789",
+          "verified_name": "string",
+          "quality_rating": "GREEN",
+          "status": "connected",
+          "shared_inbox_id": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `setWhatsAppNumberSharedInbox`
+
+Sets the shared inbox that new conversations with a connected WhatsApp phone number are filed in.
+Conversations that already exist stay where they are. Only that setting changes; the rest of the numbe
+
+`PUT /v2/channels/whatsapp/numbers/{phone_number_id}/shared-inbox`
+
+```ts
+const { data } = await client.setWhatsAppNumberSharedInbox(
+  {
+    phone_number_id: 'example',
+  },
+  {
+    shared_inbox_id: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "connected": true,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "business_name": "string",
+      "connected_by": "string",
+      "connected_at": "1970-01-01T00:00:00.000Z",
+      "numbers": [
+        {
+          "phone_number_id": "string",
+          "display_phone_number": "+4915123456789",
+          "verified_name": "string",
+          "quality_rating": "GREEN",
+          "status": "connected",
+          "shared_inbox_id": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getWhatsAppNumberHealth`
+
+Asks Meta about a connected WhatsApp phone number at the time of the call: its status, its quality rating
+and whether it can send messages, with Meta's own description of what stands in the way. A num
+
+`GET /v2/channels/whatsapp/numbers/{phone_number_id}/health`
+
+```ts
+const { data } = await client.getWhatsAppNumberHealth({
+  phone_number_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "phone_number_id": "string",
+  "checked_at": "1970-01-01T00:00:00.000Z",
+  "can_send_message": "AVAILABLE",
+  "status": "CONNECTED",
+  "quality_rating": "GREEN",
+  "issues": [
+    {
+      "entity_type": "PHONE_NUMBER",
+      "severity": "blocking",
+      "description": "string",
+      "solution": "string",
+      "error_code": 0
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ### `connectOutlookMailbox`
 
 Connects an Outlook mailbox:
@@ -869,7 +1289,8 @@ const { data } = await client.connectOutlookMailbox(
     sync_options: {
       deletion_policy: 'mirror',
       recent_window_days: 1
-    }
+    },
+    sync_folder_ids: ['AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA=']
   },
 )
 ```
@@ -964,7 +1385,89 @@ const { data } = await client.updateOutlookMailboxSyncOptions(
   "sync_options": {
     "deletion_policy": "mirror",
     "recent_window_days": 1
-  }
+  },
+  "sync_folders": [
+    {
+      "id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA=",
+      "display_name": "Teresa",
+      "status": "active"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `listOutlookMailboxFolders`
+
+Lists the mail folders of an Outlook mailbox that can be synced, for a folder picker.
+
+`GET /v2/outlook/mailbox/{email}/folders`
+
+```ts
+const { data } = await client.listOutlookMailboxFolders({
+  email: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "folders": [
+    {
+      "id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA=",
+      "display_name": "Teresa",
+      "parent_folder_id": "string",
+      "path": "Inbox/Teresa",
+      "total_item_count": 57,
+      "child_folder_count": 0,
+      "well_known_name": "inbox",
+      "selectable": true
+    }
+  ],
+  "truncated": true
+}
+```
+
+</details>
+
+---
+
+### `updateOutlookMailboxSyncFolders`
+
+Replaces the additional mail folders synced for an already connected Outlook mailbox, next to
+Inbox and Sent Items, which are always synced. The body replaces the stored selection entirely;
+an empty l
+
+`PUT /v2/outlook/mailbox/{email}/sync-folders`
+
+```ts
+const { data } = await client.updateOutlookMailboxSyncFolders(
+  {
+    email: 'example',
+  },
+  {
+    sync_folder_ids: ['AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA=']
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "sync_folders": [
+    {
+      "id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA=",
+      "display_name": "Teresa",
+      "status": "active"
+    }
+  ]
 }
 ```
 
@@ -1026,6 +1529,12 @@ const { data } = await client.getMailboxSyncStatus({
     "total_messages": 0,
     "processed_messages": 0,
     "failed_messages": 0
+  },
+  "other_folders": {
+    "status": "PENDING",
+    "total_messages": 0,
+    "processed_messages": 0,
+    "failed_messages": 0
   }
 }
 ```
@@ -1059,6 +1568,7 @@ const { data } = await client.getMailboxSyncEstimate({
       "since": "1970-01-01T00:00:00.000Z",
       "inbox_messages": 0,
       "sent_messages": 0,
+      "other_messages": 0,
       "total_messages": 0,
       "estimated_duration_seconds": 0
     }
@@ -1143,7 +1653,14 @@ const { data } = await client.getConnectedOutlookEmails()
       "sync_options": {
         "deletion_policy": "mirror",
         "recent_window_days": 1
-      }
+      },
+      "sync_folders": [
+        {
+          "id": "AAMkAGVmMDEzMTM4LTZmYWUtNDdkNC1hMDZiLTU1OGY5OTZhYmY4OAAuAAAAAAAiQ8W967B7TKBjgx9rVEURAQAiIsqMbYjsT5e-T7KzowPTAAAAAAFRAAA=",
+          "display_name": "Teresa",
+          "status": "active"
+        }
+      ]
     }
   ],
   "count": 0
@@ -1945,6 +2462,25 @@ type MailboxSyncStatus = {
     processed_messages?: number
     failed_messages?: number
   }
+  other_folders?: {
+    status?: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "SKIPPED"
+    total_messages?: number
+    processed_messages?: number
+    failed_messages?: number
+  }
+}
+```
+
+### `MailboxSyncFolderProgress`
+
+Progress of one part of a mailbox sync.
+
+```ts
+type MailboxSyncFolderProgress = {
+  status?: "PENDING" | "RUNNING" | "COMPLETED" | "FAILED" | "SKIPPED"
+  total_messages?: number
+  processed_messages?: number
+  failed_messages?: number
 }
 ```
 
@@ -1968,6 +2504,7 @@ type MailboxSyncEstimate = {
   since: string // date-time
   inbox_messages: number
   sent_messages: number
+  other_messages?: number
   total_messages: number
   estimated_duration_seconds: number
 }
@@ -2068,6 +2605,59 @@ type EmailAddressResponse = {
 }
 ```
 
+### `WhatsAppError`
+
+```ts
+type WhatsAppError = {
+  status: number
+  error: string
+  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND"
+}
+```
+
+### `WhatsAppStatus`
+
+```ts
+type WhatsAppStatus = {
+  connected: boolean
+  accounts: Array<{
+    waba_id: string
+    business_name: string
+    connected_by: string
+    connected_at: string // date-time
+    numbers: Array<{
+      phone_number_id: { ... }
+      display_phone_number: { ... }
+      verified_name: { ... }
+      quality_rating?: { ... }
+      status: { ... }
+      shared_inbox_id?: { ... }
+    }>
+  }>
+}
+```
+
+### `WhatsAppNumberHealth`
+
+What Meta says about a WhatsApp phone number at the time of the call
+
+```ts
+type WhatsAppNumberHealth = {
+  phone_number_id: string
+  checked_at: string // date-time
+  can_send_message: "AVAILABLE" | "LIMITED" | "BLOCKED" | "UNKNOWN"
+  status?: string
+  quality_rating?: string
+  issues: Array<{
+    entity_type: string
+    severity: "blocking" | "limiting"
+    description: string
+    solution?: string
+    error_code?: number
+  }>
+}
+```
+
 ### `OutlookDisconnectError`
 
 Why an Outlook mailbox or connection was not disconnected. Nothing was removed.
@@ -2153,6 +2743,114 @@ type SharedInboxResponse = {
 }
 ```
 
+### `PartnerShareResourceType`
+
+```ts
+type PartnerShareResourceType = "email_address" | "shared_inbox"
+```
+
+### `SetResourcePartnerSharesPayload`
+
+```ts
+type SetResourcePartnerSharesPayload = {
+  partner_org_ids: string[]
+  include_addresses?: boolean
+}
+```
+
+### `ResourcePartnerShares`
+
+The partner organizations one sender address or shared inbox is shared with.
+
+```ts
+type ResourcePartnerShares = {
+  resource_type: "email_address" | "shared_inbox"
+  resource_id: string
+  partner_org_ids: string[]
+  include_addresses?: boolean
+  sharing_enabled?: boolean
+  shared_through?: Array<{
+    shared_inbox_id: string
+    partner_org_ids: string[]
+  }>
+}
+```
+
+### `SharedEmailAddress`
+
+A vendor's sender address as a partner sees it. Its configuration stays with the vendor.
+
+```ts
+type SharedEmailAddress = {
+  address: string
+  name?: string
+  shared_inbox_id?: string
+  default_signature?: {
+    id: string
+    name?: string
+    html: string
+    text: string
+  }
+}
+```
+
+### `SharedSignature`
+
+The vendor's default signature of a shared address, read-only for the partner. Present only when the address
+has a default signature and that signature is enabled. No other vendor signature is shared.
+
+
+```ts
+type SharedSignature = {
+  id: string
+  name?: string
+  html: string
+  text: string
+}
+```
+
+### `SharedInboxSummary`
+
+A vendor's shared inbox as a partner sees it. Assignees stay with the vendor.
+
+```ts
+type SharedInboxSummary = {
+  id: string
+  name: string
+  color: string
+  description?: string
+  bucket_ids: string[]
+}
+```
+
+### `SharedWithMeVendor`
+
+What one vendor organization shares with the caller's organization.
+
+```ts
+type SharedWithMeVendor = {
+  vendor_org_id: string
+  email_addresses: Array<{
+    address: string
+    name?: string
+    shared_inbox_id?: string
+    default_signature?: {
+      id: { ... }
+      name?: { ... }
+      html: { ... }
+      text: { ... }
+    }
+  }>
+  shared_inboxes: Array<{
+    id: string
+    name: string
+    color: string
+    description?: string
+    bucket_ids: string[]
+  }>
+}
+```
+
 ### `SettingsResponse`
 
 ```ts
@@ -2160,7 +2858,7 @@ type SettingsResponse = Array<{
   id?: string
   name?: string
   org_id?: string
-  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes"
+  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
   value?: string
   html?: string
   schemas?: Record<string, Array<{
@@ -2176,7 +2874,7 @@ type SettingsResponse = Array<{
   id?: string
   name?: string
   org_id?: string
-  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes"
+  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
   value?: string
   html?: string
   schemas?: Record<string, Array<{
@@ -2221,6 +2919,50 @@ type ConnectedOutlookEmail = {
     deletion_policy: "mirror" | "mirror_recent" | "keep"
     recent_window_days?: number
   }
+  sync_folders?: Array<{
+    id: string
+    display_name: string
+    status?: "active" | "pending" | "error" | "not_found"
+  }>
+}
+```
+
+### `OutlookSyncFolderIds`
+
+Ids of the additional mail folders to sync next to Inbox and Sent Items, as returned by
+`listOutlookMailboxFolders`. At most 200 folders; duplicates are ignored.
+
+
+```ts
+type OutlookSyncFolderIds = string[]
+```
+
+### `OutlookMailFolder`
+
+A mail folder of an Outlook mailbox, as listed from Microsoft Graph.
+
+```ts
+type OutlookMailFolder = {
+  id: string
+  display_name: string
+  parent_folder_id?: string
+  path?: string
+  total_item_count?: number
+  child_folder_count?: number
+  well_known_name?: "inbox" | "sentitems"
+  selectable?: boolean
+}
+```
+
+### `OutlookSyncFolder`
+
+An additional mail folder selected for sync on a connected Outlook mailbox.
+
+```ts
+type OutlookSyncFolder = {
+  id: string
+  display_name: string
+  status?: "active" | "pending" | "error" | "not_found"
 }
 ```
 
@@ -2461,6 +3203,28 @@ type AllowedRecipientDomainsSetting = "allowed_recipient_domains"
 type AutoLinkIdentifierAttributesSetting = "auto_link_identifier_attributes"
 ```
 
+### `DefaultHeaderPartialSetting`
+
+- The partial (an email template of type partial) new email templates start with as their header.
+- Stored in `value`: the partial's id.
+- Only one value per organization: posting again replaces it, and listing returns a single object.
+
+
+```ts
+type DefaultHeaderPartialSetting = "default_header_partial"
+```
+
+### `DefaultFooterPartialSetting`
+
+- The partial (an email template of type partial) new email templates start with as their footer.
+- Stored in `value`: the partial's id.
+- Only one value per organization: posting again replaces it, and listing returns a single object.
+
+
+```ts
+type DefaultFooterPartialSetting = "default_footer_partial"
+```
+
 ### `AutoLinkIdentifierAttribute`
 
 ```ts
@@ -2473,7 +3237,7 @@ type AutoLinkIdentifierAttribute = {
 ### `SettingType`
 
 ```ts
-type SettingType = "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes"
+type SettingType = "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
 ```
 
 ### `Setting`
@@ -2490,7 +3254,7 @@ type Setting = {
   id?: string
   name?: string
   org_id?: string
-  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes"
+  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
   value?: string
   html?: string
   schemas?: Record<string, Array<{

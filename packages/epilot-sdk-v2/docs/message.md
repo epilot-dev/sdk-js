@@ -2601,16 +2601,22 @@ type MessageRequestParams = {
 
 ### `WhatsAppMessageRequestParams`
 
-A plain-text reply on a WhatsApp thread. The business number and the customer come from the thread, never
+A text, or one photo or PDF with an optional caption, on a WhatsApp thread. The business number and the customer come from the thread, never
 from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
-last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOS
+last message (`customer_window_expires_at` on the thre
 
 ```ts
 type WhatsAppMessageRequestParams = {
   channel: "whatsapp"
   thread?: string
   parent_id?: string
-  text: string
+  text?: string
+  file?: {
+    $relation?: Array<{
+      entity_id?: { ... }
+    }>
+  }
+  send_id?: string
 }
 ```
 
@@ -2620,7 +2626,7 @@ type WhatsAppMessageRequestParams = {
 type WhatsAppErrorResponse = {
   status?: number
   error?: string
-  code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_SEND_FAILED"
+  code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_FILE_NOT_SUPPORTED" | "WHATSAPP_FILE_NOT_SENT" | "WHATSAPP_SEND_FAILED" | "WHATSAPP_SEND_UNKNOWN"
 }
 ```
 
