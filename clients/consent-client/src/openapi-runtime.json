@@ -8,6 +8,7 @@
     "/v1/consent/publish": {
       "post": {
         "operationId": "publishConsentEvent",
+        "deprecated": true,
         "requestBody": {
           "required": true,
           "content": {
