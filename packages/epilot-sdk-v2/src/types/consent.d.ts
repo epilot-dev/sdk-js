@@ -112,6 +112,22 @@ export declare namespace Components {
              */
             definition_version?: number;
             /**
+             * The contact this entry was recorded on, when that contact was a duplicate that was merged into this one.
+             * The entry is history: it does not tell this contact's current answer
+             *
+             * example:
+             * 3fa85f64-5717-4562-b3fc-2c963f66afa6
+             */
+            copied_from?: string;
+            /**
+             * The activity of the merge that copied this entry to this contact. Only on entries with `copied_from`;
+             * `activity_id` stays that of the original change
+             *
+             * example:
+             * 01F130Q52Q6MWSNS8N2AVXV4JN
+             */
+            merge_activity_id?: string;
+            /**
              * How `definition_version` was found, or why it is missing:
              *
              * - `matched`: the text the customer saw in the journey (`shown_text`) is the text of this version
@@ -440,6 +456,18 @@ export declare namespace Components {
              * topic cannot be changed after creation
              */
             error: string;
+            /**
+             * Set when the request is refused for a reason other than a missing field. `marketing_template_not_allowed_for_confirmation`: a double opt-in email is a marketing template, one that names a consent definition (not a partial or a system template). Its fields are in `invalid_fields`.
+             */
+            code?: "marketing_template_not_allowed_for_confirmation";
+            /**
+             * The email template fields that hold a marketing template
+             * example:
+             * [
+             *   "confirmation_email_template_id"
+             * ]
+             */
+            invalid_fields?: ("confirmation_email_template_id" | "reminder_email_template_id")[];
             /**
              * The fields that keep the definition from being published, or that an update must keep valid. With double opt-in, `confirmation_email_template_id` is listed when the template is not set or does not exist, and `reminder_email_template_id` when it is set but does not exist.
              * example:
@@ -998,6 +1026,30 @@ export declare namespace Components {
          */
         export type OrganizationId = string;
         /**
+         * The answer to a published consent event
+         */
+        export interface PublishedConsentEvent {
+            /**
+             * The id of the event on the event bus
+             */
+            eventId?: string;
+            consent?: /**
+             * A recorded consent event representing a change in customer consent status.
+             * Events are immutable once created and form an audit trail of all consent changes.
+             *
+             */
+            ConsentEvent;
+            /**
+             * How many contacts have the address of the event now. With `0`, the event is recorded but no contact's
+             * consent changes. Only for a topic that belongs to a consent definition, and missing when the contacts
+             * could not be counted or the event is not applied to contacts (sent with a journey or portal token).
+             *
+             * example:
+             * 1
+             */
+            contacts_found?: number;
+        }
+        /**
          * A published definition with the wording of its active version. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.
          */
         export interface ResolvedConsentDefinition {
@@ -1094,7 +1146,7 @@ export declare namespace Paths {
         export type RequestBody = Components.Schemas.ConsentDefinitionCreateRequest;
         namespace Responses {
             export type $201 = /* A consent the organization collects, for one topic on one channel */ Components.Schemas.ConsentDefinition;
-            export type $400 = Components.Responses.BadRequest;
+            export type $400 = /* Error returned by the consent definition operations */ Components.Schemas.ConsentDefinitionNotPublishableError;
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
             export type $404 = Components.Responses.NotFound;
@@ -1293,12 +1345,7 @@ export declare namespace Paths {
     namespace PublishConsentEvent {
         export type RequestBody = /* Request body for publishing a new consent event */ Components.Schemas.ConsentEventRequestBody;
         namespace Responses {
-            export type $201 = /**
-             * A recorded consent event representing a change in customer consent status.
-             * Events are immutable once created and form an audit trail of all consent changes.
-             *
-             */
-            Components.Schemas.ConsentEvent;
+            export type $201 = /* The answer to a published consent event */ Components.Schemas.PublishedConsentEvent;
             export type $400 = /* Standard error response returned when a request fails */ Components.Schemas.ErrorResponse;
             export type $401 = /* Standard error response returned when a request fails */ Components.Schemas.ErrorResponse;
             export type $500 = /* Standard error response returned when a request fails */ Components.Schemas.ErrorResponse;
@@ -1390,6 +1437,14 @@ export interface OperationMethods {
   /**
    * publishConsentEvent - publishConsentEvent
    * 
+   * **Deprecated.** Where the consent attribute of the contact has a `definition_id` in the contact schema, write
+   * the consent with the Entity API instead: `PATCH /v1/entity/contact/{id}` with the attribute, e.g.
+   * `{ "consent_email_marketing": { "status": "declined", "source": "api" } }`. It needs the contact's id, not an
+   * address.
+   * 
+   * For an attribute without a `definition_id`, keep using this endpoint: its value is calculated from the consent
+   * events, so a value written with the Entity API is overwritten.
+   * 
    * Publishes a consent event (opt-in or opt-out) to the event bus, which appends
    * the event to the immutable consent store. This endpoint is used to record
    * customer consent decisions from various sources such as journeys, portals,
@@ -1398,6 +1453,14 @@ export interface OperationMethods {
    * When `meta.double_opt_in: true` is set, a double opt-in email will be sent
    * to the customer to verify their consent. The consent will only be fully
    * activated after the customer clicks the verification link.
+   * 
+   * **Topics that belong to a consent definition:** where the contact attribute of the topic has a
+   * `definition_id`, the event is applied once, to every contact that has the address at that moment. Contacts
+   * created later don't get it. `contacts_found` in the answer says how many there are; with `0`, no consent was
+   * changed. An opt-out is always applied, an opt-in only while the definition is published. An opt-in is saved
+   * as stated (`active`); with `meta.double_opt_in: true` it is saved as `pending`, and the definition's email is
+   * sent, if the definition requires double opt-in. Events sent with a journey or portal token are recorded, but
+   * change no contact.
    * 
    * **Use Cases:**
    * - Recording consent from journey submissions
@@ -1454,6 +1517,10 @@ export interface OperationMethods {
    * the same topic and channel is rejected with `409`. `topic`, `channel` and `attribute` cannot change
    * after creation.
    * 
+   * A confirmation or reminder email template that is a marketing template (one that names a consent
+   * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: those emails
+   * go to contacts who have not confirmed yet.
+   * 
    * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
    * 
    */
@@ -1496,6 +1563,10 @@ export interface OperationMethods {
    * change that leaves it with double opt-in and a confirmation or reminder email template that does not exist
    * is rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can be
    * deleted after publishing.
+   * 
+   * A confirmation or reminder email template that is a marketing template (one that names a consent
+   * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: when the
+   * request sets it, and for published definitions with double opt-in on every change.
    * 
    * An archived definition keeps its name, legal text and double opt-in setting until it is unarchived:
    * changing them answers `409`. Only its email templates can be changed, without the publish checks, so a
@@ -1544,7 +1615,8 @@ export interface OperationMethods {
    * 
    * A definition is published only when it has a name and a legal text, and, with double opt-in, a
    * confirmation email template that exists and, when one is set, a reminder email template that exists.
-   * Otherwise the request is rejected with `400` and `missing_fields`.
+   * Otherwise the request is rejected with `400` and `missing_fields`. Neither may be a marketing template (one
+   * that names a consent definition): `400` with `code: marketing_template_not_allowed_for_confirmation`.
    * 
    * Publishing is one-way: a published definition never goes back to `draft`. It stays editable through
    * `updateConsentDefinition`.
@@ -1616,7 +1688,8 @@ export interface OperationMethods {
    * Brings an archived consent definition back into use: its status becomes `published` again.
    * 
    * It must still be publishable, with the same checks as publishing, since its email templates may have
-   * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.
+   * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`, or
+   * with `code: marketing_template_not_allowed_for_confirmation` when one has become a marketing template.
    * Its attribute name must also still be its own, as when publishing; otherwise `409`.
    * Unarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived
    * (`409`). Like publishing, it sets up the contact attribute in the background if it is missing.
@@ -1755,6 +1828,14 @@ export interface PathsDictionary {
     /**
      * publishConsentEvent - publishConsentEvent
      * 
+     * **Deprecated.** Where the consent attribute of the contact has a `definition_id` in the contact schema, write
+     * the consent with the Entity API instead: `PATCH /v1/entity/contact/{id}` with the attribute, e.g.
+     * `{ "consent_email_marketing": { "status": "declined", "source": "api" } }`. It needs the contact's id, not an
+     * address.
+     * 
+     * For an attribute without a `definition_id`, keep using this endpoint: its value is calculated from the consent
+     * events, so a value written with the Entity API is overwritten.
+     * 
      * Publishes a consent event (opt-in or opt-out) to the event bus, which appends
      * the event to the immutable consent store. This endpoint is used to record
      * customer consent decisions from various sources such as journeys, portals,
@@ -1763,6 +1844,14 @@ export interface PathsDictionary {
      * When `meta.double_opt_in: true` is set, a double opt-in email will be sent
      * to the customer to verify their consent. The consent will only be fully
      * activated after the customer clicks the verification link.
+     * 
+     * **Topics that belong to a consent definition:** where the contact attribute of the topic has a
+     * `definition_id`, the event is applied once, to every contact that has the address at that moment. Contacts
+     * created later don't get it. `contacts_found` in the answer says how many there are; with `0`, no consent was
+     * changed. An opt-out is always applied, an opt-in only while the definition is published. An opt-in is saved
+     * as stated (`active`); with `meta.double_opt_in: true` it is saved as `pending`, and the definition's email is
+     * sent, if the definition requires double opt-in. Events sent with a journey or portal token are recorded, but
+     * change no contact.
      * 
      * **Use Cases:**
      * - Recording consent from journey submissions
@@ -1806,6 +1895,10 @@ export interface PathsDictionary {
      * channel as `consent_<topic>_<channel>` and is unique in the organization: a second definition for
      * the same topic and channel is rejected with `409`. `topic`, `channel` and `attribute` cannot change
      * after creation.
+     * 
+     * A confirmation or reminder email template that is a marketing template (one that names a consent
+     * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: those emails
+     * go to contacts who have not confirmed yet.
      * 
      * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
      * 
@@ -1868,6 +1961,10 @@ export interface PathsDictionary {
      * is rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can be
      * deleted after publishing.
      * 
+     * A confirmation or reminder email template that is a marketing template (one that names a consent
+     * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: when the
+     * request sets it, and for published definitions with double opt-in on every change.
+     * 
      * An archived definition keeps its name, legal text and double opt-in setting until it is unarchived:
      * changing them answers `409`. Only its email templates can be changed, without the publish checks, so a
      * template deleted while it was archived can be replaced before unarchiving. A definition in the trash
@@ -1917,7 +2014,8 @@ export interface PathsDictionary {
      * 
      * A definition is published only when it has a name and a legal text, and, with double opt-in, a
      * confirmation email template that exists and, when one is set, a reminder email template that exists.
-     * Otherwise the request is rejected with `400` and `missing_fields`.
+     * Otherwise the request is rejected with `400` and `missing_fields`. Neither may be a marketing template (one
+     * that names a consent definition): `400` with `code: marketing_template_not_allowed_for_confirmation`.
      * 
      * Publishing is one-way: a published definition never goes back to `draft`. It stays editable through
      * `updateConsentDefinition`.
@@ -1997,7 +2095,8 @@ export interface PathsDictionary {
      * Brings an archived consent definition back into use: its status becomes `published` again.
      * 
      * It must still be publishable, with the same checks as publishing, since its email templates may have
-     * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.
+     * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`, or
+     * with `code: marketing_template_not_allowed_for_confirmation` when one has become a marketing template.
      * Its attribute name must also still be its own, as when publishing; otherwise `409`.
      * Unarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived
      * (`409`). Like publishing, it sets up the contact attribute in the background if it is missing.
@@ -2175,5 +2274,6 @@ export type ConsentTopic = Components.Schemas.ConsentTopic;
 export type ErrorResponse = Components.Schemas.ErrorResponse;
 export type HttpError = Components.Schemas.HttpError;
 export type OrganizationId = Components.Schemas.OrganizationId;
+export type PublishedConsentEvent = Components.Schemas.PublishedConsentEvent;
 export type ResolvedConsentDefinition = Components.Schemas.ResolvedConsentDefinition;
 export type UnresolvedConsentDefinition = Components.Schemas.UnresolvedConsentDefinition;

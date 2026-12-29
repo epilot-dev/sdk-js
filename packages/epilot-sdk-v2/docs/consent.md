@@ -25,7 +25,6 @@ const { data } = await consentClient.publishConsentEvent(...)
 ## Operations
 
 **consent**
-- [`publishConsentEvent`](#publishconsentevent)
 - [`listConsentEvents`](#listconsentevents)
 - [`handleOptInWithToken`](#handleoptinwithtoken)
 - [`handleOptInWithTokenConfirmation`](#handleoptinwithtokenconfirmation)
@@ -51,6 +50,7 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`ConsentSource`](#consentsource)
 - [`ConsentMeta`](#consentmeta)
 - [`ConsentEventRequestBody`](#consenteventrequestbody)
+- [`PublishedConsentEvent`](#publishedconsentevent)
 - [`ConsentEvent`](#consentevent)
 - [`ConsentEventListResponse`](#consenteventlistresponse)
 - [`OrganizationId`](#organizationid)
@@ -82,59 +82,6 @@ const { data } = await consentClient.publishConsentEvent(...)
 - [`ConsentDefinitionResolveResult`](#consentdefinitionresolveresult)
 - [`ConsentDefinitionResolveResponse`](#consentdefinitionresolveresponse)
 - [`ErrorResponse`](#errorresponse)
-
-### `publishConsentEvent`
-
-Publishes a consent event (opt-in or opt-out) to the event bus, which appends
-the event to the immutable consent store. This endpoint is used to record
-customer consent decisions from various sources 
-
-`POST /v1/consent/publish`
-
-```ts
-const { data } = await client.publishConsentEvent(
-  null,
-  {
-    type: 'OPT_IN',
-    topic: 'EMAIL_MARKETING',
-    source: 'www.frontend.epilot.cloud',
-    identifier: 'exampleuser@epilot.cloud',
-    meta: {
-      double_opt_in: true,
-      source_type: 'journey',
-      source_id: '0e4f2a26-14f0-4ada-9294-a7d7a0b9b214',
-      ip_address: '1.1.1.1',
-      user_agent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Safari/537.36'
-    },
-    created_at: '2022-01-01T00:00:00Z'
-  },
-)
-```
-
-<details>
-<summary>Response</summary>
-
-```json
-{
-  "type": "OPT_IN",
-  "created_at": "2024-01-15T10:30:00Z",
-  "topic": "EMAIL_MARKETING",
-  "source": "www.frontend.epilot.cloud",
-  "organization_id": "123",
-  "identifier": "exampleuser@epilot.cloud",
-  "meta": {
-    "double_opt_in": true,
-    "source_type": "journey",
-    "source_id": "0e4f2a26-14f0-4ada-9294-a7d7a0b9b214",
-    "ip_address": "1.1.1.1",
-    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Safari/537.36"
-  }
-}
-```
-
-</details>
-
----
 
 ### `listConsentEvents`
 
@@ -715,6 +662,8 @@ const { data } = await client.listContactConsentChanges({
       "shown_text": "I agree that ACME Energy may send me the PV newsletter by email.\nPrivacy policy (https://www.acme-energy.example/privacy)",
       "language": "de",
       "definition_version": 3,
+      "copied_from": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "merge_activity_id": "01F130Q52Q6MWSNS8N2AVXV4JN",
       "version_match": "matched",
       "actor": {
         "type": "user",
@@ -866,6 +815,26 @@ type ConsentEventRequestBody = {
   identifier: string
   meta?: Record<string, unknown>
   created_at?: string // date-time
+}
+```
+
+### `PublishedConsentEvent`
+
+The answer to a published consent event
+
+```ts
+type PublishedConsentEvent = {
+  eventId?: string
+  consent?: {
+    type: "OPT_IN" | "OPT_OUT" | "DOUBLE_OPT_IN_REQUESTED" | "DOUBLE_OPT_IN"
+    created_at?: string // date-time
+    topic: string
+    source?: string
+    organization_id?: string
+    identifier: string
+    meta?: Record<string, unknown>
+  }
+  contacts_found?: number
 }
 ```
 
@@ -1191,6 +1160,8 @@ type ConsentChange = {
   shown_text?: string
   language?: string
   definition_version?: number
+  copied_from?: string
+  merge_activity_id?: string
   version_match?: "matched" | "unmatched" | "no_text" | "confirmed" | "active"
   actor?: {
     type?: string
@@ -1223,6 +1194,8 @@ type ConsentChangeListResponse = {
     shown_text?: string
     language?: string
     definition_version?: number
+    copied_from?: string
+    merge_activity_id?: string
     version_match?: "matched" | "unmatched" | "no_text" | "confirmed" | "active"
     actor?: {
       type?: { ... }
@@ -1264,6 +1237,8 @@ type ConsentDefinitionConflictError = {
 type ConsentDefinitionNotPublishableError = {
   status: number
   error: string
+  code?: "marketing_template_not_allowed_for_confirmation"
+  invalid_fields?: "confirmation_email_template_id" | "reminder_email_template_id"[]
   missing_fields?: "name" | "legal_text" | "confirmation_email_template_id" | "reminder_email_template_id"[]
 }
 ```
