@@ -319,6 +319,91 @@
         "responses": {}
       }
     },
+    "/v2/channels/whatsapp/templates": {
+      "get": {
+        "operationId": "listWhatsAppTemplates",
+        "responses": {}
+      },
+      "post": {
+        "operationId": "createWhatsAppTemplate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/channels/whatsapp/templates/{template_id}": {
+      "parameters": [
+        {
+          "name": "template_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp template of the organization"
+        }
+      ],
+      "get": {
+        "operationId": "getWhatsAppTemplate",
+        "responses": {}
+      },
+      "put": {
+        "operationId": "updateWhatsAppTemplate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "deleteWhatsAppTemplate",
+        "parameters": [
+          {
+            "name": "revision",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/channels/whatsapp/templates/{template_id}:submit": {
+      "parameters": [
+        {
+          "name": "template_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp template of the organization"
+        }
+      ],
+      "post": {
+        "operationId": "submitWhatsAppTemplate",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/channels/whatsapp/numbers/{phone_number_id}/templates": {
+      "parameters": [
+        {
+          "name": "phone_number_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp phone number connected to the organization"
+        }
+      ],
+      "get": {
+        "operationId": "listSendableWhatsAppTemplates",
+        "responses": {}
+      }
+    },
     "/v2/outlook/mailbox/connect": {
       "post": {
         "operationId": "connectOutlookMailbox",
@@ -771,6 +856,16 @@
   },
   "components": {
     "responses": {
+      "WhatsAppActivationUnknown": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "WhatsAppTemplateStoreFailed": {
+        "content": {
+          "application/json": {}
+        }
+      },
       "ListInboxBucketsSuccessResponse": {
         "content": {
           "application/json": {}
