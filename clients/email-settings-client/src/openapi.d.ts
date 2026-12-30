@@ -44,6 +44,8 @@ declare namespace Components {
         export type SetEmailAddressPrimarySuccessResponse = /* Email address configuration with all associated metadata. */ Schemas.EmailAddressResponse;
         export type UpdateEmailAddressSuccessResponse = /* Email address configuration with all associated metadata. */ Schemas.EmailAddressResponse;
         export type UpdateSharedInboxSuccessResponse = /* Shared inbox configuration with all associated metadata. */ Schemas.SharedInboxResponse;
+        export type WhatsAppActivationUnknown = Schemas.WhatsAppError;
+        export type WhatsAppTemplateStoreFailed = Schemas.WhatsAppError;
     }
     namespace Schemas {
         /**
@@ -94,11 +96,11 @@ declare namespace Components {
         }
         export interface CalendarConnectionInfo {
             /**
-             * Azure AD Object ID of the connected user
+             * Microsoft Entra object ID of the connected user
              */
             user_id: string;
             /**
-             * Microsoft Azure AD tenant ID
+             * Microsoft Entra tenant ID
              */
             tenant_id: string;
             /**
@@ -183,7 +185,7 @@ declare namespace Components {
              */
             outlook_email: string; // email
             /**
-             * Azure AD Tenant ID that provisions this mailbox
+             * Microsoft Entra tenant ID that provisions this mailbox
              */
             tenant_id?: string;
             /**
@@ -570,11 +572,11 @@ declare namespace Components {
         export interface MyCalendarConnectionResponse {
             connection?: {
                 /**
-                 * Azure AD Object ID of the connected user
+                 * Microsoft Entra object ID of the connected user
                  */
                 user_id: string;
                 /**
-                 * Microsoft Azure AD tenant ID
+                 * Microsoft Entra tenant ID
                  */
                 tenant_id: string;
                 /**
@@ -644,7 +646,7 @@ declare namespace Components {
              */
             connected_by_email?: string; // email
             /**
-             * Azure AD Object ID of user who connected
+             * Microsoft Entra object ID of user who connected
              */
             connected_by_user_id?: string;
             /**
@@ -656,7 +658,7 @@ declare namespace Components {
              */
             updated_at?: string; // date-time
             /**
-             * Microsoft Azure AD tenant ID
+             * Microsoft Entra tenant ID
              */
             tenant_id: string;
             /**
@@ -861,6 +863,22 @@ declare namespace Components {
          *
          */
         export type RestrictDuplicatesWithinSetting = "restrict_duplicates_within";
+        export interface SendableWhatsAppTemplateList {
+            templates: {
+                template_id: string;
+                name: string;
+                /**
+                 * example:
+                 * de
+                 */
+                language: string;
+                /**
+                 * The version of the text, to be sent along when the template is sent
+                 */
+                version: number;
+                content: /* At most 8 KB as JSON in UTF-8 */ WhatsAppTemplateContent;
+            }[];
+        }
         /**
          * Request payload for setting an email address as the organization's primary address.
          */
@@ -1480,7 +1498,7 @@ declare namespace Components {
         export interface WhatsAppError {
             status: number;
             error: string;
-            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND";
+            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
         }
         /**
          * What Meta says about a WhatsApp phone number at the time of the call
@@ -1562,6 +1580,1384 @@ declare namespace Components {
                     shared_inbox_id?: string;
                 }[];
             }[];
+        }
+        export interface WhatsAppTemplate {
+            template_id: string;
+            name: string;
+            /**
+             * example:
+             * de
+             */
+            language: string;
+            content: /* At most 8 KB as JSON in UTF-8 */ WhatsAppTemplateContent;
+            /**
+             * The version of the submission this content equals, or the one it gets when it is submitted. The `label` and
+             * `source` of a variable are not part of that: agents get a change of those at once.
+             *
+             */
+            content_version: number;
+            /**
+             * Newest first. Per account the latest, the older one that can still be sent, and older ones still in review; at most 3.
+             */
+            submissions: /* What one WhatsApp Business Account was given, and what Meta made of it */ WhatsAppTemplateSubmission[];
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            /**
+             * When the statuses were last read from Meta. Missing before the first time, and for a draft.
+             */
+            synced_at?: string; // date-time
+            /**
+             * Another one after every edit, wherever it was made, but not when only the status changes. Send it back when
+             * updating, submitting or deleting the template; it has no meaning beyond that.
+             *
+             */
+            revision: string;
+            /**
+             * The worst status among the connected accounts, each with its latest submission
+             */
+            status: "draft" | "in_review" | "approved" | "rejected" | "paused" | "disabled";
+            status_reason?: /**
+             * Why the status is `disabled` when Meta did not disable the template. `category_changed`: Meta approved it, but
+             * not as a service message (`UTILITY`), so agents cannot send it. `changed_outside`: somebody changed the text at
+             * Meta, so it is no longer the one submitted here. Either can be submitted again.
+             *
+             */
+            WhatsAppTemplateStatusReason;
+            /**
+             * Whether agents can send a version of it from at least one connected account
+             */
+            sendable: boolean;
+            /**
+             * Whether the content is another one than what was last submitted. False for a draft.
+             */
+            has_unsubmitted_changes: boolean;
+            /**
+             * Whether at least one connected account does not have this content, and no submission of it is open or running.
+             * Does not say that the content is valid.
+             *
+             */
+            can_submit: boolean;
+            /**
+             * Connected accounts with the status `draft`, for example after a reconnect
+             */
+            missing_accounts: number;
+            /**
+             * The connected WhatsApp Business Accounts
+             */
+            accounts: {
+                waba_id: string;
+                name?: string;
+                /**
+                 * The connected phone numbers of the account, E.164 with leading `+`
+                 */
+                numbers: string[];
+                status: /**
+                 * `draft` means never submitted. `in_review` also covers a submission of which Meta has yet to say what became of
+                 * it. If Meta turns out not to have it, the status is again what it was before.
+                 *
+                 */
+                WhatsAppTemplateStatus;
+                status_reason?: /**
+                 * Why the status is `disabled` when Meta did not disable the template. `category_changed`: Meta approved it, but
+                 * not as a service message (`UTILITY`), so agents cannot send it. `changed_outside`: somebody changed the text at
+                 * Meta, so it is no longer the one submitted here. Either can be submitted again.
+                 *
+                 */
+                WhatsAppTemplateStatusReason;
+                /**
+                 * The version the status is about, also while its submission is open. Missing for a draft.
+                 */
+                version?: number;
+                rejected_reason?: string;
+                sendable: boolean;
+            }[];
+        }
+        /**
+         * At most 8 KB as JSON in UTF-8
+         */
+        export interface WhatsAppTemplateContent {
+            /**
+             * The text, with variables written as `{{key}}`
+             * example:
+             * Hello {{first_name}}, we have an update on your request.
+             */
+            body: string;
+            /**
+             * The variables used in the text
+             */
+            variables: [
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?,
+                {
+                    /**
+                     * example:
+                     * first_name
+                     */
+                    key: string; // ^[a-z][a-z_]{0,39}$
+                    /**
+                     * What agents see when they fill in the variable
+                     * example:
+                     * First name
+                     */
+                    label: string;
+                    /**
+                     * A sample value for Meta's review
+                     * example:
+                     * Anna
+                     */
+                    example: string;
+                    /**
+                     * Variable expression that prefills the value
+                     * example:
+                     * {{contact.first_name}}
+                     */
+                    source?: string;
+                }?
+            ];
+            /**
+             * Quick replies below the text. Submitting takes plain text only, without variables, emojis, line breaks or `*`, `_`, `~`.
+             */
+            buttons: [
+                string?,
+                string?,
+                string?
+            ];
+        }
+        export interface WhatsAppTemplateCreate {
+            /**
+             * Shown in epilot. Several templates can have the same name.
+             * example:
+             * Update on your request
+             */
+            name: string; // \S
+            language: "de" | "en";
+            content: /* At most 8 KB as JSON in UTF-8 */ WhatsAppTemplateContent;
+            /**
+             * A new UUID per template, the same when the request is repeated
+             */
+            client_key?: string; // ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$
+        }
+        export interface WhatsAppTemplateInput {
+            /**
+             * Shown in epilot. Several templates can have the same name.
+             * example:
+             * Update on your request
+             */
+            name: string; // \S
+            language: "de" | "en";
+            content: /* At most 8 KB as JSON in UTF-8 */ WhatsAppTemplateContent;
+        }
+        export interface WhatsAppTemplateInvalidError {
+            status: number;
+            error: string;
+            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
+            issues: {
+                code: "body_empty" | "body_too_long" | "content_too_large" | "starts_with_variable" | "ends_with_variable" | "adjacent_variables" | "example_missing" | "example_invalid" | "unknown_variable" | "unused_variable" | "malformed_variable" | "too_many_variables" | "too_many_blank_lines" | "button_empty" | "button_too_long" | "button_format" | "button_duplicate" | "too_many_buttons" | "language_unknown";
+                /**
+                 * `body`, `variables.{key}`, `buttons`, `buttons.{index}` or `language`
+                 * example:
+                 * variables.first_name
+                 */
+                field?: string;
+            }[];
+        }
+        export interface WhatsAppTemplateList {
+            templates: WhatsAppTemplate[];
+            /**
+             * Whether Meta could not be read, so that the statuses may be out of date
+             */
+            sync_failed: boolean;
+        }
+        /**
+         * `not_connected`: epilot has lost its access, the account has to be connected again. `not_permitted`: Meta does not
+         * let the account create templates. `pending`: not refused, Meta has yet to say what became of the submission; try
+         * again in a few minutes.
+         *
+         */
+        export type WhatsAppTemplateRefusalReason = "duplicate_content" | "invalid_format" | "name_taken" | "limit_reached" | "not_permitted" | "not_connected" | "pending" | "unknown";
+        export interface WhatsAppTemplateRefusedError {
+            status: number;
+            error: string;
+            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
+            reason: /**
+             * `not_connected`: epilot has lost its access, the account has to be connected again. `not_permitted`: Meta does not
+             * let the account create templates. `pending`: not refused, Meta has yet to say what became of the submission; try
+             * again in a few minutes.
+             *
+             */
+            WhatsAppTemplateRefusalReason;
+            failures: /* The connected accounts that did not get the text. Empty when all have it. */ WhatsAppTemplateSubmitFailures;
+        }
+        /**
+         * `draft` means never submitted. `in_review` also covers a submission of which Meta has yet to say what became of
+         * it. If Meta turns out not to have it, the status is again what it was before.
+         *
+         */
+        export type WhatsAppTemplateStatus = "draft" | "in_review" | "approved" | "rejected" | "paused" | "disabled";
+        /**
+         * Why the status is `disabled` when Meta did not disable the template. `category_changed`: Meta approved it, but
+         * not as a service message (`UTILITY`), so agents cannot send it. `changed_outside`: somebody changed the text at
+         * Meta, so it is no longer the one submitted here. Either can be submitted again.
+         *
+         */
+        export type WhatsAppTemplateStatusReason = "category_changed" | "changed_outside";
+        /**
+         * What one WhatsApp Business Account was given, and what Meta made of it
+         */
+        export interface WhatsAppTemplateSubmission {
+            waba_id: string;
+            meta_template_id: string;
+            meta_name: string;
+            /**
+             * The `content_version` that was submitted
+             */
+            version: number;
+            /**
+             * The text Meta was given. Left out where templates are listed, and for a caller who may not see all of the
+             * template's text.
+             *
+             */
+            content?: {
+                /**
+                 * The text, with variables written as `{{key}}`
+                 * example:
+                 * Hello {{first_name}}, we have an update on your request.
+                 */
+                body: string;
+                /**
+                 * The variables used in the text
+                 */
+                variables: [
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?,
+                    {
+                        /**
+                         * example:
+                         * first_name
+                         */
+                        key: string; // ^[a-z][a-z_]{0,39}$
+                        /**
+                         * What agents see when they fill in the variable
+                         * example:
+                         * First name
+                         */
+                        label: string;
+                        /**
+                         * A sample value for Meta's review
+                         * example:
+                         * Anna
+                         */
+                        example: string;
+                        /**
+                         * Variable expression that prefills the value
+                         * example:
+                         * {{contact.first_name}}
+                         */
+                        source?: string;
+                    }?
+                ];
+                /**
+                 * Quick replies below the text. Submitting takes plain text only, without variables, emojis, line breaks or `*`, `_`, `~`.
+                 */
+                buttons: [
+                    string?,
+                    string?,
+                    string?
+                ];
+            };
+            /**
+             * What Meta says. `approved` can only be sent when the category is `UTILITY`.
+             */
+            status: "in_review" | "approved" | "rejected" | "paused" | "disabled";
+            /**
+             * Somebody changed the text at Meta. It comes with `disabled`, whatever Meta says.
+             */
+            status_reason?: "changed_outside";
+            /**
+             * Meta's reason
+             * example:
+             * INVALID_FORMAT
+             */
+            rejected_reason?: string;
+            /**
+             * Meta's category. Only `UTILITY` templates can be sent. Missing until Meta names one; until then the template counts as in review.
+             * example:
+             * UTILITY
+             */
+            category?: string;
+            submitted_at: string; // date-time
+            status_changed_at: string; // date-time
+        }
+        /**
+         * The connected accounts that did not get the text. Empty when all have it.
+         */
+        export type WhatsAppTemplateSubmitFailures = {
+            waba_id: string;
+            reason: /**
+             * `not_connected`: epilot has lost its access, the account has to be connected again. `not_permitted`: Meta does not
+             * let the account create templates. `pending`: not refused, Meta has yet to say what became of the submission; try
+             * again in a few minutes.
+             *
+             */
+            WhatsAppTemplateRefusalReason;
+        }[];
+        export interface WhatsAppTemplateSubmitRequest {
+            /**
+             * The `revision` of the template the caller has seen
+             */
+            revision: string;
+        }
+        export interface WhatsAppTemplateSubmitResult {
+            template_id: string;
+            name: string;
+            /**
+             * example:
+             * de
+             */
+            language: string;
+            content: /* At most 8 KB as JSON in UTF-8 */ WhatsAppTemplateContent;
+            /**
+             * The version of the submission this content equals, or the one it gets when it is submitted. The `label` and
+             * `source` of a variable are not part of that: agents get a change of those at once.
+             *
+             */
+            content_version: number;
+            /**
+             * Newest first. Per account the latest, the older one that can still be sent, and older ones still in review; at most 3.
+             */
+            submissions: /* What one WhatsApp Business Account was given, and what Meta made of it */ WhatsAppTemplateSubmission[];
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            /**
+             * When the statuses were last read from Meta. Missing before the first time, and for a draft.
+             */
+            synced_at?: string; // date-time
+            /**
+             * Another one after every edit, wherever it was made, but not when only the status changes. Send it back when
+             * updating, submitting or deleting the template; it has no meaning beyond that.
+             *
+             */
+            revision: string;
+            /**
+             * The worst status among the connected accounts, each with its latest submission
+             */
+            status: "draft" | "in_review" | "approved" | "rejected" | "paused" | "disabled";
+            status_reason?: /**
+             * Why the status is `disabled` when Meta did not disable the template. `category_changed`: Meta approved it, but
+             * not as a service message (`UTILITY`), so agents cannot send it. `changed_outside`: somebody changed the text at
+             * Meta, so it is no longer the one submitted here. Either can be submitted again.
+             *
+             */
+            WhatsAppTemplateStatusReason;
+            /**
+             * Whether agents can send a version of it from at least one connected account
+             */
+            sendable: boolean;
+            /**
+             * Whether the content is another one than what was last submitted. False for a draft.
+             */
+            has_unsubmitted_changes: boolean;
+            /**
+             * Whether at least one connected account does not have this content, and no submission of it is open or running.
+             * Does not say that the content is valid.
+             *
+             */
+            can_submit: boolean;
+            /**
+             * Connected accounts with the status `draft`, for example after a reconnect
+             */
+            missing_accounts: number;
+            /**
+             * The connected WhatsApp Business Accounts
+             */
+            accounts: {
+                waba_id: string;
+                name?: string;
+                /**
+                 * The connected phone numbers of the account, E.164 with leading `+`
+                 */
+                numbers: string[];
+                status: /**
+                 * `draft` means never submitted. `in_review` also covers a submission of which Meta has yet to say what became of
+                 * it. If Meta turns out not to have it, the status is again what it was before.
+                 *
+                 */
+                WhatsAppTemplateStatus;
+                status_reason?: /**
+                 * Why the status is `disabled` when Meta did not disable the template. `category_changed`: Meta approved it, but
+                 * not as a service message (`UTILITY`), so agents cannot send it. `changed_outside`: somebody changed the text at
+                 * Meta, so it is no longer the one submitted here. Either can be submitted again.
+                 *
+                 */
+                WhatsAppTemplateStatusReason;
+                /**
+                 * The version the status is about, also while its submission is open. Missing for a draft.
+                 */
+                version?: number;
+                rejected_reason?: string;
+                sendable: boolean;
+            }[];
+            failures: /* The connected accounts that did not get the text. Empty when all have it. */ WhatsAppTemplateSubmitFailures;
+        }
+        export interface WhatsAppTemplateUpdate {
+            /**
+             * Shown in epilot. Several templates can have the same name.
+             * example:
+             * Update on your request
+             */
+            name: string; // \S
+            language: "de" | "en";
+            content: /* At most 8 KB as JSON in UTF-8 */ WhatsAppTemplateContent;
+            /**
+             * The `revision` of the template the caller has seen
+             */
+            revision: string;
         }
         /**
          * - Setting that specifies a list of addresses exempt from being flagged as duplicate emails.
@@ -1725,7 +3121,7 @@ declare namespace Paths {
                  */
                 outlook_email: string; // email
                 /**
-                 * Azure AD Tenant ID that provisions this mailbox
+                 * Microsoft Entra tenant ID that provisions this mailbox
                  */
                 tenant_id: string;
                 /**
@@ -1785,7 +3181,7 @@ declare namespace Paths {
         }
         namespace Responses {
             export type $200 = Components.Schemas.WhatsAppStatus;
-            export type $403 = Components.Responses.Forbidden;
+            export type $403 = Components.Schemas.WhatsAppError | /* Standard error response format for all API errors. */ Components.Schemas.ErrorResponse;
             export type $404 = Components.Schemas.WhatsAppError;
             export type $409 = Components.Schemas.WhatsAppError;
             export type $502 = Components.Schemas.WhatsAppError;
@@ -1807,6 +3203,19 @@ declare namespace Paths {
             export type $403 = Components.Responses.Forbidden;
             export type $409 = Components.Responses.Conflict;
             export type $500 = Components.Responses.InternalServerError;
+        }
+    }
+    namespace CreateWhatsAppTemplate {
+        export type RequestBody = Components.Schemas.WhatsAppTemplateCreate;
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppTemplate;
+            export type $201 = Components.Schemas.WhatsAppTemplate;
+            export type $400 = Components.Schemas.WhatsAppTemplateInvalidError;
+            export type $403 = Components.Schemas.WhatsAppError;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $409 = Components.Schemas.WhatsAppError;
+            export type $502 = Components.Responses.WhatsAppTemplateStoreFailed;
+            export type $503 = Components.Responses.WhatsAppActivationUnknown;
         }
     }
     namespace DeleteDomain {
@@ -1878,6 +3287,22 @@ declare namespace Paths {
             export type $404 = Components.Responses.NotFound;
         }
     }
+    namespace DeleteWhatsAppTemplate {
+        namespace Parameters {
+            export type Revision = string;
+        }
+        export interface QueryParameters {
+            revision: Parameters.Revision;
+        }
+        namespace Responses {
+            export interface $204 {
+            }
+            export type $403 = Components.Schemas.WhatsAppError;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $409 = Components.Schemas.WhatsAppError;
+            export type $502 = Components.Responses.WhatsAppTemplateStoreFailed;
+        }
+    }
     namespace DisconnectMsTeams {
         namespace Responses {
             export interface $200 {
@@ -1899,7 +3324,7 @@ declare namespace Paths {
     namespace DisconnectOutlook {
         export interface RequestBody {
             /**
-             * Azure AD Tenant ID of the connection to disconnect
+             * Microsoft Entra tenant ID of the connection to disconnect
              */
             tenant_id: string;
         }
@@ -2191,6 +3616,15 @@ declare namespace Paths {
             export type $404 = Components.Schemas.WhatsAppError;
         }
     }
+    namespace GetWhatsAppTemplate {
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppTemplate;
+            export type $403 = Components.Schemas.WhatsAppError;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $409 = Components.Schemas.WhatsAppError;
+            export type $502 = Components.Responses.WhatsAppTemplateStoreFailed;
+        }
+    }
     namespace ListEmailAddresses {
         namespace Responses {
             export type $200 = Components.Responses.ListEmailAddressesSuccessResponse;
@@ -2240,6 +3674,13 @@ declare namespace Paths {
             export type $503 = Components.Responses.ServiceUnavailable;
         }
     }
+    namespace ListSendableWhatsAppTemplates {
+        namespace Responses {
+            export type $200 = Components.Schemas.SendableWhatsAppTemplateList;
+            export type $403 = Components.Responses.Forbidden;
+            export type $404 = Components.Schemas.WhatsAppError;
+        }
+    }
     namespace ListSharedInboxes {
         namespace Responses {
             export type $200 = Components.Responses.ListSharedInboxesSuccessResponse;
@@ -2284,6 +3725,15 @@ declare namespace Paths {
             }
             export type $403 = Components.Responses.Forbidden;
             export type $500 = Components.Responses.InternalServerError;
+        }
+    }
+    namespace ListWhatsAppTemplates {
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppTemplateList;
+            export type $403 = Components.Schemas.WhatsAppError;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $409 = Components.Schemas.WhatsAppError;
+            export type $502 = Components.Responses.WhatsAppTemplateStoreFailed;
         }
     }
     namespace OutlookOAuthCallback {
@@ -2455,6 +3905,18 @@ declare namespace Paths {
             }
             export interface $500 {
             }
+        }
+    }
+    namespace SubmitWhatsAppTemplate {
+        export type RequestBody = Components.Schemas.WhatsAppTemplateSubmitRequest;
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppTemplateSubmitResult;
+            export type $403 = Components.Schemas.WhatsAppError;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $409 = Components.Schemas.WhatsAppError;
+            export type $422 = Components.Schemas.WhatsAppTemplateInvalidError;
+            export type $502 = Components.Schemas.WhatsAppTemplateRefusedError;
+            export type $503 = Components.Responses.WhatsAppActivationUnknown;
         }
     }
     namespace TestSmtpConnection {
@@ -2630,6 +4092,17 @@ declare namespace Paths {
             export type $409 = Components.Responses.Conflict;
         }
     }
+    namespace UpdateWhatsAppTemplate {
+        export type RequestBody = Components.Schemas.WhatsAppTemplateUpdate;
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppTemplate;
+            export type $400 = Components.Schemas.WhatsAppTemplateInvalidError;
+            export type $403 = Components.Schemas.WhatsAppError;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $409 = Components.Schemas.WhatsAppError;
+            export type $502 = Components.Responses.WhatsAppTemplateStoreFailed;
+        }
+    }
     namespace V2ChannelsWhatsappNumbers$PhoneNumberIdHealth {
         namespace Parameters {
             export type PhoneNumberId = string;
@@ -2644,6 +4117,30 @@ declare namespace Paths {
         }
         export interface PathParameters {
             phone_number_id: Parameters.PhoneNumberId;
+        }
+    }
+    namespace V2ChannelsWhatsappNumbers$PhoneNumberIdTemplates {
+        namespace Parameters {
+            export type PhoneNumberId = string;
+        }
+        export interface PathParameters {
+            phone_number_id: Parameters.PhoneNumberId;
+        }
+    }
+    namespace V2ChannelsWhatsappTemplates$TemplateId {
+        namespace Parameters {
+            export type TemplateId = string;
+        }
+        export interface PathParameters {
+            template_id: Parameters.TemplateId;
+        }
+    }
+    namespace V2ChannelsWhatsappTemplates$TemplateIdSubmit {
+        namespace Parameters {
+            export type TemplateId = string;
+        }
+        export interface PathParameters {
+            template_id: Parameters.TemplateId;
         }
     }
     namespace V2SmtpConnections$ConnectionId {
@@ -2996,7 +4493,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ListSharedWithMe.Responses.$200>
   /**
-   * connectOutlook - connectOutlook
+   * connectOutlook - Connect Microsoft 365
    * 
    * Returns the Microsoft authorization URL for Outlook OAuth.
    * 
@@ -3021,13 +4518,13 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ConnectOutlook.Responses.$200>
   /**
-   * getOutlookConnectionStatus - getOutlookConnectionStatus
+   * getOutlookConnectionStatus - Get the Microsoft 365 connections
    * 
    * Returns all Microsoft 365 / Outlook connections for the organization.
-   * Supports multiple connections (one per Azure AD tenant).
+   * Supports multiple connections (one per Microsoft tenant).
    * 
    * Each connection includes an `action` field that tells the UI what button to show
-   * and what endpoint to call. All actions use GET /outlook/connect.
+   * and what endpoint to call. All actions use POST /v2/outlook/connect.
    * 
    */
   'getOutlookConnectionStatus'(
@@ -3036,7 +4533,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetOutlookConnectionStatus.Responses.$200>
   /**
-   * getCalendarAdminConsentStatus - getCalendarAdminConsentStatus
+   * getCalendarAdminConsentStatus - Check whether calendars can be connected
    * 
    * Reports whether the caller's organization can connect personal Outlook
    * calendars.
@@ -3057,7 +4554,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetCalendarAdminConsentStatus.Responses.$200>
   /**
-   * getMyCalendarConnection - getMyCalendarConnection
+   * getMyCalendarConnection - Get my calendar connection
    * 
    * Returns the calling user's personal Outlook calendar connection,
    * or null when the user hasn't connected yet.
@@ -3074,7 +4571,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetMyCalendarConnection.Responses.$200>
   /**
-   * disconnectMyCalendar - disconnectMyCalendar
+   * disconnectMyCalendar - Disconnect my calendar
    * 
    * Removes the calling user's personal calendar connection.
    */
@@ -3084,7 +4581,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DisconnectMyCalendar.Responses.$204>
   /**
-   * disconnectOutlook - disconnectOutlook
+   * disconnectOutlook - Disconnect Microsoft 365
    * 
    * Removes the Microsoft 365 / Outlook connection for a specific tenant.
    * This deletes the stored tokens and disconnects the integration.
@@ -3096,7 +4593,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DisconnectOutlook.Responses.$200>
   /**
-   * connectMsTeams - connectMsTeams
+   * connectMsTeams - Connect Microsoft Teams
    * 
    * Connects Microsoft Teams channel (click-to-call deep links, meetings) for the organization.
    * Independent of the Microsoft 365 / Outlook connection.
@@ -3110,7 +4607,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ConnectMsTeams.Responses.$200>
   /**
-   * disconnectMsTeams - disconnectMsTeams
+   * disconnectMsTeams - Disconnect Microsoft Teams
    * 
    * Disconnects Microsoft Teams channel for the organization.
    * 
@@ -3121,7 +4618,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DisconnectMsTeams.Responses.$200>
   /**
-   * getMsTeamsStatus - getMsTeamsStatus
+   * getMsTeamsStatus - Get the Microsoft Teams connection
    * 
    * Returns the connection status of the Microsoft Teams channel for the organization.
    * 
@@ -3132,13 +4629,14 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetMsTeamsStatus.Responses.$200>
   /**
-   * connectWhatsApp - connectWhatsApp
+   * connectWhatsApp - Connect a WhatsApp number
    * 
    * Completes WhatsApp Embedded Signup for the organization. Exchanges the one-time `code` for a business
    * token (stored encrypted, never returned), subscribes the Meta app to the WhatsApp Business Account and
    * connects the phone number.
    * 
    * Behind the `whatsapp-channel` feature flag: answers 404 `WHATSAPP_CHANNEL_DISABLED` when it is off for the org.
+   * WhatsApp is a paid feature: answers 403 `WHATSAPP_NOT_ACTIVATED` until it is activated for the org.
    * A number that is not registered with WhatsApp yet is registered as part of this call, with its
    * messages stored in Germany. If that fails, the number is still connected, and its health reports that it cannot
    * send. Connecting it again tries once more.
@@ -3150,7 +4648,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ConnectWhatsApp.Responses.$200>
   /**
-   * getWhatsAppStatus - getWhatsAppStatus
+   * getWhatsAppStatus - Get the connected accounts and numbers
    * 
    * Returns the connected WhatsApp Business Accounts and phone numbers of the organization.
    * Never includes the access token.
@@ -3162,7 +4660,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetWhatsAppStatus.Responses.$200>
   /**
-   * disconnectWhatsApp - disconnectWhatsApp
+   * disconnectWhatsApp - Disconnect a WhatsApp account
    * 
    * Disconnects a WhatsApp Business Account: unsubscribes the Meta app (best effort), deletes the stored
    * access token and removes the account and its phone numbers.
@@ -3174,7 +4672,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DisconnectWhatsApp.Responses.$200>
   /**
-   * setWhatsAppNumberSharedInbox - setWhatsAppNumberSharedInbox
+   * setWhatsAppNumberSharedInbox - Choose the inbox of a number
    * 
    * Sets the shared inbox that new conversations with a connected WhatsApp phone number are filed in.
    * Conversations that already exist stay where they are. Only that setting changes; the rest of the number
@@ -3194,7 +4692,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SetWhatsAppNumberSharedInbox.Responses.$200>
   /**
-   * getWhatsAppNumberHealth - getWhatsAppNumberHealth
+   * getWhatsAppNumberHealth - Check whether a number can send
    * 
    * Asks Meta about a connected WhatsApp phone number at the time of the call: its status, its quality rating
    * and whether it can send messages, with Meta's own description of what stands in the way. A number that was
@@ -3211,7 +4709,132 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetWhatsAppNumberHealth.Responses.$200>
   /**
-   * connectOutlookMailbox - connectOutlookMailbox
+   * listWhatsAppTemplates - List templates
+   * 
+   * Lists the WhatsApp templates the caller may see, sorted by name. Each is a `whatsapp_template` entity. Reads
+   * their statuses from Meta first when the last read is more than 10 minutes ago, or more than a minute while a
+   * template is in review.
+   * 
+   * The `submissions` come without their `content`; read a single template to get it.
+   * 
+   * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+   * 
+   */
+  'listWhatsAppTemplates'(
+    parameters?: Parameters<UnknownParamsObject> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListWhatsAppTemplates.Responses.$200>
+  /**
+   * createWhatsAppTemplate - Create a template
+   * 
+   * Creates a WhatsApp template as a draft. A draft may be incomplete; what is missing is reported when it is submitted.
+   * 
+   * Send a new `client_key` with each new template: a repeated request with the same key answers with the template the
+   * first one created, never with a second one.
+   * 
+   * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+   * 
+   * WhatsApp is a paid feature: answers 403 `WHATSAPP_NOT_ACTIVATED` until it is activated for the org. Reading,
+   * changing and deleting templates does not need it.
+   * 
+   */
+  'createWhatsAppTemplate'(
+    parameters?: Parameters<UnknownParamsObject> | null,
+    data?: Paths.CreateWhatsAppTemplate.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateWhatsAppTemplate.Responses.$200 | Paths.CreateWhatsAppTemplate.Responses.$201>
+  /**
+   * getWhatsAppTemplate - Get a template
+   * 
+   * Returns one WhatsApp template. Reads its statuses from Meta first, as often as the list does.
+   * 
+   * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+   * 
+   */
+  'getWhatsAppTemplate'(
+    parameters?: Parameters<Paths.V2ChannelsWhatsappTemplates$TemplateId.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetWhatsAppTemplate.Responses.$200>
+  /**
+   * updateWhatsAppTemplate - Change a template
+   * 
+   * Changes the name, the language or the text of a WhatsApp template. What Meta has already approved stays as it is
+   * and can still be sent: a changed text only goes to Meta when the template is submitted again.
+   * 
+   * The language cannot change once the template was submitted.
+   * 
+   * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+   * 
+   */
+  'updateWhatsAppTemplate'(
+    parameters?: Parameters<Paths.V2ChannelsWhatsappTemplates$TemplateId.PathParameters> | null,
+    data?: Paths.UpdateWhatsAppTemplate.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.UpdateWhatsAppTemplate.Responses.$200>
+  /**
+   * deleteWhatsAppTemplate - Delete a template
+   * 
+   * Deletes a WhatsApp template, here and at Meta. The template is deleted here even when Meta cannot be reached; it
+   * is then deleted there later. An answer of 409 means that nothing was deleted, neither here nor at Meta.
+   * 
+   * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+   * 
+   */
+  'deleteWhatsAppTemplate'(
+    parameters?: Parameters<Paths.DeleteWhatsAppTemplate.QueryParameters & Paths.V2ChannelsWhatsappTemplates$TemplateId.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.DeleteWhatsAppTemplate.Responses.$204>
+  /**
+   * submitWhatsAppTemplate - Submit a template to Meta
+   * 
+   * Submits the current text of a WhatsApp template to Meta for review. It goes to every connected WhatsApp Business
+   * Account that does not have it yet, or where it was rejected, disabled or moved to another category. An approved
+   * earlier version can be sent until the new one is approved.
+   * 
+   * Where agents can still send this very text, because nothing that was submitted after it was approved, the later
+   * submissions are withdrawn and no new review starts.
+   * 
+   * With several accounts some can fail: `failures` lists them, and submitting again only repeats those. When no
+   * connected account has the text the answer is 502.
+   * 
+   * When Meta gives no clear answer the submission stays open: for up to 10 minutes Meta may have the template without
+   * listing it. Until that is settled the account gets no other submission. It is then in `failures` with the reason
+   * `pending`, or the answer is 409 `WHATSAPP_TEMPLATE_IN_REVIEW` when there is nothing else to report.
+   * 
+   * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+   * 
+   * WhatsApp is a paid feature: answers 403 `WHATSAPP_NOT_ACTIVATED` until it is activated for the org. Reading,
+   * changing and deleting templates does not need it.
+   * 
+   */
+  'submitWhatsAppTemplate'(
+    parameters?: Parameters<Paths.V2ChannelsWhatsappTemplates$TemplateIdSubmit.PathParameters> | null,
+    data?: Paths.SubmitWhatsAppTemplate.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.SubmitWhatsAppTemplate.Responses.$200>
+  /**
+   * listSendableWhatsAppTemplates - List the templates a number can send
+   * 
+   * Lists the templates that can be sent from a WhatsApp phone number right now, sorted by name, each with the text
+   * Meta approved. That text can be older than the one shown where templates are managed; its variables have the
+   * `label` and `source` they have there now.
+   * 
+   * Needs what sending a message needs: `message:send` in the caller's own organization, and `entity:create` on
+   * `message` in the organization that owns the number.
+   * 
+   * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+   * 
+   */
+  'listSendableWhatsAppTemplates'(
+    parameters?: Parameters<Paths.V2ChannelsWhatsappNumbers$PhoneNumberIdTemplates.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListSendableWhatsAppTemplates.Responses.$200>
+  /**
+   * connectOutlookMailbox - Connect a mailbox
    * 
    * Connects an Outlook mailbox:
    *   1. Validates the user has access to the mailbox via Microsoft Graph API
@@ -3228,7 +4851,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ConnectOutlookMailbox.Responses.$201>
   /**
-   * disconnectOutlookMailbox - Disconnect Outlook Mailbox
+   * disconnectOutlookMailbox - Disconnect a mailbox
    * 
    * Disconnects a single Outlook mailbox by email address.
    * Deletes the email address entity, Outlook email mapping, and Graph API subscriptions.
@@ -3241,7 +4864,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DisconnectOutlookMailbox.Responses.$200>
   /**
-   * updateOutlookMailboxSyncOptions - Update Outlook Mailbox Sync Options
+   * updateOutlookMailboxSyncOptions - Change how a mailbox is synced
    * 
    * Replaces the sync options of an already connected Outlook mailbox. The body replaces the stored
    * options entirely. `recent_window_days` is only allowed with `deletion_policy` `mirror_recent`
@@ -3254,7 +4877,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UpdateOutlookMailboxSyncOptions.Responses.$200>
   /**
-   * listOutlookMailboxFolders - listOutlookMailboxFolders
+   * listOutlookMailboxFolders - List the folders of a mailbox
    * 
    * Lists the mail folders of an Outlook mailbox that can be synced, for a folder picker.
    * 
@@ -3274,7 +4897,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ListOutlookMailboxFolders.Responses.$200>
   /**
-   * updateOutlookMailboxSyncFolders - updateOutlookMailboxSyncFolders
+   * updateOutlookMailboxSyncFolders - Choose the folders to sync
    * 
    * Replaces the additional mail folders synced for an already connected Outlook mailbox, next to
    * Inbox and Sent Items, which are always synced. The body replaces the stored selection entirely;
@@ -3302,7 +4925,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UpdateOutlookMailboxSyncFolders.Responses.$200>
   /**
-   * startMailboxSync - Start Mailbox Sync
+   * startMailboxSync - Import emails of a mailbox
    * 
    * Triggers an Outlook mailbox sync for the specified email address.
    * Syncs existing emails (inbox + sent items) for the specified timeframe, and after them the mailbox's
@@ -3315,7 +4938,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.StartMailboxSync.Responses.$202>
   /**
-   * getMailboxSyncStatus - Get Mailbox Sync Status
+   * getMailboxSyncStatus - Get the status of an import
    * 
    * Returns the current or latest sync status for the specified mailbox.
    * Poll this endpoint to track sync progress.
@@ -3327,7 +4950,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetMailboxSyncStatus.Responses.$200>
   /**
-   * getMailboxSyncEstimate - Estimate Mailbox Sync
+   * getMailboxSyncEstimate - Estimate an import
    * 
    * Counts the inbox and sent messages a mailbox sync would import for each timeframe, with the same date filter the
    * sync uses, plus an estimated duration. Lets the sync dialog show real volumes before a sync is started.
@@ -3340,7 +4963,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetMailboxSyncEstimate.Responses.$200>
   /**
-   * retryMailboxSync - Retry Failed Messages
+   * retryMailboxSync - Retry failed messages of an import
    * 
    * Retries failed messages from a previous sync execution.
    * Only retries messages with status FAILED (not PERMANENTLY_FAILED).
@@ -3354,7 +4977,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.RetryMailboxSync.Responses.$202>
   /**
-   * cancelMailboxSync - Stop Mailbox Sync
+   * cancelMailboxSync - Stop an import
    * 
    * Stops the running sync of an Outlook mailbox and marks it CANCELLED.
    * Emails imported before the stop are kept; a new sync can be started afterwards.
@@ -3366,7 +4989,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.CancelMailboxSync.Responses.$200>
   /**
-   * getConnectedOutlookEmails - getConnectedOutlookEmails
+   * getConnectedOutlookEmails - List the connected mailboxes
    * 
    * Returns all Outlook email addresses connected to the organization.
    * 
@@ -3484,7 +5107,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DisconnectSmtpSender.Responses.$200>
   /**
-   * outlookOAuthCallback - outlookOAuthCallback
+   * outlookOAuthCallback - Complete the Microsoft sign-in
    * 
    * Exchanges authorization code for tokens and stores them.
    */
@@ -4012,7 +5635,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/connect']: {
     /**
-     * connectOutlook - connectOutlook
+     * connectOutlook - Connect Microsoft 365
      * 
      * Returns the Microsoft authorization URL for Outlook OAuth.
      * 
@@ -4039,13 +5662,13 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/connection/status']: {
     /**
-     * getOutlookConnectionStatus - getOutlookConnectionStatus
+     * getOutlookConnectionStatus - Get the Microsoft 365 connections
      * 
      * Returns all Microsoft 365 / Outlook connections for the organization.
-     * Supports multiple connections (one per Azure AD tenant).
+     * Supports multiple connections (one per Microsoft tenant).
      * 
      * Each connection includes an `action` field that tells the UI what button to show
-     * and what endpoint to call. All actions use GET /outlook/connect.
+     * and what endpoint to call. All actions use POST /v2/outlook/connect.
      * 
      */
     'get'(
@@ -4056,7 +5679,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/calendar/admin-consent-status']: {
     /**
-     * getCalendarAdminConsentStatus - getCalendarAdminConsentStatus
+     * getCalendarAdminConsentStatus - Check whether calendars can be connected
      * 
      * Reports whether the caller's organization can connect personal Outlook
      * calendars.
@@ -4079,7 +5702,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/calendar/me']: {
     /**
-     * getMyCalendarConnection - getMyCalendarConnection
+     * getMyCalendarConnection - Get my calendar connection
      * 
      * Returns the calling user's personal Outlook calendar connection,
      * or null when the user hasn't connected yet.
@@ -4096,7 +5719,7 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.GetMyCalendarConnection.Responses.$200>
     /**
-     * disconnectMyCalendar - disconnectMyCalendar
+     * disconnectMyCalendar - Disconnect my calendar
      * 
      * Removes the calling user's personal calendar connection.
      */
@@ -4108,7 +5731,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/connection/disconnect']: {
     /**
-     * disconnectOutlook - disconnectOutlook
+     * disconnectOutlook - Disconnect Microsoft 365
      * 
      * Removes the Microsoft 365 / Outlook connection for a specific tenant.
      * This deletes the stored tokens and disconnects the integration.
@@ -4122,7 +5745,7 @@ export interface PathsDictionary {
   }
   ['/v2/channels/msteams/connect']: {
     /**
-     * connectMsTeams - connectMsTeams
+     * connectMsTeams - Connect Microsoft Teams
      * 
      * Connects Microsoft Teams channel (click-to-call deep links, meetings) for the organization.
      * Independent of the Microsoft 365 / Outlook connection.
@@ -4138,7 +5761,7 @@ export interface PathsDictionary {
   }
   ['/v2/channels/msteams/disconnect']: {
     /**
-     * disconnectMsTeams - disconnectMsTeams
+     * disconnectMsTeams - Disconnect Microsoft Teams
      * 
      * Disconnects Microsoft Teams channel for the organization.
      * 
@@ -4151,7 +5774,7 @@ export interface PathsDictionary {
   }
   ['/v2/channels/msteams/status']: {
     /**
-     * getMsTeamsStatus - getMsTeamsStatus
+     * getMsTeamsStatus - Get the Microsoft Teams connection
      * 
      * Returns the connection status of the Microsoft Teams channel for the organization.
      * 
@@ -4164,13 +5787,14 @@ export interface PathsDictionary {
   }
   ['/v2/channels/whatsapp/connect']: {
     /**
-     * connectWhatsApp - connectWhatsApp
+     * connectWhatsApp - Connect a WhatsApp number
      * 
      * Completes WhatsApp Embedded Signup for the organization. Exchanges the one-time `code` for a business
      * token (stored encrypted, never returned), subscribes the Meta app to the WhatsApp Business Account and
      * connects the phone number.
      * 
      * Behind the `whatsapp-channel` feature flag: answers 404 `WHATSAPP_CHANNEL_DISABLED` when it is off for the org.
+     * WhatsApp is a paid feature: answers 403 `WHATSAPP_NOT_ACTIVATED` until it is activated for the org.
      * A number that is not registered with WhatsApp yet is registered as part of this call, with its
      * messages stored in Germany. If that fails, the number is still connected, and its health reports that it cannot
      * send. Connecting it again tries once more.
@@ -4184,7 +5808,7 @@ export interface PathsDictionary {
   }
   ['/v2/channels/whatsapp/status']: {
     /**
-     * getWhatsAppStatus - getWhatsAppStatus
+     * getWhatsAppStatus - Get the connected accounts and numbers
      * 
      * Returns the connected WhatsApp Business Accounts and phone numbers of the organization.
      * Never includes the access token.
@@ -4198,7 +5822,7 @@ export interface PathsDictionary {
   }
   ['/v2/channels/whatsapp/disconnect']: {
     /**
-     * disconnectWhatsApp - disconnectWhatsApp
+     * disconnectWhatsApp - Disconnect a WhatsApp account
      * 
      * Disconnects a WhatsApp Business Account: unsubscribes the Meta app (best effort), deletes the stored
      * access token and removes the account and its phone numbers.
@@ -4212,7 +5836,7 @@ export interface PathsDictionary {
   }
   ['/v2/channels/whatsapp/numbers/{phone_number_id}/shared-inbox']: {
     /**
-     * setWhatsAppNumberSharedInbox - setWhatsAppNumberSharedInbox
+     * setWhatsAppNumberSharedInbox - Choose the inbox of a number
      * 
      * Sets the shared inbox that new conversations with a connected WhatsApp phone number are filed in.
      * Conversations that already exist stay where they are. Only that setting changes; the rest of the number
@@ -4234,7 +5858,7 @@ export interface PathsDictionary {
   }
   ['/v2/channels/whatsapp/numbers/{phone_number_id}/health']: {
     /**
-     * getWhatsAppNumberHealth - getWhatsAppNumberHealth
+     * getWhatsAppNumberHealth - Check whether a number can send
      * 
      * Asks Meta about a connected WhatsApp phone number at the time of the call: its status, its quality rating
      * and whether it can send messages, with Meta's own description of what stands in the way. A number that was
@@ -4251,9 +5875,142 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.GetWhatsAppNumberHealth.Responses.$200>
   }
+  ['/v2/channels/whatsapp/templates']: {
+    /**
+     * listWhatsAppTemplates - List templates
+     * 
+     * Lists the WhatsApp templates the caller may see, sorted by name. Each is a `whatsapp_template` entity. Reads
+     * their statuses from Meta first when the last read is more than 10 minutes ago, or more than a minute while a
+     * template is in review.
+     * 
+     * The `submissions` come without their `content`; read a single template to get it.
+     * 
+     * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<UnknownParamsObject> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListWhatsAppTemplates.Responses.$200>
+    /**
+     * createWhatsAppTemplate - Create a template
+     * 
+     * Creates a WhatsApp template as a draft. A draft may be incomplete; what is missing is reported when it is submitted.
+     * 
+     * Send a new `client_key` with each new template: a repeated request with the same key answers with the template the
+     * first one created, never with a second one.
+     * 
+     * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+     * 
+     * WhatsApp is a paid feature: answers 403 `WHATSAPP_NOT_ACTIVATED` until it is activated for the org. Reading,
+     * changing and deleting templates does not need it.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<UnknownParamsObject> | null,
+      data?: Paths.CreateWhatsAppTemplate.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateWhatsAppTemplate.Responses.$200 | Paths.CreateWhatsAppTemplate.Responses.$201>
+  }
+  ['/v2/channels/whatsapp/templates/{template_id}']: {
+    /**
+     * getWhatsAppTemplate - Get a template
+     * 
+     * Returns one WhatsApp template. Reads its statuses from Meta first, as often as the list does.
+     * 
+     * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.V2ChannelsWhatsappTemplates$TemplateId.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetWhatsAppTemplate.Responses.$200>
+    /**
+     * updateWhatsAppTemplate - Change a template
+     * 
+     * Changes the name, the language or the text of a WhatsApp template. What Meta has already approved stays as it is
+     * and can still be sent: a changed text only goes to Meta when the template is submitted again.
+     * 
+     * The language cannot change once the template was submitted.
+     * 
+     * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+     * 
+     */
+    'put'(
+      parameters?: Parameters<Paths.V2ChannelsWhatsappTemplates$TemplateId.PathParameters> | null,
+      data?: Paths.UpdateWhatsAppTemplate.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.UpdateWhatsAppTemplate.Responses.$200>
+    /**
+     * deleteWhatsAppTemplate - Delete a template
+     * 
+     * Deletes a WhatsApp template, here and at Meta. The template is deleted here even when Meta cannot be reached; it
+     * is then deleted there later. An answer of 409 means that nothing was deleted, neither here nor at Meta.
+     * 
+     * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+     * 
+     */
+    'delete'(
+      parameters?: Parameters<Paths.DeleteWhatsAppTemplate.QueryParameters & Paths.V2ChannelsWhatsappTemplates$TemplateId.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.DeleteWhatsAppTemplate.Responses.$204>
+  }
+  ['/v2/channels/whatsapp/templates/{template_id}:submit']: {
+    /**
+     * submitWhatsAppTemplate - Submit a template to Meta
+     * 
+     * Submits the current text of a WhatsApp template to Meta for review. It goes to every connected WhatsApp Business
+     * Account that does not have it yet, or where it was rejected, disabled or moved to another category. An approved
+     * earlier version can be sent until the new one is approved.
+     * 
+     * Where agents can still send this very text, because nothing that was submitted after it was approved, the later
+     * submissions are withdrawn and no new review starts.
+     * 
+     * With several accounts some can fail: `failures` lists them, and submitting again only repeats those. When no
+     * connected account has the text the answer is 502.
+     * 
+     * When Meta gives no clear answer the submission stays open: for up to 10 minutes Meta may have the template without
+     * listing it. Until that is settled the account gets no other submission. It is then in `failures` with the reason
+     * `pending`, or the answer is 409 `WHATSAPP_TEMPLATE_IN_REVIEW` when there is nothing else to report.
+     * 
+     * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+     * 
+     * WhatsApp is a paid feature: answers 403 `WHATSAPP_NOT_ACTIVATED` until it is activated for the org. Reading,
+     * changing and deleting templates does not need it.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.V2ChannelsWhatsappTemplates$TemplateIdSubmit.PathParameters> | null,
+      data?: Paths.SubmitWhatsAppTemplate.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.SubmitWhatsAppTemplate.Responses.$200>
+  }
+  ['/v2/channels/whatsapp/numbers/{phone_number_id}/templates']: {
+    /**
+     * listSendableWhatsAppTemplates - List the templates a number can send
+     * 
+     * Lists the templates that can be sent from a WhatsApp phone number right now, sorted by name, each with the text
+     * Meta approved. That text can be older than the one shown where templates are managed; its variables have the
+     * `label` and `source` they have there now.
+     * 
+     * Needs what sending a message needs: `message:send` in the caller's own organization, and `entity:create` on
+     * `message` in the organization that owns the number.
+     * 
+     * Behind the `whatsapp-channel` and `whatsapp-templates` feature flags: answers 404 when either is off for the org.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.V2ChannelsWhatsappNumbers$PhoneNumberIdTemplates.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListSendableWhatsAppTemplates.Responses.$200>
+  }
   ['/v2/outlook/mailbox/connect']: {
     /**
-     * connectOutlookMailbox - connectOutlookMailbox
+     * connectOutlookMailbox - Connect a mailbox
      * 
      * Connects an Outlook mailbox:
      *   1. Validates the user has access to the mailbox via Microsoft Graph API
@@ -4272,7 +6029,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/disconnect']: {
     /**
-     * disconnectOutlookMailbox - Disconnect Outlook Mailbox
+     * disconnectOutlookMailbox - Disconnect a mailbox
      * 
      * Disconnects a single Outlook mailbox by email address.
      * Deletes the email address entity, Outlook email mapping, and Graph API subscriptions.
@@ -4287,7 +6044,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/sync-options']: {
     /**
-     * updateOutlookMailboxSyncOptions - Update Outlook Mailbox Sync Options
+     * updateOutlookMailboxSyncOptions - Change how a mailbox is synced
      * 
      * Replaces the sync options of an already connected Outlook mailbox. The body replaces the stored
      * options entirely. `recent_window_days` is only allowed with `deletion_policy` `mirror_recent`
@@ -4302,7 +6059,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/folders']: {
     /**
-     * listOutlookMailboxFolders - listOutlookMailboxFolders
+     * listOutlookMailboxFolders - List the folders of a mailbox
      * 
      * Lists the mail folders of an Outlook mailbox that can be synced, for a folder picker.
      * 
@@ -4324,7 +6081,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/sync-folders']: {
     /**
-     * updateOutlookMailboxSyncFolders - updateOutlookMailboxSyncFolders
+     * updateOutlookMailboxSyncFolders - Choose the folders to sync
      * 
      * Replaces the additional mail folders synced for an already connected Outlook mailbox, next to
      * Inbox and Sent Items, which are always synced. The body replaces the stored selection entirely;
@@ -4354,7 +6111,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/sync']: {
     /**
-     * startMailboxSync - Start Mailbox Sync
+     * startMailboxSync - Import emails of a mailbox
      * 
      * Triggers an Outlook mailbox sync for the specified email address.
      * Syncs existing emails (inbox + sent items) for the specified timeframe, and after them the mailbox's
@@ -4369,7 +6126,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/sync/status']: {
     /**
-     * getMailboxSyncStatus - Get Mailbox Sync Status
+     * getMailboxSyncStatus - Get the status of an import
      * 
      * Returns the current or latest sync status for the specified mailbox.
      * Poll this endpoint to track sync progress.
@@ -4383,7 +6140,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/sync/estimate']: {
     /**
-     * getMailboxSyncEstimate - Estimate Mailbox Sync
+     * getMailboxSyncEstimate - Estimate an import
      * 
      * Counts the inbox and sent messages a mailbox sync would import for each timeframe, with the same date filter the
      * sync uses, plus an estimated duration. Lets the sync dialog show real volumes before a sync is started.
@@ -4398,7 +6155,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/sync/retry']: {
     /**
-     * retryMailboxSync - Retry Failed Messages
+     * retryMailboxSync - Retry failed messages of an import
      * 
      * Retries failed messages from a previous sync execution.
      * Only retries messages with status FAILED (not PERMANENTLY_FAILED).
@@ -4414,7 +6171,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/{email}/sync/cancel']: {
     /**
-     * cancelMailboxSync - Stop Mailbox Sync
+     * cancelMailboxSync - Stop an import
      * 
      * Stops the running sync of an Outlook mailbox and marks it CANCELLED.
      * Emails imported before the stop are kept; a new sync can be started afterwards.
@@ -4428,7 +6185,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/mailbox/mappings']: {
     /**
-     * getConnectedOutlookEmails - getConnectedOutlookEmails
+     * getConnectedOutlookEmails - List the connected mailboxes
      * 
      * Returns all Outlook email addresses connected to the organization.
      * 
@@ -4558,7 +6315,7 @@ export interface PathsDictionary {
   }
   ['/v2/outlook/oauth/callback']: {
     /**
-     * outlookOAuthCallback - outlookOAuthCallback
+     * outlookOAuthCallback - Complete the Microsoft sign-in
      * 
      * Exchanges authorization code for tokens and stores them.
      */
@@ -4819,6 +6576,7 @@ export type PartnerShareResourceType = Components.Schemas.PartnerShareResourceTy
 export type ProvisionEpilotEmailAddressPayload = Components.Schemas.ProvisionEpilotEmailAddressPayload;
 export type ResourcePartnerShares = Components.Schemas.ResourcePartnerShares;
 export type RestrictDuplicatesWithinSetting = Components.Schemas.RestrictDuplicatesWithinSetting;
+export type SendableWhatsAppTemplateList = Components.Schemas.SendableWhatsAppTemplateList;
 export type SetEmailAddressPrimaryPayload = Components.Schemas.SetEmailAddressPrimaryPayload;
 export type SetResourcePartnerSharesPayload = Components.Schemas.SetResourcePartnerSharesPayload;
 export type Setting = Components.Schemas.Setting;
@@ -4840,4 +6598,19 @@ export type UpdateSmtpConnectionRequest = Components.Schemas.UpdateSmtpConnectio
 export type WhatsAppError = Components.Schemas.WhatsAppError;
 export type WhatsAppNumberHealth = Components.Schemas.WhatsAppNumberHealth;
 export type WhatsAppStatus = Components.Schemas.WhatsAppStatus;
+export type WhatsAppTemplate = Components.Schemas.WhatsAppTemplate;
+export type WhatsAppTemplateContent = Components.Schemas.WhatsAppTemplateContent;
+export type WhatsAppTemplateCreate = Components.Schemas.WhatsAppTemplateCreate;
+export type WhatsAppTemplateInput = Components.Schemas.WhatsAppTemplateInput;
+export type WhatsAppTemplateInvalidError = Components.Schemas.WhatsAppTemplateInvalidError;
+export type WhatsAppTemplateList = Components.Schemas.WhatsAppTemplateList;
+export type WhatsAppTemplateRefusalReason = Components.Schemas.WhatsAppTemplateRefusalReason;
+export type WhatsAppTemplateRefusedError = Components.Schemas.WhatsAppTemplateRefusedError;
+export type WhatsAppTemplateStatus = Components.Schemas.WhatsAppTemplateStatus;
+export type WhatsAppTemplateStatusReason = Components.Schemas.WhatsAppTemplateStatusReason;
+export type WhatsAppTemplateSubmission = Components.Schemas.WhatsAppTemplateSubmission;
+export type WhatsAppTemplateSubmitFailures = Components.Schemas.WhatsAppTemplateSubmitFailures;
+export type WhatsAppTemplateSubmitRequest = Components.Schemas.WhatsAppTemplateSubmitRequest;
+export type WhatsAppTemplateSubmitResult = Components.Schemas.WhatsAppTemplateSubmitResult;
+export type WhatsAppTemplateUpdate = Components.Schemas.WhatsAppTemplateUpdate;
 export type WhitelistEmailAddressSetting = Components.Schemas.WhitelistEmailAddressSetting;
