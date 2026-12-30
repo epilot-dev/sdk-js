@@ -70,6 +70,8 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`getWhatsAppStatus`](#getwhatsappstatus)
 - [`disconnectWhatsApp`](#disconnectwhatsapp)
 - [`setWhatsAppNumberSharedInbox`](#setwhatsappnumbersharedinbox)
+- [`setWhatsAppNumberAiAgent`](#setwhatsappnumberaiagent)
+- [`removeWhatsAppNumberAiAgent`](#removewhatsappnumberaiagent)
 - [`getWhatsAppNumberHealth`](#getwhatsappnumberhealth)
 
 **WhatsApp templates**
@@ -191,6 +193,7 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`AutoLinkIdentifierAttributesSetting`](#autolinkidentifierattributessetting)
 - [`DefaultHeaderPartialSetting`](#defaultheaderpartialsetting)
 - [`DefaultFooterPartialSetting`](#defaultfooterpartialsetting)
+- [`WhatsAppUsagePerPersonSetting`](#whatsappusageperpersonsetting)
 - [`AutoLinkIdentifierAttribute`](#autolinkidentifierattribute)
 - [`SettingType`](#settingtype)
 - [`Setting`](#setting)
@@ -1102,7 +1105,8 @@ const { data } = await client.connectWhatsApp(
           "verified_name": "string",
           "quality_rating": "GREEN",
           "status": "connected",
-          "shared_inbox_id": "string"
+          "shared_inbox_id": "string",
+          "ai_website_chat_id": "string"
         }
       ]
     }
@@ -1143,7 +1147,8 @@ const { data } = await client.getWhatsAppStatus()
           "verified_name": "string",
           "quality_rating": "GREEN",
           "status": "connected",
-          "shared_inbox_id": "string"
+          "shared_inbox_id": "string",
+          "ai_website_chat_id": "string"
         }
       ]
     }
@@ -1189,7 +1194,8 @@ const { data } = await client.disconnectWhatsApp(
           "verified_name": "string",
           "quality_rating": "GREEN",
           "status": "connected",
-          "shared_inbox_id": "string"
+          "shared_inbox_id": "string",
+          "ai_website_chat_id": "string"
         }
       ]
     }
@@ -1237,7 +1243,101 @@ const { data } = await client.setWhatsAppNumberSharedInbox(
           "verified_name": "string",
           "quality_rating": "GREEN",
           "status": "connected",
-          "shared_inbox_id": "string"
+          "shared_inbox_id": "string",
+          "ai_website_chat_id": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `setWhatsAppNumberAiAgent`
+
+Let an AI agent answer a number
+
+`PUT /v2/channels/whatsapp/numbers/{phone_number_id}/ai-agent`
+
+```ts
+const { data } = await client.setWhatsAppNumberAiAgent(
+  {
+    phone_number_id: 'example',
+  },
+  {
+    website_chat_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "connected": true,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "business_name": "string",
+      "connected_by": "string",
+      "connected_at": "1970-01-01T00:00:00.000Z",
+      "numbers": [
+        {
+          "phone_number_id": "string",
+          "display_phone_number": "+4915123456789",
+          "verified_name": "string",
+          "quality_rating": "GREEN",
+          "status": "connected",
+          "shared_inbox_id": "string",
+          "ai_website_chat_id": "string"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `removeWhatsAppNumberAiAgent`
+
+Stop the AI agent of a number
+
+`DELETE /v2/channels/whatsapp/numbers/{phone_number_id}/ai-agent`
+
+```ts
+const { data } = await client.removeWhatsAppNumberAiAgent({
+  phone_number_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "connected": true,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "business_name": "string",
+      "connected_by": "string",
+      "connected_at": "1970-01-01T00:00:00.000Z",
+      "numbers": [
+        {
+          "phone_number_id": "string",
+          "display_phone_number": "+4915123456789",
+          "verified_name": "string",
+          "quality_rating": "GREEN",
+          "status": "connected",
+          "shared_inbox_id": "string",
+          "ai_website_chat_id": "string"
         }
       ]
     }
@@ -3176,7 +3276,7 @@ type EmailAddressResponse = {
 type WhatsAppError = {
   status: number
   error: string
-  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
+  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_AI_AGENT_DISABLED" | "WHATSAPP_WEBSITE_CHAT_NOT_FOUND" | "WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT" | "WHATSAPP_WEBSITE_CHAT_FORBIDDEN" | "WHATSAPP_WEBSITE_CHAT_UNKNOWN" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
 }
 ```
 
@@ -3197,6 +3297,7 @@ type WhatsAppStatus = {
       quality_rating?: { ... }
       status: { ... }
       shared_inbox_id?: { ... }
+      ai_website_chat_id?: { ... }
     }>
   }>
 }
@@ -3556,7 +3657,7 @@ type WhatsAppTemplateSubmitResult = {
 type WhatsAppTemplateInvalidError = {
   status: number
   error: string
-  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
+  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_AI_AGENT_DISABLED" | "WHATSAPP_WEBSITE_CHAT_NOT_FOUND" | "WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT" | "WHATSAPP_WEBSITE_CHAT_FORBIDDEN" | "WHATSAPP_WEBSITE_CHAT_UNKNOWN" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
   issues: Array<{
     code: "body_empty" | "body_too_long" | "content_too_large" | "starts_with_variable" | "ends_with_variable" | "adjacent_variables" | "example_missing" | "example_invalid" | "unknown_variable" | "unused_variable" | "malformed_variable" | "too_many_variables" | "too_many_blank_lines" | "button_empty" | "button_too_long" | "button_format" | "button_duplicate" | "too_many_buttons" | "language_unknown"
     field?: string
@@ -3570,7 +3671,7 @@ type WhatsAppTemplateInvalidError = {
 type WhatsAppTemplateRefusedError = {
   status: number
   error: string
-  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
+  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_AI_AGENT_DISABLED" | "WHATSAPP_WEBSITE_CHAT_NOT_FOUND" | "WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT" | "WHATSAPP_WEBSITE_CHAT_FORBIDDEN" | "WHATSAPP_WEBSITE_CHAT_UNKNOWN" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
   reason: "duplicate_content" | "invalid_format" | "name_taken" | "limit_reached" | "not_permitted" | "not_connected" | "pending" | "unknown"
   failures: Array<{
     waba_id: string
@@ -3797,7 +3898,7 @@ type SettingsResponse = Array<{
   id?: string
   name?: string
   org_id?: string
-  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
+  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial" | "whatsapp_usage_per_person"
   value?: string
   html?: string
   schemas?: Record<string, Array<{
@@ -3813,7 +3914,7 @@ type SettingsResponse = Array<{
   id?: string
   name?: string
   org_id?: string
-  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
+  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial" | "whatsapp_usage_per_person"
   value?: string
   html?: string
   schemas?: Record<string, Array<{
@@ -4164,6 +4265,17 @@ type DefaultHeaderPartialSetting = "default_header_partial"
 type DefaultFooterPartialSetting = "default_footer_partial"
 ```
 
+### `WhatsAppUsagePerPersonSetting`
+
+- Whether the WhatsApp usage also shows how many messages each person sent. Off without this setting.
+- Stored in `value`: `on` or `off`. Any other value is refused.
+- Only one value per organization: posting again replaces it, and listing returns a single object.
+
+
+```ts
+type WhatsAppUsagePerPersonSetting = "whatsapp_usage_per_person"
+```
+
 ### `AutoLinkIdentifierAttribute`
 
 ```ts
@@ -4176,7 +4288,7 @@ type AutoLinkIdentifierAttribute = {
 ### `SettingType`
 
 ```ts
-type SettingType = "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
+type SettingType = "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial" | "whatsapp_usage_per_person"
 ```
 
 ### `Setting`
@@ -4193,7 +4305,7 @@ type Setting = {
   id?: string
   name?: string
   org_id?: string
-  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial"
+  type: "signature" | "email_domain" | "email_address" | "whitelist_email_address" | "restrict_duplicates_within" | "allowed_recipient_domains" | "auto_link_identifier_attributes" | "default_header_partial" | "default_footer_partial" | "whatsapp_usage_per_person"
   value?: string
   html?: string
   schemas?: Record<string, Array<{

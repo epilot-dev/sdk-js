@@ -941,6 +941,7 @@ export declare namespace Components {
          * - **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)
          *   and `excluded_senders` (sender addresses or domains never auto-linked)
          * - **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)
+         * - **whatsapp_usage_per_person**: Uses `value` (`on` or `off`)
          *
          */
         export interface Setting {
@@ -971,6 +972,7 @@ export declare namespace Components {
              * - whitelist_email_address: Email address to whitelist
              * - restrict_duplicates_within: Time duration (e.g., "5m", "1d")
              * - default_header_partial / default_footer_partial: Id of the partial email template
+             * - whatsapp_usage_per_person: `on` or `off`
              *
              * example:
              * Best regards, The Team
@@ -1108,7 +1110,13 @@ export declare namespace Components {
          * - Only one value per organization: posting again replaces it, and listing returns a single object.
          *
          */
-        DefaultFooterPartialSetting;
+        DefaultFooterPartialSetting | /**
+         * - Whether the WhatsApp usage also shows how many messages each person sent. Off without this setting.
+         * - Stored in `value`: `on` or `off`. Any other value is refused.
+         * - Only one value per organization: posting again replaces it, and listing returns a single object.
+         *
+         */
+        WhatsAppUsagePerPersonSetting;
         export type SettingsResponse = /**
          * Generic setting object used for various email configuration types.
          * The applicable fields depend on the setting type:
@@ -1120,6 +1128,7 @@ export declare namespace Components {
          * - **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)
          *   and `excluded_senders` (sender addresses or domains never auto-linked)
          * - **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)
+         * - **whatsapp_usage_per_person**: Uses `value` (`on` or `off`)
          *
          */
         Setting[] | /**
@@ -1133,6 +1142,7 @@ export declare namespace Components {
          * - **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)
          *   and `excluded_senders` (sender addresses or domains never auto-linked)
          * - **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)
+         * - **whatsapp_usage_per_person**: Uses `value` (`on` or `off`)
          *
          */
         Setting;
@@ -1499,7 +1509,7 @@ export declare namespace Components {
         export interface WhatsAppError {
             status: number;
             error: string;
-            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
+            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_AI_AGENT_DISABLED" | "WHATSAPP_WEBSITE_CHAT_NOT_FOUND" | "WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT" | "WHATSAPP_WEBSITE_CHAT_FORBIDDEN" | "WHATSAPP_WEBSITE_CHAT_UNKNOWN" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
         }
         /**
          * What Meta says about a WhatsApp phone number at the time of the call
@@ -1579,6 +1589,10 @@ export declare namespace Components {
                      * Shared inbox that new conversations with this number are filed in. Absent means the organization's default inbox.
                      */
                     shared_inbox_id?: string;
+                    /**
+                     * Website Chat whose AI agent answers this number. Absent means people answer. Never in the answers of connect and disconnect, which do not need the permission to view email settings.
+                     */
+                    ai_website_chat_id?: string;
                 }[];
             }[];
         }
@@ -2224,7 +2238,7 @@ export declare namespace Components {
         export interface WhatsAppTemplateInvalidError {
             status: number;
             error: string;
-            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
+            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_AI_AGENT_DISABLED" | "WHATSAPP_WEBSITE_CHAT_NOT_FOUND" | "WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT" | "WHATSAPP_WEBSITE_CHAT_FORBIDDEN" | "WHATSAPP_WEBSITE_CHAT_UNKNOWN" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
             issues: {
                 code: "body_empty" | "body_too_long" | "content_too_large" | "starts_with_variable" | "ends_with_variable" | "adjacent_variables" | "example_missing" | "example_invalid" | "unknown_variable" | "unused_variable" | "malformed_variable" | "too_many_variables" | "too_many_blank_lines" | "button_empty" | "button_too_long" | "button_format" | "button_duplicate" | "too_many_buttons" | "language_unknown";
                 /**
@@ -2252,7 +2266,7 @@ export declare namespace Components {
         export interface WhatsAppTemplateRefusedError {
             status: number;
             error: string;
-            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
+            code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_AI_AGENT_DISABLED" | "WHATSAPP_WEBSITE_CHAT_NOT_FOUND" | "WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT" | "WHATSAPP_WEBSITE_CHAT_FORBIDDEN" | "WHATSAPP_WEBSITE_CHAT_UNKNOWN" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED";
             reason: /**
              * `not_connected`: epilot has lost its access, the account has to be connected again. `not_permitted`: Meta does not
              * let the account create templates. `pending`: not refused, Meta has yet to say what became of the submission; try
@@ -2961,6 +2975,13 @@ export declare namespace Components {
             revision: string;
         }
         /**
+         * - Whether the WhatsApp usage also shows how many messages each person sent. Off without this setting.
+         * - Stored in `value`: `on` or `off`. Any other value is refused.
+         * - Only one value per organization: posting again replaces it, and listing returns a single object.
+         *
+         */
+        export type WhatsAppUsagePerPersonSetting = "whatsapp_usage_per_person";
+        /**
          * - Setting that specifies a list of addresses exempt from being flagged as duplicate emails.
          * - An email will be flagged as a duplicate if it has the same content and is sent to the same recipient within the time frame specified in the RestrictDuplicatesWithinSetting.
          *
@@ -2999,11 +3020,13 @@ export declare namespace Paths {
          * - **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)
          *   and `excluded_senders` (sender addresses or domains never auto-linked)
          * - **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)
+         * - **whatsapp_usage_per_person**: Uses `value` (`on` or `off`)
          *
          */
         Components.Schemas.Setting;
         namespace Responses {
             export type $200 = Components.Schemas.SettingsResponse;
+            export type $400 = Components.Responses.BadRequest;
             export type $403 = Components.Responses.Forbidden;
             export type $404 = Components.Responses.NotFound;
         }
@@ -3782,6 +3805,15 @@ export declare namespace Paths {
             export type $500 = Components.Responses.InternalServerError;
         }
     }
+    namespace RemoveWhatsAppNumberAiAgent {
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppStatus;
+            export type $403 = Components.Responses.Forbidden;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $500 = Components.Responses.InternalServerError;
+            export type $503 = Components.Responses.ServiceUnavailable;
+        }
+    }
     namespace RetryMailboxSync {
         namespace Parameters {
             export type Email = string; // email
@@ -3850,6 +3882,27 @@ export declare namespace Paths {
             export type $404 = Components.Responses.NotFound;
             export type $500 = Components.Responses.InternalServerError;
             export type $503 = Components.Responses.ServiceUnavailable;
+        }
+    }
+    namespace SetWhatsAppNumberAiAgent {
+        export interface RequestBody {
+            /**
+             * ID of the Website Chat whose AI agent answers
+             */
+            website_chat_id: string; // uuid ^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppStatus;
+            export type $400 = Components.Schemas.WhatsAppError | {
+                status: number;
+                error: {
+                    [key: string]: any;
+                }[];
+            };
+            export type $403 = Components.Schemas.WhatsAppError | /* Standard error response format for all API errors. */ Components.Schemas.ErrorResponse;
+            export type $404 = Components.Schemas.WhatsAppError;
+            export type $500 = Components.Responses.InternalServerError;
+            export type $503 = Components.Schemas.WhatsAppError | /* Standard error response format for all API errors. */ Components.Schemas.ErrorResponse;
         }
     }
     namespace SetWhatsAppNumberSharedInbox {
@@ -4032,6 +4085,7 @@ export declare namespace Paths {
          * - **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)
          *   and `excluded_senders` (sender addresses or domains never auto-linked)
          * - **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)
+         * - **whatsapp_usage_per_person**: Uses `value` (`on` or `off`)
          *
          */
         Components.Schemas.Setting;
@@ -4047,9 +4101,11 @@ export declare namespace Paths {
              * - **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)
              *   and `excluded_senders` (sender addresses or domains never auto-linked)
              * - **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)
+             * - **whatsapp_usage_per_person**: Uses `value` (`on` or `off`)
              *
              */
             Components.Schemas.Setting;
+            export type $400 = Components.Responses.BadRequest;
             export type $403 = Components.Responses.Forbidden;
             export type $404 = Components.Responses.NotFound;
         }
@@ -4102,6 +4158,14 @@ export declare namespace Paths {
             export type $404 = Components.Schemas.WhatsAppError;
             export type $409 = Components.Schemas.WhatsAppError;
             export type $502 = Components.Responses.WhatsAppTemplateStoreFailed;
+        }
+    }
+    namespace V2ChannelsWhatsappNumbers$PhoneNumberIdAiAgent {
+        namespace Parameters {
+            export type PhoneNumberId = string;
+        }
+        export interface PathParameters {
+            phone_number_id: Parameters.PhoneNumberId;
         }
     }
     namespace V2ChannelsWhatsappNumbers$PhoneNumberIdHealth {
@@ -4693,6 +4757,37 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SetWhatsAppNumberSharedInbox.Responses.$200>
   /**
+   * setWhatsAppNumberAiAgent - Let an AI agent answer a number
+   * 
+   * Lets the AI agent of one of the organization's Website Chats answer a connected WhatsApp phone number.
+   * Replaces the agent set before. Only that setting changes, and connecting the number again keeps it.
+   * 
+   * The caller must be allowed to see the Website Chat, and to view email settings, because the response is the
+   * full WhatsApp status. The token must belong to the organization itself: the Website Chat is checked with it.
+   * 
+   * Behind the feature flags `whatsapp-channel` and `whatsapp-ai-agent`.
+   * 
+   */
+  'setWhatsAppNumberAiAgent'(
+    parameters?: Parameters<Paths.V2ChannelsWhatsappNumbers$PhoneNumberIdAiAgent.PathParameters> | null,
+    data?: Paths.SetWhatsAppNumberAiAgent.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.SetWhatsAppNumberAiAgent.Responses.$200>
+  /**
+   * removeWhatsAppNumberAiAgent - Stop the AI agent of a number
+   * 
+   * No AI agent answers this connected WhatsApp phone number any more. Only that setting changes. Needs the
+   * permission to view email settings as well, because the response is the full WhatsApp status.
+   * 
+   * Behind the `whatsapp-channel` feature flag. Works without `whatsapp-ai-agent`, so an agent can always be removed.
+   * 
+   */
+  'removeWhatsAppNumberAiAgent'(
+    parameters?: Parameters<Paths.V2ChannelsWhatsappNumbers$PhoneNumberIdAiAgent.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.RemoveWhatsAppNumberAiAgent.Responses.$200>
+  /**
    * getWhatsAppNumberHealth - Check whether a number can send
    * 
    * Asks Meta about a connected WhatsApp phone number at the time of the call: its status, its quality rating
@@ -5138,6 +5233,7 @@ export interface OperationMethods {
    * | `auto_link_identifier_attributes` | Extra attributes per entity schema that inbound auto-linking treats as identifiers (one per org, returned as a single object) |
    * | `default_header_partial` | The partial new email templates start with as their header (one per org, returned as a single object) |
    * | `default_footer_partial` | The partial new email templates start with as their footer (one per org, returned as a single object) |
+   * | `whatsapp_usage_per_person` | Whether the WhatsApp usage shows the sent messages per person (one per org, returned as a single object) |
    * 
    */
   'getSettings'(
@@ -5160,6 +5256,10 @@ export interface OperationMethods {
    * - **default_header_partial** / **default_footer_partial**: Requires `value` (the id of an email
    *   template of type partial). One setting per organization: posting again replaces it, and
    *   deleting it leaves new templates without a default header or footer
+   * - **whatsapp_usage_per_person**: Requires `value`, `on` or `off`; anything else is a 400. One setting
+   *   per organization: posting again replaces it. Without it, the numbers per person are off. Always
+   *   requires `email_setting:edit`, also the first time, and other fields are not stored. Only an owner of
+   *   the organization can save `on`, signed in as a user: API tokens get a 403
    * - **email_address**: Requires `address`. `id`, if sent, must be the address (case-insensitive)
    *   and is set from it otherwise. Reserved epilot mailbox names (such as `no-reply`) on epilot
    *   domains are refused, and an address with `is_epilot_email_address: true` must be on the
@@ -5857,6 +5957,39 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.SetWhatsAppNumberSharedInbox.Responses.$200>
   }
+  ['/v2/channels/whatsapp/numbers/{phone_number_id}/ai-agent']: {
+    /**
+     * setWhatsAppNumberAiAgent - Let an AI agent answer a number
+     * 
+     * Lets the AI agent of one of the organization's Website Chats answer a connected WhatsApp phone number.
+     * Replaces the agent set before. Only that setting changes, and connecting the number again keeps it.
+     * 
+     * The caller must be allowed to see the Website Chat, and to view email settings, because the response is the
+     * full WhatsApp status. The token must belong to the organization itself: the Website Chat is checked with it.
+     * 
+     * Behind the feature flags `whatsapp-channel` and `whatsapp-ai-agent`.
+     * 
+     */
+    'put'(
+      parameters?: Parameters<Paths.V2ChannelsWhatsappNumbers$PhoneNumberIdAiAgent.PathParameters> | null,
+      data?: Paths.SetWhatsAppNumberAiAgent.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.SetWhatsAppNumberAiAgent.Responses.$200>
+    /**
+     * removeWhatsAppNumberAiAgent - Stop the AI agent of a number
+     * 
+     * No AI agent answers this connected WhatsApp phone number any more. Only that setting changes. Needs the
+     * permission to view email settings as well, because the response is the full WhatsApp status.
+     * 
+     * Behind the `whatsapp-channel` feature flag. Works without `whatsapp-ai-agent`, so an agent can always be removed.
+     * 
+     */
+    'delete'(
+      parameters?: Parameters<Paths.V2ChannelsWhatsappNumbers$PhoneNumberIdAiAgent.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.RemoveWhatsAppNumberAiAgent.Responses.$200>
+  }
   ['/v2/channels/whatsapp/numbers/{phone_number_id}/health']: {
     /**
      * getWhatsAppNumberHealth - Check whether a number can send
@@ -6348,6 +6481,7 @@ export interface PathsDictionary {
      * | `auto_link_identifier_attributes` | Extra attributes per entity schema that inbound auto-linking treats as identifiers (one per org, returned as a single object) |
      * | `default_header_partial` | The partial new email templates start with as their header (one per org, returned as a single object) |
      * | `default_footer_partial` | The partial new email templates start with as their footer (one per org, returned as a single object) |
+     * | `whatsapp_usage_per_person` | Whether the WhatsApp usage shows the sent messages per person (one per org, returned as a single object) |
      * 
      */
     'get'(
@@ -6370,6 +6504,10 @@ export interface PathsDictionary {
      * - **default_header_partial** / **default_footer_partial**: Requires `value` (the id of an email
      *   template of type partial). One setting per organization: posting again replaces it, and
      *   deleting it leaves new templates without a default header or footer
+     * - **whatsapp_usage_per_person**: Requires `value`, `on` or `off`; anything else is a 400. One setting
+     *   per organization: posting again replaces it. Without it, the numbers per person are off. Always
+     *   requires `email_setting:edit`, also the first time, and other fields are not stored. Only an owner of
+     *   the organization can save `on`, signed in as a user: API tokens get a 403
      * - **email_address**: Requires `address`. `id`, if sent, must be the address (case-insensitive)
      *   and is set from it otherwise. Reserved epilot mailbox names (such as `no-reply`) on epilot
      *   domains are refused, and an address with `is_epilot_email_address: true` must be on the
@@ -6614,4 +6752,5 @@ export type WhatsAppTemplateSubmitFailures = Components.Schemas.WhatsAppTemplate
 export type WhatsAppTemplateSubmitRequest = Components.Schemas.WhatsAppTemplateSubmitRequest;
 export type WhatsAppTemplateSubmitResult = Components.Schemas.WhatsAppTemplateSubmitResult;
 export type WhatsAppTemplateUpdate = Components.Schemas.WhatsAppTemplateUpdate;
+export type WhatsAppUsagePerPersonSetting = Components.Schemas.WhatsAppUsagePerPersonSetting;
 export type WhitelistEmailAddressSetting = Components.Schemas.WhitelistEmailAddressSetting;
