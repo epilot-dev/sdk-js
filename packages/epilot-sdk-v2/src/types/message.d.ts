@@ -36,11 +36,20 @@ export declare namespace Components {
             email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER";
             /**
              * Sent message status regarding to this recipient.            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+             * `skipped_no_consent`: not sent to this recipient, because the email is from a marketing template and
+             * the recipient's contact has not given its consent (or the address belongs to no contact), or the
+             * address is on the org's suppression list (`send_error.reason` tells which).
              *
              */
-            send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR";
+            send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent";
             /**
              * Information about reject, complaint or bounce event. Only available if `send_status` is REJECT, COMPLAINT, BOUNCE or ERROR.            JSON object is defined by AWS SES. Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/notification-contents.html>
+             * For `skipped_no_consent` it is `{ reason, consent_definition_id, contact_ids?, overridable }`, with
+             * `reason` one of `no_contact`, `consent_pending`, `consent_declined`, `consent_unknown`,
+             * `consent_definition_unavailable`, `too_many_contacts`, `search_incomplete`, `several_contacts`,
+             * `suppressed_hard_bounce`, `suppressed_complaint` (the address is on the org's suppression list after a
+             * permanent bounce or a complaint). `overridable` is true for `consent_pending` and `consent_unknown`: a
+             * manual send with `marketing_consent_confirmed` would send to the recipient.
              *
              */
             send_error?: {
@@ -221,6 +230,119 @@ export declare namespace Components {
              */
             error?: any;
         }
+        export interface ConsentCheckRecipient {
+            /**
+             * Email address of the recipient
+             * example:
+             * anna@example.com
+             */
+            address: string;
+            /**
+             * The contact the email is for (the send's context contact). Its own consent decides the address unless
+             * another contact there declined, and it counts even when it is not searchable yet (e.g. created moments
+             * ago). Added to the contacts found at the address; it never replaces them.
+             *
+             */
+            contact_id?: string;
+        }
+        export interface ConsentCheckRequest {
+            /**
+             * The email template of the send. Exactly one of `template_id` and `consent_definition_id`.
+             * example:
+             * 3fa85f64-5717-4562-b3fc-2c963f66afa6
+             */
+            template_id?: string;
+            /**
+             * The consent definition to check directly. Exactly one of `template_id` and `consent_definition_id`.
+             * example:
+             * 7c9e6679-7425-40de-944b-e07fc1f90ae7
+             */
+            consent_definition_id?: string;
+            /**
+             * 1 to 100 recipients
+             */
+            recipients: ConsentCheckRecipient[];
+            single_email?: /**
+             * Set it when the recipients get one email together, as from the composer. An email to several contacts then
+             * reads `several_contacts` for every recipient, as the send decides it. So do the remaining recipients when the
+             * contact whose unsubscribe link the email carries (the main entity, or the only contact in To) will not get it.
+             * Leave it out when each recipient gets an email of its own (a bulk send).
+             *
+             */
+            ConsentCheckSingleEmail;
+        }
+        export interface ConsentCheckResponse {
+            /**
+             * False when the consent is not checked (template names no consent, partial or system template, template
+             * gone): every recipient is then sendable.
+             *
+             */
+            marketing: boolean;
+            /**
+             * The consent definition checked; null when `marketing` is false.
+             */
+            consent_definition_id: string | null;
+            /**
+             * One per requested recipient, in request order (duplicates included)
+             */
+            results: ConsentCheckResult[];
+        }
+        export interface ConsentCheckResult {
+            /**
+             * The address as requested
+             */
+            address: string;
+            sendable: boolean;
+            /**
+             * True when the recipient is not sendable only for `consent_pending` or `consent_unknown`: a manual send by
+             * a signed-in user with `marketing_consent_confirmed: true` sends to it. False when it is sendable, and for
+             * every other reason: an opted-out contact (`consent_declined`) or an address of no contact (`no_contact`)
+             * needs the consent recorded on the contact first.
+             *
+             */
+            overridable: boolean;
+            /**
+             * Why the recipient is not sendable; null when it is. The values the send stores in a skipped recipient's
+             * `send_error.reason`, plus `lookup_failed`. More values may be added.
+             * - `suppressed_hard_bounce`, `suppressed_complaint`: the address is on the suppression list
+             * - `consent_declined`: a contact at the address declined
+             * - `consent_pending`, `consent_unknown`: the given contact's own status, or, without one at the address,
+             *   the strongest status among the contacts there (none is active)
+             * - `no_contact`: no contact has the address
+             * - `several_contacts`: one email (`single_email`) whose To addresses belong to different contacts, and
+             *   for none of them in particular, or whose main contact will not get it: its one unsubscribe link could
+             *   not work for each recipient
+             * - `too_many_contacts`: more than 20 contacts have the address
+             * - `search_incomplete`: the contact search had too many near matches to rule a contact out
+             * - `consent_definition_unavailable`: the consent definition is deleted or has no usable attribute
+             * - `lookup_failed`: a lookup for this recipient failed; not decided
+             *
+             * example:
+             * consent_declined
+             */
+            reason: string | null;
+            /**
+             * The contacts at the address the decision was made on (for too_many_contacts, the first 20)
+             */
+            contact_ids: string[];
+        }
+        /**
+         * Set it when the recipients get one email together, as from the composer. An email to several contacts then
+         * reads `several_contacts` for every recipient, as the send decides it. So do the remaining recipients when the
+         * contact whose unsubscribe link the email carries (the main entity, or the only contact in To) will not get it.
+         * Leave it out when each recipient gets an email of its own (a bulk send).
+         *
+         */
+        export interface ConsentCheckSingleEmail {
+            /**
+             * The To addresses of the email, each also in `recipients`
+             */
+            to: string[];
+            /**
+             * The email's main entity. When it is a contact at one of the To addresses, the email is for it.
+             */
+            main_entity_id?: string;
+        }
         export interface ErrorResponse {
             /**
              * Error message
@@ -345,6 +467,31 @@ export declare namespace Components {
             resolved_by?: TimelineActor;
             resolved_at?: string; // date-time
         }
+        /**
+         * A draft send of a marketing template refused because no recipient may receive it.
+         */
+        export interface MarketingConsentRefusal {
+            /**
+             * example:
+             * 422
+             */
+            status: number;
+            /**
+             * example:
+             * Not sent: no recipient has the consent this marketing template requires. The email was kept as a draft.
+             */
+            error: string;
+            /**
+             * Set when at least one skipped recipient is `overridable`: sending again with
+             * `marketing_consent_confirmed: true` sends to those recipients. Absent otherwise.
+             *
+             */
+            code?: "marketing_consent_missing";
+            /**
+             * Each skipped recipient once, in the order to, cc, bcc
+             */
+            skipped_recipients: SkippedRecipient[];
+        }
         export interface Message {
             /**
              * Message ID which is from email provider. If you provide `message-id`, API overrides by its own value.
@@ -358,6 +505,11 @@ export declare namespace Components {
              * 206801
              */
             sender?: string;
+            /**
+             * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+             *
+             */
+            sent_by?: "ai_agent" | "visitor" | "agent" | "system";
             /**
              * User ID of the user who last updated (edited) the message. Set for drafts on each save.
              * example:
@@ -412,6 +564,18 @@ export declare namespace Components {
              */
             in_reply_to?: string;
             /**
+             * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+             */
+            whatsapp_template?: {
+                id?: string;
+                name?: string;
+                version?: number;
+                /**
+                 * Quick replies the customer can tap.
+                 */
+                buttons?: string[];
+            };
+            /**
              * User ID of user read the message.
              * example:
              * [
@@ -431,9 +595,11 @@ export declare namespace Components {
             org_read_message?: string[];
             /**
              * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+             * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+             * not given the consent the template names. When it is the only status, the email was not sent at all.
              *
              */
-            send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+            send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
             /**
              * Message type
              */
@@ -610,7 +776,7 @@ export declare namespace Components {
              * template's `email_tags`) is performed. Any non-manual value (or omitting the
              * field) opts into template-derived enrichment.
              * `campaign` marks a send of a targeting campaign (set by the automation run the
-             * campaign started). Only campaign sends get SES open/click tracking, and only for
+             * campaign started). Only campaign sends get open and click tracking, and only for
              * orgs with campaign email results enabled; otherwise it behaves like `automation`.
              *
              * example:
@@ -633,6 +799,49 @@ export declare namespace Components {
              * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
              */
             list_unsubscribe_url?: string;
+            /**
+             * The sender confirms having the explicit consent of the recipients to this marketing email (a template
+             * that names a consent definition), e.g. given by the customer on the phone. The recipients that would
+             * be skipped for `consent_pending` or `consent_unknown` are then sent to, and each of their contacts gets a
+             * `MarketingEmailSentConsentConfirmed` activity naming the sender. Every other skip reason still skips:
+             * a contact who opted out, an address of no contact, a suppressed address, one email to several contacts.
+             *
+             * Honoured only for a manual send (`source: manual`; on `sendDraft` an absent source counts as manual)
+             * by a signed-in user, with entities created. Ignored for every other caller (internal, API or org
+             * tokens, automations, Flows, campaigns, bulk sends). Never stored on the message.
+             *
+             */
+            marketing_consent_confirmed?: boolean;
+            /**
+             * The Flow execution that sends this email, set by the Flow send-email task together with `task_id`.
+             * Applies to marketing sends (non-manual, from a template that names a consent) and campaign sends
+             * (`source: campaign`) only; every other send ignores the ids and goes out again when its task runs again.
+             * With both set, the send is idempotent per recipient for 30 days: a recipient a request with the same
+             * execution, task and `action_id` was already accepted for (address compared case-insensitively) is not sent to
+             * again; when that leaves no recipient, the request is answered 201 and nothing is sent. While another
+             * request of the same task is still being accepted for a recipient, the request is refused with 503 and
+             * nothing is sent. Accepted means queued, not delivered. A non-manual send from a marketing template (one
+             * that names a consent) that carries both is also exempt from the block on emails similar to recently
+             * sent ones. Ignored unless `task_id` is set too.
+             *
+             * example:
+             * 7c0b1d7e-3f8a-4d43-9a0b-6f1f6c2f0a11
+             */
+            flow_execution_id?: string;
+            /**
+             * The Flow task that sends this email. See `flow_execution_id`; ignored without it.
+             * example:
+             * send_email_1
+             */
+            task_id?: string;
+            /**
+             * The send-email action within the Flow task that sends this email; a task can run several. Part of the
+             * idempotency key when set (see `flow_execution_id`); ignored without `flow_execution_id` and `task_id`.
+             *
+             * example:
+             * 3f2a9c1e-send-email
+             */
+            action_id?: string;
         }
         export interface MessageV2 {
             /**
@@ -691,6 +900,11 @@ export declare namespace Components {
              */
             sender?: string;
             /**
+             * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+             *
+             */
+            sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+            /**
              * User ID of the user who last updated (edited) the message. Set for drafts on each save.
              * example:
              * 206801
@@ -744,6 +958,18 @@ export declare namespace Components {
              */
             in_reply_to?: string;
             /**
+             * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+             */
+            whatsapp_template?: {
+                id?: string;
+                name?: string;
+                version?: number;
+                /**
+                 * Quick replies the customer can tap.
+                 */
+                buttons?: string[];
+            };
+            /**
              * User ID of user read the message.
              * example:
              * [
@@ -763,9 +989,11 @@ export declare namespace Components {
             org_read_message?: string[];
             /**
              * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+             * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+             * not given the consent the template names. When it is the only status, the email was not sent at all.
              *
              */
-            send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+            send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
             /**
              * Message type
              */
@@ -990,10 +1218,17 @@ export declare namespace Components {
                 has_link_suggestion?: boolean;
                 /**
                  * Only threads on these channels. Email threads that predate the channel field count as email.
-                 * Naming both channels, or none, adds no condition.
+                 * Naming every channel, or none, adds no condition.
                  *
                  */
-                channels?: ("email" | "whatsapp")[];
+                channels?: ("email" | "whatsapp" | "website_chat")[];
+                /**
+                 * Only the WhatsApp chats an AI agent answers now. Without it, a view leaves those chats out until a
+                 * person is needed, except when `text` is set, and in Favorites, Drafts, Spam, Trash and
+                 * what is done.
+                 *
+                 */
+                handled_by_ai?: boolean;
             };
             /**
              * The caller's group ids, with the same meaning and caveats as on `threads:search`.
@@ -1001,7 +1236,7 @@ export declare namespace Components {
             user_groups?: string[];
             inbox_id?: string | string[];
             /**
-             * Lucene query syntax supported with ElasticSearch
+             * Lucene query syntax
              * example:
              * subject:"Request for solar panel price" AND _tags:INBOX
              */
@@ -1009,7 +1244,7 @@ export declare namespace Components {
         }
         export interface SearchParams {
             /**
-             * Lucene query syntax supported with ElasticSearch
+             * Lucene query syntax
              * example:
              * subject:"Request for solar panel price" AND _tags:INBOX
              */
@@ -1021,7 +1256,7 @@ export declare namespace Components {
         export interface SearchParamsV2 {
             inbox_id?: string | string[];
             /**
-             * Lucene query syntax supported with ElasticSearch.
+             * Lucene query syntax.
              *
              * Send this or `view`, not both. At least one is required; a request with neither is refused
              * with a 400. An empty string is accepted and returns no hits.
@@ -1156,10 +1391,17 @@ export declare namespace Components {
                 has_link_suggestion?: boolean;
                 /**
                  * Only threads on these channels. Email threads that predate the channel field count as email.
-                 * Naming both channels, or none, adds no condition.
+                 * Naming every channel, or none, adds no condition.
                  *
                  */
-                channels?: ("email" | "whatsapp")[];
+                channels?: ("email" | "whatsapp" | "website_chat")[];
+                /**
+                 * Only the WhatsApp chats an AI agent answers now. Without it, a view leaves those chats out until a
+                 * person is needed, except when `text` is set, and in Favorites, Drafts, Spam, Trash and
+                 * what is done.
+                 *
+                 */
+                handled_by_ai?: boolean;
             };
             /**
              * The caller's group ids, as `group_<id>`. Read only when a `view` is compiled, where they
@@ -1237,6 +1479,24 @@ export declare namespace Components {
         export interface SimilarSentMessagesResponse {
             results: SimilarSentMessage[];
         }
+        export interface SkippedRecipient {
+            /**
+             * The address as on the draft
+             * example:
+             * anna@example.com
+             */
+            address: string;
+            /**
+             * The skip reason, as in a skipped recipient's `send_error.reason`
+             * example:
+             * consent_declined
+             */
+            reason: string;
+            /**
+             * Whether `marketing_consent_confirmed` would send to this recipient
+             */
+            overridable: boolean;
+        }
         /**
          * Thread properties depend on API caller as it's not pre-defined. We do recommend having at least `topic` property for categorizing.
          */
@@ -1279,6 +1539,66 @@ export declare namespace Components {
              * 2024-02-10T09:14:31.990Z
              */
             latest_message_at?: string;
+            /**
+             * WhatsApp only. Until when replies other than templates are allowed, 24 hours after the customer's last message.
+             * example:
+             * 2026-11-26T20:00:00.000Z
+             */
+            customer_window_expires_at?: string;
+            /**
+             * WhatsApp only. When a template was last sent. The customer has not answered it while this is later than
+             * their last message (`customer_window_expires_at` minus 24 hours).
+             *
+             * example:
+             * 2026-11-28T09:30:00.000Z
+             */
+            whatsapp_template_sent_at?: string | null;
+            /**
+             * Set to `website_chat` on the thread of a website chat
+             */
+            channel?: string;
+            chat_state?: /**
+             * `waiting` until a person accepts the chat, then `person`, and `ended` once either side ended it or the visitor
+             * stopped answering.
+             *
+             */
+            WebsiteChatStateValue;
+            /**
+             * Website chat only. Opaque reference to the chat
+             */
+            chat_session_ref?: string;
+            /**
+             * Website chat only. When the visitor asked for a person
+             */
+            chat_waiting_since?: string; // date-time
+            /**
+             * Website chat only. When the visitor was last in the chat, to the minute
+             */
+            chat_last_seen_at?: string; // date-time
+            /**
+             * Website chat only. User ID of who accepted the chat
+             */
+            chat_accepted_by?: string;
+            /**
+             * Website chat only. When the chat was accepted
+             */
+            chat_accepted_at?: string; // date-time
+            /**
+             * Website chat only. Why the AI handed the chat over, in its words. Absent when it gave no reason
+             */
+            chat_handover_reason?: string;
+            /**
+             * Website chat only. Why the chat ended when neither side ended it: `visitor_silent` when the visitor did not
+             * answer the agent for 2 minutes, `visitor_left` when their page was gone for longer than the AI agent allows.
+             *
+             */
+            chat_ended_reason?: "visitor_silent" | "visitor_left";
+            responder?: /**
+             * WhatsApp only. Who answers the conversation. Absent when the AI agent never had it: people answer. Read only: it
+             * shows what the service decides, and writing it changes nothing.
+             *
+             */
+            ThreadResponder;
             view_latest_message?: Message;
         }
         export interface ThreadDoneEvent {
@@ -1365,6 +1685,33 @@ export declare namespace Components {
              * Entities linked to the conversation (recipients, message relations), not hydrated
              */
             related_entities: ReplyContextEntityRef[];
+        }
+        /**
+         * WhatsApp only. Who answers the conversation. Absent when the AI agent never had it: people answer. Read only: it
+         * shows what the service decides, and writing it changes nothing.
+         *
+         */
+        export interface ThreadResponder {
+            /**
+             * `ai`: the AI agent answers. `waiting`: it handed the conversation over and nobody has replied yet.
+             * `person`: a person has it. The AI agent answers again when the thread was marked as done and the customer
+             * writes.
+             *
+             */
+            answering: "ai" | "waiting" | "person";
+            /**
+             * Why the AI agent handed over. In its own words, or one of these codes: `NOT_READABLE` (a photo, voice
+             * message, file, location or very long text), `AI_UNAVAILABLE`, `DAILY_LIMIT_REACHED` (the organisation has
+             * used up its AI answers for the day), `SWITCHED_OFF`, `NOT_ACTIVATED` (WhatsApp is not part of the plan), `NOT_CONNECTED`, `TOO_OLD` (the message arrived too late), `WINDOW_CLOSED`,
+             * `SEND_FAILED` (the customer did not get the answer), `SEND_UNKNOWN` (nobody knows whether the customer got
+             * the answer), `THREAD_CHANGED`. Absent when it gave no reason.
+             *
+             */
+            reason?: string;
+            /**
+             * When `answering` changed
+             */
+            updated_at: string; // date-time
         }
         export interface ThreadRestoredEvent {
             type: "THREAD_RESTORED";
@@ -1663,10 +2010,17 @@ export declare namespace Components {
             has_link_suggestion?: boolean;
             /**
              * Only threads on these channels. Email threads that predate the channel field count as email.
-             * Naming both channels, or none, adds no condition.
+             * Naming every channel, or none, adds no condition.
              *
              */
-            channels?: ("email" | "whatsapp")[];
+            channels?: ("email" | "whatsapp" | "website_chat")[];
+            /**
+             * Only the WhatsApp chats an AI agent answers now. Without it, a view leaves those chats out until a
+             * person is needed, except when `text` is set, and in Favorites, Drafts, Spam, Trash and
+             * what is done.
+             *
+             */
+            handled_by_ai?: boolean;
         }
         export interface TimelineActor {
             user_id?: string;
@@ -1681,7 +2035,7 @@ export declare namespace Components {
             /**
              * Timestamp of the event
              * example:
-             * 2024-01-01T00:00:00.000Z
+             * 2024-01-01T00:00:00Z
              */
             timestamp: string;
             /**
@@ -1885,6 +2239,126 @@ export declare namespace Components {
              */
             omitted?: string[];
         }
+        export interface WebsiteChatErrorResponse {
+            /**
+             * example:
+             * 409
+             */
+            status?: number;
+            /**
+             * example:
+             * Another person has already accepted the chat
+             */
+            error?: string;
+            code?: "CHAT_INVALID_REQUEST" | "NOT_A_WEBSITE_CHAT" | "CHAT_ALREADY_ACCEPTED" | "CHAT_ENDED" | "CHAT_USER_REQUIRED" | "CHAT_UNAVAILABLE";
+            /**
+             * With `CHAT_ALREADY_ACCEPTED`, the user ID of the person who has the chat
+             * example:
+             * 206801
+             */
+            accepted_by?: string;
+        }
+        /**
+         * A plain-text answer on a website chat. Subject, html, from and to are ignored; attachments, cc and bcc are
+         * refused.
+         *
+         */
+        export type WebsiteChatMessageRequestParams = /**
+         * A plain-text answer on a website chat. Subject, html, from and to are ignored; attachments, cc and bcc are
+         * refused.
+         *
+         */
+        {
+            [name: string]: any;
+            /**
+             * Optional when `thread` is given.
+             */
+            channel: "website_chat";
+            /**
+             * Entity ID of the chat's thread. `thread` or `parent_id` must be provided.
+             * example:
+             * 1c1a2bd0-6ee5-4f1e-9d6f-0d3e7c7c1a11
+             */
+            thread?: string;
+            /**
+             * Entity ID of a message of the chat. Its thread is used when `thread` is omitted, and must be `thread` when both are given.
+             * example:
+             * 44d7a3eb-0cce-4bd3-a7cd-0b3e652de0c2
+             */
+            parent_id?: string;
+            /**
+             * example:
+             * Guten Tag, ich helfe dir gerne weiter.
+             */
+            text: string;
+            /**
+             * Chosen by the client for each message and sent again on a retry: the message is then stored once, and the
+             * answer is the stored one.
+             *
+             * example:
+             * 0b9c1f52-5a35-4b57-9a1e-0f8d2f1c7a66
+             */
+            client_message_id?: string;
+        } | {
+            [name: string]: any;
+            /**
+             * Optional when `thread` is given.
+             */
+            channel?: "website_chat";
+            /**
+             * Entity ID of the chat's thread. `thread` or `parent_id` must be provided.
+             * example:
+             * 1c1a2bd0-6ee5-4f1e-9d6f-0d3e7c7c1a11
+             */
+            thread: string;
+            /**
+             * Entity ID of a message of the chat. Its thread is used when `thread` is omitted, and must be `thread` when both are given.
+             * example:
+             * 44d7a3eb-0cce-4bd3-a7cd-0b3e652de0c2
+             */
+            parent_id?: string;
+            /**
+             * example:
+             * Guten Tag, ich helfe dir gerne weiter.
+             */
+            text: string;
+            /**
+             * Chosen by the client for each message and sent again on a retry: the message is then stored once, and the
+             * answer is the stored one.
+             *
+             * example:
+             * 0b9c1f52-5a35-4b57-9a1e-0f8d2f1c7a66
+             */
+            client_message_id?: string;
+        };
+        export interface WebsiteChatState {
+            chat_state: /**
+             * `waiting` until a person accepts the chat, then `person`, and `ended` once either side ended it or the visitor
+             * stopped answering.
+             *
+             */
+            WebsiteChatStateValue;
+            /**
+             * When the visitor asked for a person
+             */
+            chat_waiting_since?: string; // date-time
+            /**
+             * User ID of who accepted the chat
+             * example:
+             * 206801
+             */
+            chat_accepted_by?: string;
+            /**
+             * When the chat was accepted
+             */
+            chat_accepted_at?: string; // date-time
+        }
+        /**
+         * `waiting` until a person accepts the chat, then `person`, and `ended` once either side ended it or the visitor
+         * stopped answering.
+         *
+         */
+        export type WebsiteChatStateValue = "waiting" | "person" | "ended";
         export interface WhatsAppErrorResponse {
             /**
              * example:
@@ -1896,12 +2370,33 @@ export declare namespace Components {
              * The 24-hour reply window has closed. WhatsApp only allows replies within 24 hours of the customer's last message.
              */
             error?: string;
-            code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_FILE_NOT_SUPPORTED" | "WHATSAPP_FILE_NOT_SENT" | "WHATSAPP_SEND_FAILED" | "WHATSAPP_SEND_UNKNOWN";
+            code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_FILE_NOT_SUPPORTED" | "WHATSAPP_FILE_NOT_SENT" | "WHATSAPP_SEND_FAILED" | "WHATSAPP_SEND_UNKNOWN" | "WHATSAPP_CONFLICT" | "WHATSAPP_TEMPLATE_UNAVAILABLE" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_VARIABLES" | "WHATSAPP_TEMPLATE_UNANSWERED" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_PAYMENT_REQUIRED";
+            /**
+             * Meta's error code, only with `WHATSAPP_SEND_FAILED` and only when Meta itself refused the message.
+             * example:
+             * 131037
+             */
+            meta_code?: number;
+            /**
+             * Only with `WHATSAPP_TEMPLATE_VARIABLES`. The keys of the variables to correct.
+             * example:
+             * [
+             *   "last_name"
+             * ]
+             */
+            variables?: string[];
+            /**
+             * Only with `WHATSAPP_TEMPLATE_UNANSWERED`. When the unanswered template was sent, for `confirm_repeat_of`.
+             * example:
+             * 2026-11-27T10:00:00.000Z
+             */
+            whatsapp_template_sent_at?: string;
         }
         /**
-         * A text, or one photo or PDF with an optional caption, on a WhatsApp thread. The business number and the customer come from the thread, never
+         * A text, or one photo or PDF with an optional caption, or an approved `template`, on a WhatsApp thread. The business number and the customer come from the thread, never
          * from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
-         * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.
+         * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`;
+         * a template at any time.
          *
          */
         export interface WhatsAppMessageRequestParams {
@@ -1952,6 +2447,157 @@ export declare namespace Components {
              * 0b7f2a0e-5b1c-4a53-9a43-3f6f0c8f7a10
              */
             send_id?: string;
+            template?: {
+                /**
+                 * ID of the template.
+                 * example:
+                 * 7b0f6c1e-3f0e-4a56-9f0c-2f4f7f0a9d11
+                 */
+                id: string;
+                /**
+                 * The version the user saw. Refused with 409 `WHATSAPP_TEMPLATE_CHANGED` when another one is approved now.
+                 * example:
+                 * 3
+                 */
+                version: number;
+                /**
+                 * A value for each variable of the template, by its key; empty when it has none. Values are trimmed and
+                 * must not be empty, have more than 1024 characters or contain line breaks, tabs or 4 spaces in a row,
+                 * and the filled-in body has at most 1024 characters. Else 400 `WHATSAPP_TEMPLATE_VARIABLES` with the keys to correct in `variables`.
+                 *
+                 * example:
+                 * {
+                 *   "last_name": "Musterfrau"
+                 * }
+                 */
+                variables: {
+                    [name: string]: string;
+                };
+                /**
+                 * Send the template although the customer has not answered the last one (else 409
+                 * `WHATSAPP_TEMPLATE_UNANSWERED`). The thread's `whatsapp_template_sent_at` as the user saw it: it does
+                 * not confirm a repeat of a template somebody else has sent since.
+                 *
+                 * example:
+                 * 2026-11-27T10:00:00.000Z
+                 */
+                confirm_repeat_of?: string;
+            };
+        }
+        export interface WhatsAppUsage {
+            /**
+             * example:
+             * 2026-12
+             */
+            month: string;
+            /**
+             * Start of the month, included.
+             */
+            from: string; // date-time
+            /**
+             * End of the month, not included.
+             */
+            to: string; // date-time
+            /**
+             * example:
+             * Europe/Berlin
+             */
+            time_zone: string;
+            totals: WhatsAppUsageCounts;
+            /**
+             * Per business number with messages in the month, also numbers that are no longer connected.
+             */
+            numbers: {
+                /**
+                 * The business number as it is stored on the messages.
+                 * example:
+                 * +49 221 1234567
+                 */
+                address: string;
+                /**
+                 * Messages customers sent, by the time WhatsApp gives them.
+                 */
+                received: number;
+                /**
+                 * Messages WhatsApp accepted from epilot. The sum of `sent_by_people`, `sent_by_ai` and `sent_automatically`. A reply that was refused at once is not stored and not counted.
+                 */
+                sent: number;
+                /**
+                 * Of `sent`, those stored with a user, also when a service sent them in the name of one.
+                 */
+                sent_by_people: number;
+                /**
+                 * Of `sent`, those an AI agent sent.
+                 */
+                sent_by_ai: number;
+                /**
+                 * Of `sent`, those with neither a user nor an AI agent, for example through the API.
+                 */
+                sent_automatically: number;
+                /**
+                 * Of `sent`, the approved templates, whoever sent them.
+                 */
+                templates: number;
+                /**
+                 * Of `sent`, those WhatsApp reported as failed later.
+                 */
+                not_delivered: number;
+            }[];
+        }
+        export interface WhatsAppUsageCounts {
+            /**
+             * Messages customers sent, by the time WhatsApp gives them.
+             */
+            received: number;
+            /**
+             * Messages WhatsApp accepted from epilot. The sum of `sent_by_people`, `sent_by_ai` and `sent_automatically`. A reply that was refused at once is not stored and not counted.
+             */
+            sent: number;
+            /**
+             * Of `sent`, those stored with a user, also when a service sent them in the name of one.
+             */
+            sent_by_people: number;
+            /**
+             * Of `sent`, those an AI agent sent.
+             */
+            sent_by_ai: number;
+            /**
+             * Of `sent`, those with neither a user nor an AI agent, for example through the API.
+             */
+            sent_automatically: number;
+            /**
+             * Of `sent`, the approved templates, whoever sent them.
+             */
+            templates: number;
+            /**
+             * Of `sent`, those WhatsApp reported as failed later.
+             */
+            not_delivered: number;
+        }
+        export interface WhatsAppUsagePerPerson {
+            /**
+             * example:
+             * 2026-12
+             */
+            month: string;
+            /**
+             * - `on`: the organization has switched the numbers on
+             * - `off`: it has not
+             * - `unavailable`: the setting could not be read
+             *
+             */
+            state: "on" | "off" | "unavailable";
+            /**
+             * Users with sent messages, in the order of their ids. Only with `on`, and missing when the messages could not be counted. Users can belong to another organization that answers for this one.
+             */
+            items?: {
+                /**
+                 * example:
+                 * 11000902
+                 */
+                user_id: string;
+                sent: number;
+            }[];
         }
         export interface WorkflowStartedEvent {
             type: "WORKFLOW_STARTED";
@@ -1967,6 +2613,22 @@ export declare namespace Components {
     }
 }
 export declare namespace Paths {
+    namespace AcceptChat {
+        namespace Parameters {
+            export type Id = string;
+        }
+        export interface PathParameters {
+            id: Parameters.Id;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.WebsiteChatState;
+            export type $400 = Components.Schemas.WebsiteChatErrorResponse;
+            export interface $403 {
+            }
+            export type $409 = Components.Schemas.WebsiteChatErrorResponse;
+            export type $503 = Components.Schemas.WebsiteChatErrorResponse;
+        }
+    }
     namespace AssignThread {
         namespace Parameters {
             export type ConfirmedWarning = boolean;
@@ -2139,6 +2801,11 @@ export declare namespace Paths {
                  */
                 sender?: string;
                 /**
+                 * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                 *
+                 */
+                sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                /**
                  * User ID of the user who last updated (edited) the message. Set for drafts on each save.
                  * example:
                  * 206801
@@ -2192,6 +2859,18 @@ export declare namespace Paths {
                  */
                 in_reply_to?: string;
                 /**
+                 * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                 */
+                whatsapp_template?: {
+                    id?: string;
+                    name?: string;
+                    version?: number;
+                    /**
+                     * Quick replies the customer can tap.
+                     */
+                    buttons?: string[];
+                };
+                /**
                  * User ID of user read the message.
                  * example:
                  * [
@@ -2211,9 +2890,11 @@ export declare namespace Paths {
                 org_read_message?: string[];
                 /**
                  * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                 * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                 * not given the consent the template names. When it is the only status, the email was not sent at all.
                  *
                  */
-                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
                 /**
                  * Message type
                  */
@@ -2301,6 +2982,21 @@ export declare namespace Paths {
             }
         }
     }
+    namespace EndChat {
+        namespace Parameters {
+            export type Id = string;
+        }
+        export interface PathParameters {
+            id: Parameters.Id;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.WebsiteChatState;
+            export type $400 = Components.Schemas.WebsiteChatErrorResponse;
+            export interface $403 {
+            }
+            export type $503 = Components.Schemas.WebsiteChatErrorResponse;
+        }
+    }
     namespace GetAssigneeWorkload {
         export type RequestBody = Components.Schemas.AssigneeWorkloadParams;
         namespace Responses {
@@ -2382,6 +3078,11 @@ export declare namespace Paths {
                  */
                 sender?: string;
                 /**
+                 * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                 *
+                 */
+                sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                /**
                  * User ID of the user who last updated (edited) the message. Set for drafts on each save.
                  * example:
                  * 206801
@@ -2435,6 +3136,18 @@ export declare namespace Paths {
                  */
                 in_reply_to?: string;
                 /**
+                 * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                 */
+                whatsapp_template?: {
+                    id?: string;
+                    name?: string;
+                    version?: number;
+                    /**
+                     * Quick replies the customer can tap.
+                     */
+                    buttons?: string[];
+                };
+                /**
                  * User ID of user read the message.
                  * example:
                  * [
@@ -2454,9 +3167,11 @@ export declare namespace Paths {
                 org_read_message?: string[];
                 /**
                  * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                 * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                 * not given the consent the template names. When it is the only status, the email was not sent at all.
                  *
                  */
-                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
                 /**
                  * Message type
                  */
@@ -2510,7 +3225,7 @@ export declare namespace Paths {
         namespace Responses {
             export interface $200 {
                 /**
-                 * Pre-signed S3 URL to download the EML file (expires in 15 minutes)
+                 * Temporary link to download the EML file (expires in 15 minutes)
                  */
                 download_url: string;
             }
@@ -2595,6 +3310,11 @@ export declare namespace Paths {
                  */
                 sender?: string;
                 /**
+                 * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                 *
+                 */
+                sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                /**
                  * User ID of the user who last updated (edited) the message. Set for drafts on each save.
                  * example:
                  * 206801
@@ -2648,6 +3368,18 @@ export declare namespace Paths {
                  */
                 in_reply_to?: string;
                 /**
+                 * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                 */
+                whatsapp_template?: {
+                    id?: string;
+                    name?: string;
+                    version?: number;
+                    /**
+                     * Quick replies the customer can tap.
+                     */
+                    buttons?: string[];
+                };
+                /**
                  * User ID of user read the message.
                  * example:
                  * [
@@ -2667,9 +3399,11 @@ export declare namespace Paths {
                 org_read_message?: string[];
                 /**
                  * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                 * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                 * not given the consent the template names. When it is the only status, the email was not sent at all.
                  *
                  */
-                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
                 /**
                  * Message type
                  */
@@ -2809,6 +3543,54 @@ export declare namespace Paths {
         export type RequestBody = Components.Schemas.UnreadCountsPayload;
         namespace Responses {
             export type $200 = Components.Schemas.UnreadCountsResult;
+            export interface $400 {
+            }
+            export interface $403 {
+            }
+        }
+    }
+    namespace GetWhatsAppUsage {
+        namespace Parameters {
+            /**
+             * example:
+             * 2026-12
+             */
+            export type Month = string; // ^20\d{2}-(0[1-9]|1[0-2])$
+        }
+        export interface QueryParameters {
+            month: /**
+             * example:
+             * 2026-12
+             */
+            Parameters.Month /* ^20\d{2}-(0[1-9]|1[0-2])$ */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppUsage;
+            export interface $400 {
+            }
+            export interface $403 {
+            }
+            export interface $502 {
+            }
+        }
+    }
+    namespace GetWhatsAppUsagePerPerson {
+        namespace Parameters {
+            /**
+             * example:
+             * 2026-12
+             */
+            export type Month = string; // ^20\d{2}-(0[1-9]|1[0-2])$
+        }
+        export interface QueryParameters {
+            month: /**
+             * example:
+             * 2026-12
+             */
+            Parameters.Month /* ^20\d{2}-(0[1-9]|1[0-2])$ */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.WhatsAppUsagePerPerson;
             export interface $400 {
             }
             export interface $403 {
@@ -3134,6 +3916,11 @@ export declare namespace Paths {
                      */
                     sender?: string;
                     /**
+                     * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                     *
+                     */
+                    sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                    /**
                      * User ID of the user who last updated (edited) the message. Set for drafts on each save.
                      * example:
                      * 206801
@@ -3187,6 +3974,18 @@ export declare namespace Paths {
                      */
                     in_reply_to?: string;
                     /**
+                     * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                     */
+                    whatsapp_template?: {
+                        id?: string;
+                        name?: string;
+                        version?: number;
+                        /**
+                         * Quick replies the customer can tap.
+                         */
+                        buttons?: string[];
+                    };
+                    /**
                      * User ID of user read the message.
                      * example:
                      * [
@@ -3206,9 +4005,11 @@ export declare namespace Paths {
                     org_read_message?: string[];
                     /**
                      * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                     * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                     * not given the consent the template names. When it is the only status, the email was not sent at all.
                      *
                      */
-                    send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+                    send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
                     /**
                      * Message type
                      */
@@ -3334,6 +4135,66 @@ export declare namespace Paths {
                      * 2024-02-10T09:14:31.990Z
                      */
                     latest_message_at?: string;
+                    /**
+                     * WhatsApp only. Until when replies other than templates are allowed, 24 hours after the customer's last message.
+                     * example:
+                     * 2026-11-26T20:00:00.000Z
+                     */
+                    customer_window_expires_at?: string;
+                    /**
+                     * WhatsApp only. When a template was last sent. The customer has not answered it while this is later than
+                     * their last message (`customer_window_expires_at` minus 24 hours).
+                     *
+                     * example:
+                     * 2026-11-28T09:30:00.000Z
+                     */
+                    whatsapp_template_sent_at?: string | null;
+                    /**
+                     * Set to `website_chat` on the thread of a website chat
+                     */
+                    channel?: string;
+                    chat_state?: /**
+                     * `waiting` until a person accepts the chat, then `person`, and `ended` once either side ended it or the visitor
+                     * stopped answering.
+                     *
+                     */
+                    Components.Schemas.WebsiteChatStateValue;
+                    /**
+                     * Website chat only. Opaque reference to the chat
+                     */
+                    chat_session_ref?: string;
+                    /**
+                     * Website chat only. When the visitor asked for a person
+                     */
+                    chat_waiting_since?: string; // date-time
+                    /**
+                     * Website chat only. When the visitor was last in the chat, to the minute
+                     */
+                    chat_last_seen_at?: string; // date-time
+                    /**
+                     * Website chat only. User ID of who accepted the chat
+                     */
+                    chat_accepted_by?: string;
+                    /**
+                     * Website chat only. When the chat was accepted
+                     */
+                    chat_accepted_at?: string; // date-time
+                    /**
+                     * Website chat only. Why the AI handed the chat over, in its words. Absent when it gave no reason
+                     */
+                    chat_handover_reason?: string;
+                    /**
+                     * Website chat only. Why the chat ended when neither side ended it: `visitor_silent` when the visitor did not
+                     * answer the agent for 2 minutes, `visitor_left` when their page was gone for longer than the AI agent allows.
+                     *
+                     */
+                    chat_ended_reason?: "visitor_silent" | "visitor_left";
+                    responder?: /**
+                     * WhatsApp only. Who answers the conversation. Absent when the AI agent never had it: people answer. Read only: it
+                     * shows what the service decides, and writing it changes nothing.
+                     *
+                     */
+                    Components.Schemas.ThreadResponder;
                     view_latest_message?: Components.Schemas.Message;
                 }[];
             }
@@ -3436,6 +4297,66 @@ export declare namespace Paths {
                      * 2024-02-10T09:14:31.990Z
                      */
                     latest_message_at?: string;
+                    /**
+                     * WhatsApp only. Until when replies other than templates are allowed, 24 hours after the customer's last message.
+                     * example:
+                     * 2026-11-26T20:00:00.000Z
+                     */
+                    customer_window_expires_at?: string;
+                    /**
+                     * WhatsApp only. When a template was last sent. The customer has not answered it while this is later than
+                     * their last message (`customer_window_expires_at` minus 24 hours).
+                     *
+                     * example:
+                     * 2026-11-28T09:30:00.000Z
+                     */
+                    whatsapp_template_sent_at?: string | null;
+                    /**
+                     * Set to `website_chat` on the thread of a website chat
+                     */
+                    channel?: string;
+                    chat_state?: /**
+                     * `waiting` until a person accepts the chat, then `person`, and `ended` once either side ended it or the visitor
+                     * stopped answering.
+                     *
+                     */
+                    Components.Schemas.WebsiteChatStateValue;
+                    /**
+                     * Website chat only. Opaque reference to the chat
+                     */
+                    chat_session_ref?: string;
+                    /**
+                     * Website chat only. When the visitor asked for a person
+                     */
+                    chat_waiting_since?: string; // date-time
+                    /**
+                     * Website chat only. When the visitor was last in the chat, to the minute
+                     */
+                    chat_last_seen_at?: string; // date-time
+                    /**
+                     * Website chat only. User ID of who accepted the chat
+                     */
+                    chat_accepted_by?: string;
+                    /**
+                     * Website chat only. When the chat was accepted
+                     */
+                    chat_accepted_at?: string; // date-time
+                    /**
+                     * Website chat only. Why the AI handed the chat over, in its words. Absent when it gave no reason
+                     */
+                    chat_handover_reason?: string;
+                    /**
+                     * Website chat only. Why the chat ended when neither side ended it: `visitor_silent` when the visitor did not
+                     * answer the agent for 2 minutes, `visitor_left` when their page was gone for longer than the AI agent allows.
+                     *
+                     */
+                    chat_ended_reason?: "visitor_silent" | "visitor_left";
+                    responder?: /**
+                     * WhatsApp only. Who answers the conversation. Absent when the AI agent never had it: people answer. Read only: it
+                     * shows what the service decides, and writing it changes nothing.
+                     *
+                     */
+                    Components.Schemas.ThreadResponder;
                     view_latest_message?: Components.Schemas.Message;
                 }[];
             }
@@ -3502,6 +4423,11 @@ export declare namespace Paths {
                  */
                 sender?: string;
                 /**
+                 * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                 *
+                 */
+                sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                /**
                  * User ID of the user who last updated (edited) the message. Set for drafts on each save.
                  * example:
                  * 206801
@@ -3555,6 +4481,18 @@ export declare namespace Paths {
                  */
                 in_reply_to?: string;
                 /**
+                 * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                 */
+                whatsapp_template?: {
+                    id?: string;
+                    name?: string;
+                    version?: number;
+                    /**
+                     * Quick replies the customer can tap.
+                     */
+                    buttons?: string[];
+                };
+                /**
                  * User ID of user read the message.
                  * example:
                  * [
@@ -3574,9 +4512,11 @@ export declare namespace Paths {
                 org_read_message?: string[];
                 /**
                  * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                 * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                 * not given the consent the template names. When it is the only status, the email was not sent at all.
                  *
                  */
-                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
                 /**
                  * Message type
                  */
@@ -3606,6 +4546,9 @@ export declare namespace Paths {
             }
             export interface $409 {
             }
+            export type $422 = /* A draft send of a marketing template refused because no recipient may receive it. */ Components.Schemas.MarketingConsentRefusal;
+            export interface $503 {
+            }
         }
     }
     namespace SendMessage {
@@ -3616,18 +4559,199 @@ export declare namespace Paths {
             do_not_create_entities?: Parameters.DoNotCreateEntities;
         }
         export type RequestBody = Components.Schemas.MessageRequestParams | /**
-         * A text, or one photo or PDF with an optional caption, on a WhatsApp thread. The business number and the customer come from the thread, never
+         * A text, or one photo or PDF with an optional caption, or an approved `template`, on a WhatsApp thread. The business number and the customer come from the thread, never
          * from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
-         * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`.
+         * last message (`customer_window_expires_at` on the thread), else 409 `WHATSAPP_WINDOW_CLOSED`;
+         * a template at any time.
          *
          */
-        Components.Schemas.WhatsAppMessageRequestParams;
+        Components.Schemas.WhatsAppMessageRequestParams | /**
+         * A plain-text answer on a website chat. Subject, html, from and to are ignored; attachments, cc and bcc are
+         * refused.
+         *
+         */
+        Components.Schemas.WebsiteChatMessageRequestParams;
         namespace Responses {
-            export type $201 = Components.Schemas.MessageRequestParams;
-            export interface $403 {
-            }
-            export type $409 = Components.Schemas.WhatsAppErrorResponse;
+            export type $201 = Components.Schemas.MessageRequestParams | {
+                /**
+                 * Entity ID
+                 * example:
+                 * 3fa85f64-5717-4562-b3fc-2c963f66afa6
+                 */
+                _id: string;
+                /**
+                 * Entity title
+                 */
+                _title: string;
+                /**
+                 * Organization ID the entity belongs to
+                 * example:
+                 * 206801
+                 */
+                _org: string;
+                /**
+                 * URL-friendly identifier for the entity schema
+                 * example:
+                 * message
+                 */
+                _schema: string;
+                /**
+                 * Entity tags
+                 * example:
+                 * [
+                 *   "pricing",
+                 *   "INBOX"
+                 * ]
+                 */
+                _tags?: string[];
+                /**
+                 * Created date
+                 * example:
+                 * 2021-02-09T12:41:43.662Z
+                 */
+                _created_at: string; // date-time
+                /**
+                 * Updated date
+                 * example:
+                 * 2021-02-10T09:14:31.990Z
+                 */
+                _updated_at: string; // date-time
+                /**
+                 * Message ID which is from email provider. If you provide `message-id`, API overrides by its own value.
+                 * example:
+                 * <0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>
+                 */
+                message_id?: string;
+                /**
+                 * User ID of user sends the message.
+                 * example:
+                 * 206801
+                 */
+                sender?: string;
+                /**
+                 * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                 *
+                 */
+                sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                /**
+                 * User ID of the user who last updated (edited) the message. Set for drafts on each save.
+                 * example:
+                 * 206801
+                 */
+                updated_by?: string;
+                /**
+                 * Subject
+                 * example:
+                 * Request for solar panel price
+                 */
+                subject: string;
+                /**
+                 * HTML body
+                 * example:
+                 * <div>We at ABC GmbH would like to request a price quote for the solar panel.</div>
+                 */
+                html?: string;
+                /**
+                 * Text body
+                 * example:
+                 * We at ABC GmbH would like to request a price quote for the solar panel.
+                 */
+                text?: string;
+                from: Components.Schemas.Address;
+                reply_to?: Components.Schemas.Address;
+                /**
+                 * To email addresses
+                 */
+                to?: Components.Schemas.Address[];
+                /**
+                 * Cc email addresses
+                 */
+                cc?: Components.Schemas.Address[];
+                /**
+                 * Bcc email addresses
+                 */
+                bcc?: Components.Schemas.Address[];
+                file?: /* Message attachments */ Components.Schemas.AttachmentsRelation;
+                /**
+                 * References header. Value is the series of `message_id` which is reparated by space to indicate that message has parent.            The last message ID in references identifies the parent. The first message ID in references identifies the first message in the thread.            The basic idea is that sender should copy `references` from the parent and append the parent's `message_id` when replying.
+                 *
+                 * example:
+                 * <0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>
+                 */
+                references?: string;
+                /**
+                 * In-Reply-To header. Value is the `message_id` of parent message.
+                 *
+                 * example:
+                 * <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>
+                 */
+                in_reply_to?: string;
+                /**
+                 * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                 */
+                whatsapp_template?: {
+                    id?: string;
+                    name?: string;
+                    version?: number;
+                    /**
+                     * Quick replies the customer can tap.
+                     */
+                    buttons?: string[];
+                };
+                /**
+                 * User ID of user read the message.
+                 * example:
+                 * [
+                 *   "206801",
+                 *   "200109"
+                 * ]
+                 */
+                user_read_message?: string[];
+                /**
+                 * Organization ID of organization read the message.
+                 * example:
+                 * [
+                 *   "789372",
+                 *   "210291"
+                 * ]
+                 */
+                org_read_message?: string[];
+                /**
+                 * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                 * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                 * not given the consent the template names. When it is the only status, the email was not sent at all.
+                 *
+                 */
+                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
+                /**
+                 * Message type
+                 */
+                type?: "SENT" | "RECEIVED";
+                /**
+                 * Template ID used for sending message.
+                 * example:
+                 * 3f34ce73-089c-4d45-a5ee-c161234e41c3
+                 */
+                template_id?: string;
+                /**
+                 * The targeting campaign a campaign send (`source` campaign) belongs to.
+                 * example:
+                 * 5da0a718-c822-403d-9f5d-20d4584e0528
+                 */
+                campaign_id?: string;
+                /**
+                 * One-click unsubscribe URL of a marketing send (RFC 8058), from the send request. When it is a
+                 * valid https URL, the email carries `List-Unsubscribe` and `List-Unsubscribe-Post` headers.
+                 *
+                 * example:
+                 * https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature
+                 */
+                list_unsubscribe_url?: string;
+            };
+            export type $403 = Components.Schemas.WhatsAppErrorResponse | Components.Schemas.WebsiteChatErrorResponse | Components.Schemas.ErrorResponse;
+            export type $409 = Components.Schemas.WhatsAppErrorResponse | Components.Schemas.WebsiteChatErrorResponse;
             export type $502 = Components.Schemas.WhatsAppErrorResponse;
+            export type $503 = Components.Schemas.WebsiteChatErrorResponse;
         }
     }
     namespace SpamMessage {
@@ -3659,6 +4783,30 @@ export declare namespace Paths {
             export interface $403 {
             }
             export interface $404 {
+            }
+        }
+    }
+    namespace TakeOverThreadFromAi {
+        namespace Parameters {
+            export type Id = string;
+        }
+        export interface PathParameters {
+            id: Parameters.Id;
+        }
+        namespace Responses {
+            export type $200 = /**
+             * WhatsApp only. Who answers the conversation. Absent when the AI agent never had it: people answer. Read only: it
+             * shows what the service decides, and writing it changes nothing.
+             *
+             */
+            Components.Schemas.ThreadResponder;
+            export interface $400 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
             }
         }
     }
@@ -3945,6 +5093,11 @@ export declare namespace Paths {
                  */
                 sender?: string;
                 /**
+                 * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                 *
+                 */
+                sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                /**
                  * User ID of the user who last updated (edited) the message. Set for drafts on each save.
                  * example:
                  * 206801
@@ -3998,6 +5151,18 @@ export declare namespace Paths {
                  */
                 in_reply_to?: string;
                 /**
+                 * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                 */
+                whatsapp_template?: {
+                    id?: string;
+                    name?: string;
+                    version?: number;
+                    /**
+                     * Quick replies the customer can tap.
+                     */
+                    buttons?: string[];
+                };
+                /**
                  * User ID of user read the message.
                  * example:
                  * [
@@ -4017,9 +5182,11 @@ export declare namespace Paths {
                 org_read_message?: string[];
                 /**
                  * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                 * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                 * not given the consent the template names. When it is the only status, the email was not sent at all.
                  *
                  */
-                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+                send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
                 /**
                  * Message type
                  */
@@ -4114,6 +5281,11 @@ export declare namespace Paths {
                      */
                     sender?: string;
                     /**
+                     * Website chat: who wrote the message. WhatsApp: `ai_agent` on what the AI agent wrote, otherwise absent.
+                     *
+                     */
+                    sent_by?: "ai_agent" | "visitor" | "agent" | "system";
+                    /**
                      * User ID of the user who last updated (edited) the message. Set for drafts on each save.
                      * example:
                      * 206801
@@ -4167,6 +5339,18 @@ export declare namespace Paths {
                      */
                     in_reply_to?: string;
                     /**
+                     * WhatsApp only. The template the message was sent from; `text` is its body with the variables filled in.
+                     */
+                    whatsapp_template?: {
+                        id?: string;
+                        name?: string;
+                        version?: number;
+                        /**
+                         * Quick replies the customer can tap.
+                         */
+                        buttons?: string[];
+                    };
+                    /**
                      * User ID of user read the message.
                      * example:
                      * [
@@ -4186,9 +5370,11 @@ export declare namespace Paths {
                     org_read_message?: string[];
                     /**
                      * Sent message status. The array contains sending message status corresponding to all recipients. For more detail, check `send_status` of each recipient in `to`, `cc`, `bcc`            Reference at <https://docs.aws.amazon.com/ses/latest/DeveloperGuide/monitor-sending-activity.html>
+                     * `skipped_no_consent`: a recipient of a marketing template was not sent to, because their contact has
+                     * not given the consent the template names. When it is the only status, the email was not sent at all.
                      *
                      */
-                    send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR")[];
+                    send_status?: ("SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent")[];
                     /**
                      * Message type
                      */
@@ -4304,6 +5490,66 @@ export declare namespace Paths {
                  * 2024-02-10T09:14:31.990Z
                  */
                 latest_message_at?: string;
+                /**
+                 * WhatsApp only. Until when replies other than templates are allowed, 24 hours after the customer's last message.
+                 * example:
+                 * 2026-11-26T20:00:00.000Z
+                 */
+                customer_window_expires_at?: string;
+                /**
+                 * WhatsApp only. When a template was last sent. The customer has not answered it while this is later than
+                 * their last message (`customer_window_expires_at` minus 24 hours).
+                 *
+                 * example:
+                 * 2026-11-28T09:30:00.000Z
+                 */
+                whatsapp_template_sent_at?: string | null;
+                /**
+                 * Set to `website_chat` on the thread of a website chat
+                 */
+                channel?: string;
+                chat_state?: /**
+                 * `waiting` until a person accepts the chat, then `person`, and `ended` once either side ended it or the visitor
+                 * stopped answering.
+                 *
+                 */
+                Components.Schemas.WebsiteChatStateValue;
+                /**
+                 * Website chat only. Opaque reference to the chat
+                 */
+                chat_session_ref?: string;
+                /**
+                 * Website chat only. When the visitor asked for a person
+                 */
+                chat_waiting_since?: string; // date-time
+                /**
+                 * Website chat only. When the visitor was last in the chat, to the minute
+                 */
+                chat_last_seen_at?: string; // date-time
+                /**
+                 * Website chat only. User ID of who accepted the chat
+                 */
+                chat_accepted_by?: string;
+                /**
+                 * Website chat only. When the chat was accepted
+                 */
+                chat_accepted_at?: string; // date-time
+                /**
+                 * Website chat only. Why the AI handed the chat over, in its words. Absent when it gave no reason
+                 */
+                chat_handover_reason?: string;
+                /**
+                 * Website chat only. Why the chat ended when neither side ended it: `visitor_silent` when the visitor did not
+                 * answer the agent for 2 minutes, `visitor_left` when their page was gone for longer than the AI agent allows.
+                 *
+                 */
+                chat_ended_reason?: "visitor_silent" | "visitor_left";
+                responder?: /**
+                 * WhatsApp only. Who answers the conversation. Absent when the AI agent never had it: people answer. Read only: it
+                 * shows what the service decides, and writing it changes nothing.
+                 *
+                 */
+                Components.Schemas.ThreadResponder;
                 view_latest_message?: Components.Schemas.Message;
             }
             export interface $403 {
@@ -4315,7 +5561,7 @@ export declare namespace Paths {
 
 export interface OperationMethods {
   /**
-   * updateMessage - updateMessage
+   * updateMessage - Update a message
    * 
    * Update message metadata
    */
@@ -4325,16 +5571,20 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UpdateMessage.Responses.$201>
   /**
-   * sendMessage - sendMessage
+   * sendMessage - Send a message
    * 
-   * Send an email message
+   * Send a message by email, on WhatsApp or in a website chat.
    * 
    * Requires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the
    * request starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only
    * `message:send` is required. Checked with the caller's token before the send is queued (403).
    * 
-   * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a text or file reply on a WhatsApp
-   * thread, sent synchronously; the response is the stored SENT message.
+   * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a text or file reply or a template
+   * on a WhatsApp thread, sent synchronously; the response is the stored SENT message.
+   * 
+   * On a website chat (`channel: website_chat`, or only `thread` and `text`) the body is a
+   * `WebsiteChatMessageRequestParams`: a plain-text answer the visitor reads in the chat. The first answer on
+   * a waiting chat also accepts it for the caller.
    * 
    */
   'sendMessage'(
@@ -4343,9 +5593,9 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SendMessage.Responses.$201>
   /**
-   * getMessage - getMessage
+   * getMessage - Get a message
    * 
-   * Get an email message by id
+   * Get a message by id
    */
   'getMessage'(
     parameters?: Parameters<Paths.GetMessage.PathParameters> | null,
@@ -4353,7 +5603,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetMessage.Responses.$200>
   /**
-   * deleteMessage - deleteMessage
+   * deleteMessage - Delete a message permanently
    * 
    * Immediately and permanently delete a message. This operation cannot be undone.
    */
@@ -4363,10 +5613,10 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DeleteMessage.Responses.$204>
   /**
-   * getMessageEml - getMessageEml
+   * getMessageEml - Download a message as an EML file
    * 
    * Download a message as an EML file.
-   * Returns a 302 redirect to a pre-signed S3 URL where the EML file can be downloaded.
+   * Returns a 302 redirect to a temporary link from which the EML file can be downloaded.
    * Browsers cannot read the target of a redirect, so pass `redirect=false` to get the same URL
    * as JSON instead (200).
    * 
@@ -4377,7 +5627,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetMessageEml.Responses.$200>
   /**
-   * searchMessages - searchMessages
+   * searchMessages - Search messages
    * 
    * Search Messages
    */
@@ -4387,7 +5637,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SearchMessages.Responses.$200>
   /**
-   * trashMessage - trashMessage
+   * trashMessage - Move a message to the trash
    * 
    * Move a message to the trash
    */
@@ -4397,7 +5647,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.TrashMessage.Responses.$204>
   /**
-   * untrashMessage - untrashMessage
+   * untrashMessage - Restore a message from the trash
    * 
    * Restore a trashed message
    */
@@ -4407,7 +5657,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UntrashMessage.Responses.$204>
   /**
-   * markReadMessage - markReadMessage
+   * markReadMessage - Mark a message as read (v1)
    * 
    * Mark message as read
    */
@@ -4417,9 +5667,9 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkReadMessage.Responses.$204>
   /**
-   * markReadMessageV2 - markReadMessageV2
+   * markReadMessageV2 - Mark a message as read
    * 
-   * Mark message as read within a scope
+   * Mark a message as read for the user who calls, for the whole organization, or for both.
    */
   'markReadMessageV2'(
     parameters?: Parameters<Paths.MarkReadMessageV2.PathParameters> | null,
@@ -4427,7 +5677,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkReadMessageV2.Responses.$204>
   /**
-   * markUnreadMessage - markUnreadMessage
+   * markUnreadMessage - Mark a message as unread (v1)
    * 
    * Mark message as unread
    */
@@ -4437,7 +5687,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkUnreadMessage.Responses.$204>
   /**
-   * getUnread - getUnread
+   * getUnread - Get the unread messages
    * 
    * Get all unread messages by actor
    */
@@ -4447,7 +5697,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetUnread.Responses.$200>
   /**
-   * getUnreadCounts - getUnreadCounts
+   * getUnreadCounts - Count unread messages for several scopes
    * 
    * Unread counts for several named scopes in one request.
    * 
@@ -4470,9 +5720,9 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetUnreadCounts.Responses.$200>
   /**
-   * markUnreadMessageV2 - markUnreadMessageV2
+   * markUnreadMessageV2 - Mark a message as unread
    * 
-   * Mark message as unread within a scope
+   * Mark a message as unread for the user who calls, for the whole organization, or for both.
    */
   'markUnreadMessageV2'(
     parameters?: Parameters<Paths.MarkUnreadMessageV2.PathParameters> | null,
@@ -4480,11 +5730,11 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkUnreadMessageV2.Responses.$204>
   /**
-   * searchThreads - searchThreads
+   * searchThreads - Search threads (v1)
    * 
-   * Search for threads of email messages.
+   * Search threads of all channels.
    * 
-   * Messages with no replies yet are treated as threads with single message.
+   * A message without a reply is a thread with one message.
    * 
    * Lucene syntax supported.
    * 
@@ -4495,11 +5745,11 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SearchThreads.Responses.$200>
   /**
-   * searchThreadsV2 - searchThreadsV2
+   * searchThreadsV2 - Search threads
    * 
-   * Search for threads of email messages.
+   * Search threads of all channels.
    * 
-   * Messages with no replies yet are treated as threads with single message.
+   * A message without a reply is a thread with one message.
    * 
    * Lucene syntax supported.
    * 
@@ -4510,7 +5760,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SearchThreadsV2.Responses.$200>
   /**
-   * searchIds - Search threads and return all id's
+   * searchIds - Search threads, ids only
    * 
    * Return all thread id's that match a criteria
    * 
@@ -4523,7 +5773,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SearchIds.Responses.$200>
   /**
-   * getAssigneeWorkload - getAssigneeWorkload
+   * getAssigneeWorkload - Get the open threads per user
    * 
    * Return the open-thread workload for a set of user ids.
    * 
@@ -4544,7 +5794,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetAssigneeWorkload.Responses.$200>
   /**
-   * updateThread - updateThread
+   * updateThread - Update a thread
    * 
    * Modify thread metadata
    */
@@ -4554,7 +5804,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UpdateThread.Responses.$201>
   /**
-   * deleteThread - deleteThread
+   * deleteThread - Delete a thread permanently
    * 
    * Immediately and permanently delete a thread. This operation cannot be undone.
    */
@@ -4564,7 +5814,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DeleteThread.Responses.$204>
   /**
-   * moveThread - moveThread
+   * moveThread - Move a thread to another inbox
    * 
    * Move thread to a different Inbox
    */
@@ -4574,7 +5824,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MoveThread.Responses.$204>
   /**
-   * markThreadAsDone - markThreadAsDone
+   * markThreadAsDone - Mark a thread as done
    * 
    * Mark thread as done
    */
@@ -4584,7 +5834,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkThreadAsDone.Responses.$204>
   /**
-   * markThreadAsOpen - markThreadAsOpen
+   * markThreadAsOpen - Mark a thread as open
    * 
    * Mark thread as open
    */
@@ -4594,7 +5844,44 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkThreadAsOpen.Responses.$204>
   /**
-   * getThreadTimeline - getThreadTimeline
+   * takeOverThreadFromAi - Take over from the AI agent
+   * 
+   * Take over a WhatsApp conversation from the AI agent. The AI agent sends nothing more, and the caller is
+   * assigned to the thread. Taking over a conversation that a person already has succeeds and changes nothing.
+   * Replying to the customer takes over as well; it assigns the thread only to a user who may edit it.
+   * 
+   */
+  'takeOverThreadFromAi'(
+    parameters?: Parameters<Paths.TakeOverThreadFromAi.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.TakeOverThreadFromAi.Responses.$200>
+  /**
+   * acceptChat - Accept a waiting chat
+   * 
+   * Accept a website chat whose visitor waits for a person. The caller becomes the person in the chat and is
+   * assigned to the thread. Accepting a chat the caller already has succeeds.
+   * 
+   */
+  'acceptChat'(
+    parameters?: Parameters<Paths.AcceptChat.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.AcceptChat.Responses.$200>
+  /**
+   * endChat - End a chat
+   * 
+   * End a website chat. The visitor sees that it ended, and nobody can write in it any more; the thread stays.
+   * Ending a chat that already ended succeeds. Marking a thread as done does not end its chat.
+   * 
+   */
+  'endChat'(
+    parameters?: Parameters<Paths.EndChat.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.EndChat.Responses.$200>
+  /**
+   * getThreadTimeline - Get the timeline of a thread
    * 
    * Get thread timeline
    */
@@ -4604,7 +5891,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetThreadTimeline.Responses.$200>
   /**
-   * getThreadSummary - getThreadSummary
+   * getThreadSummary - Get the AI summary of a thread
    * 
    * AI summary of a thread. Returns `202` while it is generated; poll until `jobStatus.status` is `COMPLETED` or `FAILED`.
    * 
@@ -4615,7 +5902,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetThreadSummary.Responses.$200 | Paths.GetThreadSummary.Responses.$202>
   /**
-   * trashThread - trashThread
+   * trashThread - Move a thread to the trash
    * 
    * Move a thread to trash
    */
@@ -4625,7 +5912,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.TrashThread.Responses.$200>
   /**
-   * untrashThread - untrashThread
+   * untrashThread - Restore a thread from the trash
    * 
    * Restore a trashed thread
    */
@@ -4635,7 +5922,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UntrashThread.Responses.$200>
   /**
-   * spamThread - spamThread
+   * spamThread - Mark a thread as spam
    * 
    * Mark a thread as spam
    */
@@ -4645,7 +5932,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SpamThread.Responses.$200>
   /**
-   * unspamThread - unspamThread
+   * unspamThread - Mark a thread as not spam
    * 
    * Remove spam marking from a thread
    */
@@ -4655,7 +5942,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UnspamThread.Responses.$200>
   /**
-   * spamMessage - spamMessage
+   * spamMessage - Mark a message as spam
    * 
    * Mark a single message as spam. Also marks the parent thread as spam if all messages in the thread are spam.
    */
@@ -4665,7 +5952,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SpamMessage.Responses.$204>
   /**
-   * unspamMessage - unspamMessage
+   * unspamMessage - Mark a message as not spam
    * 
    * Remove spam marking from a single message. Also removes spam from the parent thread if no other messages are spam.
    */
@@ -4675,7 +5962,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UnspamMessage.Responses.$204>
   /**
-   * bulkMoveThreads - bulkMoveThreads
+   * bulkMoveThreads - Move threads to another inbox
    * 
    * Move many threads to a different inbox
    */
@@ -4685,7 +5972,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.BulkMoveThreads.Responses.$200>
   /**
-   * bulkAssignThreads - bulkAssignThreads
+   * bulkAssignThreads - Assign threads
    * 
    * Assign many threads
    */
@@ -4695,7 +5982,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.BulkAssignThreads.Responses.$200>
   /**
-   * threadBulkActionsRead - threadBulkActionsRead
+   * threadBulkActionsRead - Mark threads as read
    * 
    * Perform a bulk action of marking an array of thread ids as read
    */
@@ -4705,7 +5992,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsRead.Responses.$200>
   /**
-   * threadBulkActionsUnread - threadBulkActionsUnread
+   * threadBulkActionsUnread - Mark threads as unread
    * 
    * Perform a bulk action of marking an array of thread ids as unread
    */
@@ -4715,7 +6002,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsUnread.Responses.$200>
   /**
-   * threadBulkActionsFavorite - threadBulkActionsFavorite
+   * threadBulkActionsFavorite - Add threads to the favorites
    * 
    * Perform a bulk action of marking an array of thread ids favorite
    */
@@ -4725,7 +6012,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsFavorite.Responses.$200>
   /**
-   * threadBulkActionsUnfavorite - threadBulkActionsUnfavorite
+   * threadBulkActionsUnfavorite - Remove threads from the favorites
    * 
    * Perform a bulk action of marking an array of thread ids unfavorited
    */
@@ -4735,7 +6022,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsUnfavorite.Responses.$200>
   /**
-   * threadBulkActionsTrash - threadBulkActionsTrash
+   * threadBulkActionsTrash - Move threads to the trash
    * 
    * Perform a bulk action of trashing an array of threads
    */
@@ -4745,7 +6032,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsTrash.Responses.$200>
   /**
-   * threadBulkActionsUntrash - threadBulkActionsUntrash
+   * threadBulkActionsUntrash - Restore threads from the trash
    * 
    * Perform a bulk action of untrashing an array of threads
    */
@@ -4755,7 +6042,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsUntrash.Responses.$200>
   /**
-   * threadBulkActionsDelete - threadBulkActionsDelete
+   * threadBulkActionsDelete - Delete threads permanently
    * 
    * Performs a bulk permanent delete for all threads
    */
@@ -4765,7 +6052,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsDelete.Responses.$200>
   /**
-   * threadBulkActionsDone - threadBulkActionsDone
+   * threadBulkActionsDone - Mark threads as done
    * 
    * Perform a bulk action of marking an array of threads as done
    */
@@ -4775,7 +6062,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsDone.Responses.$200>
   /**
-   * threadBulkActionsOpen - threadBulkActionsOpen
+   * threadBulkActionsOpen - Mark threads as open
    * 
    * Perform a bulk action of marking an array of threads as open
    */
@@ -4785,7 +6072,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.ThreadBulkActionsOpen.Responses.$200>
   /**
-   * markReadThread - markReadThread
+   * markReadThread - Mark a thread as read (v1)
    * 
    * Mark thread as read
    */
@@ -4795,9 +6082,9 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkReadThread.Responses.$200>
   /**
-   * markReadThreadV2 - markReadThreadV2
+   * markReadThreadV2 - Mark a thread as read
    * 
-   * Mark thread as read within a scope
+   * Mark a thread as read for the user who calls, for the whole organization, or for both.
    */
   'markReadThreadV2'(
     parameters?: Parameters<Paths.MarkReadThreadV2.PathParameters> | null,
@@ -4805,7 +6092,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkReadThreadV2.Responses.$200>
   /**
-   * recordThreadView - recordThreadView
+   * recordThreadView - Record that a thread was opened
    * 
    * Record that the calling user opened the thread, for their Recently viewed folder (`folder: recent`
    * in a ThreadView). Writes only the caller's own list, never the thread. Repeating the call only moves
@@ -4819,7 +6106,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.RecordThreadView.Responses.$204>
   /**
-   * markUnreadThread - markUnreadThread
+   * markUnreadThread - Mark a thread as unread (v1)
    * 
    * Mark thread as unread
    */
@@ -4829,9 +6116,9 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkUnreadThread.Responses.$200>
   /**
-   * markUnreadThreadV2 - markUnreadThreadV2
+   * markUnreadThreadV2 - Mark a thread as unread
    * 
-   * Mark thread as unread within a scope
+   * Mark a thread as unread for the user who calls, for the whole organization, or for both.
    */
   'markUnreadThreadV2'(
     parameters?: Parameters<Paths.MarkUnreadThreadV2.PathParameters> | null,
@@ -4839,7 +6126,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.MarkUnreadThreadV2.Responses.$200>
   /**
-   * assignThread - assignThread
+   * assignThread - Link records to a thread
    * 
    * Assign thread to entities
    */
@@ -4849,7 +6136,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.AssignThread.Responses.$204>
   /**
-   * dismissThreadLinkSuggestions - dismissThreadLinkSuggestions
+   * dismissThreadLinkSuggestions - Dismiss suggested links
    * 
    * Dismiss pending candidates of entity-link suggestions on a thread. A suggestion is recorded on a message when an identifier in it matched entities of different customers, so nothing was linked automatically. Each candidate is resolved on its own: linking one (assignThread) leaves the others suggested until they are linked or dismissed. A suggestion whose candidates are all resolved is not suggested again for the thread.
    */
@@ -4859,7 +6146,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DismissThreadLinkSuggestions.Responses.$200>
   /**
-   * restoreThreadLinkSuggestions - restoreThreadLinkSuggestions
+   * restoreThreadLinkSuggestions - Restore dismissed links
    * 
    * Restore dismissed candidates of entity-link suggestions on a thread, e.g. to undo a dismissal. Their suggestions are pending again. Unlinking an entity that was linked from a suggestion (unassignThread) reopens its candidate the same way.
    */
@@ -4869,7 +6156,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.RestoreThreadLinkSuggestions.Responses.$200>
   /**
-   * unassignThread - unassignThread
+   * unassignThread - Unlink records from a thread
    * 
    * Unassign thread from entities
    */
@@ -4879,7 +6166,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UnassignThread.Responses.$204>
   /**
-   * assignUsers - assignUsers
+   * assignUsers - Replace the assigned users (v1)
    * 
    * Assign users to thread for receiving notifications.
    * The operation replaces all existing assigned users in thread.
@@ -4891,7 +6178,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.AssignUsers.Responses.$204>
   /**
-   * assignUsersV2 - assignUsersV2
+   * assignUsersV2 - Assign or unassign users
    * 
    * Assign users to thread.
    * 
@@ -4902,7 +6189,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.AssignUsersV2.Responses.$204>
   /**
-   * pinThread - Pin a single thread
+   * pinThread - Pin a thread
    * 
    * Pin a single thread
    */
@@ -4912,7 +6199,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PinThread.Responses.$204>
   /**
-   * unpinThread - Unpin a single thread
+   * unpinThread - Unpin a thread
    * 
    * Unpin a single thread
    */
@@ -4922,7 +6209,7 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.UnpinThread.Responses.$204>
   /**
-   * createDraft - createDraft
+   * createDraft - Create a draft
    * 
    * Create a new draft
    * 
@@ -4935,12 +6222,16 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.CreateDraft.Responses.$201>
   /**
-   * sendDraft - sendDraft
+   * sendDraft - Send a draft
    * 
    * Send the existing draft to the recipients.
    * 
    * Requires `message:send`, `entity:create` on `message` and `entity:edit` on the draft, checked with the
    * caller's token (403). The id must be a DRAFT of the given thread (409).
+   * 
+   * The body may carry `marketing_consent_confirmed: true` (see `MessageRequestParams`): a signed-in user
+   * sending by hand confirms the recipients' consent to a marketing template, so the recipients skipped only
+   * for a missing consent are sent to. Typically sent again after a 422 with `code: marketing_consent_missing`.
    * 
    */
   'sendDraft'(
@@ -4949,17 +6240,18 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SendDraft.Responses.$201>
   /**
-   * getMessageV2 - getMessageV2
+   * getMessageV2 - Get a message with large content as a link
    * 
-   * - Fetches message by ID
-   * - If the message html is omitted on the entity, then it keeps the content on the message as a signed url
+   * Get a message by id. When its HTML is too large to be part of the answer, `html_omitted` is true and
+   * `html_download_url` holds a temporary link to it:
+   * 
    *   {
    *     ...
    *     _id: "4d74976d-fb64-47fd-85e2-65eea140f5eb",
    *     _schema: "message",
    *     _org: "org-123",
    *     html_omitted: true,
-   *     html_download_url: "https://s3.eu-central-1.amazonaws.com/epilot-attachments/3f34ce73-089c-4d45-a5ee-c161234e41c3/3f34ce73-089c-4d45-a5ee-c161234e41c3.html"
+   *     html_download_url: "https://…"
    *   }
    * 
    */
@@ -4968,21 +6260,60 @@ export interface OperationMethods {
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.GetMessageV2.Responses.$200>
+  /**
+   * getWhatsAppUsage - Get the messages of a month
+   * 
+   * How many WhatsApp messages the organization received and sent in a month, in total and per business number.
+   * Holds numbers only: no message, customer or text.
+   * 
+   * Counted from the messages that are stored when it is called. Messages that were deleted are not in it, so
+   * the numbers of a past month can get smaller. The numbers are no invoice.
+   * 
+   * Every stored message counts once. In rare failures a sent message is stored twice or not at all.
+   * 
+   * Only for the caller's own organization: acting for another one is refused.
+   * 
+   */
+  'getWhatsAppUsage'(
+    parameters?: Parameters<Paths.GetWhatsAppUsage.QueryParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetWhatsAppUsage.Responses.$200>
+  /**
+   * getWhatsAppUsagePerPerson - Get the messages of a month per user
+   * 
+   * How many WhatsApp messages each user sent in a month.
+   * 
+   * `items` is there only while the organization has switched them on with the email setting
+   * `whatsapp_usage_per_person`. The setting and the permissions are checked for every request.
+   * 
+   * Only for the caller's own organization: acting for another one is refused.
+   * 
+   */
+  'getWhatsAppUsagePerPerson'(
+    parameters?: Parameters<Paths.GetWhatsAppUsagePerPerson.QueryParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetWhatsAppUsagePerPerson.Responses.$200>
 }
 
 export interface PathsDictionary {
   ['/v1/message/messages']: {
     /**
-     * sendMessage - sendMessage
+     * sendMessage - Send a message
      * 
-     * Send an email message
+     * Send a message by email, on WhatsApp or in a website chat.
      * 
      * Requires `message:send` and `entity:create` on `message`; `entity:create` on `thread` only when the
      * request starts a new thread (a `thread` and no `parent_id`). With `do_not_create_entities=true` only
      * `message:send` is required. Checked with the caller's token before the send is queued (403).
      * 
-     * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a text or file reply on a WhatsApp
-     * thread, sent synchronously; the response is the stored SENT message.
+     * With `channel: whatsapp` the body is a `WhatsAppMessageRequestParams`: a text or file reply or a template
+     * on a WhatsApp thread, sent synchronously; the response is the stored SENT message.
+     * 
+     * On a website chat (`channel: website_chat`, or only `thread` and `text`) the body is a
+     * `WebsiteChatMessageRequestParams`: a plain-text answer the visitor reads in the chat. The first answer on
+     * a waiting chat also accepts it for the caller.
      * 
      */
     'post'(
@@ -4991,7 +6322,7 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.SendMessage.Responses.$201>
     /**
-     * updateMessage - updateMessage
+     * updateMessage - Update a message
      * 
      * Update message metadata
      */
@@ -5003,9 +6334,9 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}']: {
     /**
-     * getMessage - getMessage
+     * getMessage - Get a message
      * 
-     * Get an email message by id
+     * Get a message by id
      */
     'get'(
       parameters?: Parameters<Paths.GetMessage.PathParameters> | null,
@@ -5013,7 +6344,7 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.GetMessage.Responses.$200>
     /**
-     * deleteMessage - deleteMessage
+     * deleteMessage - Delete a message permanently
      * 
      * Immediately and permanently delete a message. This operation cannot be undone.
      */
@@ -5025,10 +6356,10 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}/eml']: {
     /**
-     * getMessageEml - getMessageEml
+     * getMessageEml - Download a message as an EML file
      * 
      * Download a message as an EML file.
-     * Returns a 302 redirect to a pre-signed S3 URL where the EML file can be downloaded.
+     * Returns a 302 redirect to a temporary link from which the EML file can be downloaded.
      * Browsers cannot read the target of a redirect, so pass `redirect=false` to get the same URL
      * as JSON instead (200).
      * 
@@ -5041,7 +6372,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages:search']: {
     /**
-     * searchMessages - searchMessages
+     * searchMessages - Search messages
      * 
      * Search Messages
      */
@@ -5053,7 +6384,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}/trash']: {
     /**
-     * trashMessage - trashMessage
+     * trashMessage - Move a message to the trash
      * 
      * Move a message to the trash
      */
@@ -5065,7 +6396,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}/untrash']: {
     /**
-     * untrashMessage - untrashMessage
+     * untrashMessage - Restore a message from the trash
      * 
      * Restore a trashed message
      */
@@ -5077,7 +6408,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}/read']: {
     /**
-     * markReadMessage - markReadMessage
+     * markReadMessage - Mark a message as read (v1)
      * 
      * Mark message as read
      */
@@ -5089,9 +6420,9 @@ export interface PathsDictionary {
   }
   ['/v2/message/messages/{id}/read']: {
     /**
-     * markReadMessageV2 - markReadMessageV2
+     * markReadMessageV2 - Mark a message as read
      * 
-     * Mark message as read within a scope
+     * Mark a message as read for the user who calls, for the whole organization, or for both.
      */
     'post'(
       parameters?: Parameters<Paths.MarkReadMessageV2.PathParameters> | null,
@@ -5101,7 +6432,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}/unread']: {
     /**
-     * markUnreadMessage - markUnreadMessage
+     * markUnreadMessage - Mark a message as unread (v1)
      * 
      * Mark message as unread
      */
@@ -5113,7 +6444,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/unread/{actor}']: {
     /**
-     * getUnread - getUnread
+     * getUnread - Get the unread messages
      * 
      * Get all unread messages by actor
      */
@@ -5125,7 +6456,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/unread:counts']: {
     /**
-     * getUnreadCounts - getUnreadCounts
+     * getUnreadCounts - Count unread messages for several scopes
      * 
      * Unread counts for several named scopes in one request.
      * 
@@ -5150,9 +6481,9 @@ export interface PathsDictionary {
   }
   ['/v2/message/messages/{id}/unread']: {
     /**
-     * markUnreadMessageV2 - markUnreadMessageV2
+     * markUnreadMessageV2 - Mark a message as unread
      * 
-     * Mark message as unread within a scope
+     * Mark a message as unread for the user who calls, for the whole organization, or for both.
      */
     'post'(
       parameters?: Parameters<Paths.MarkUnreadMessageV2.PathParameters> | null,
@@ -5162,11 +6493,11 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads:search']: {
     /**
-     * searchThreads - searchThreads
+     * searchThreads - Search threads (v1)
      * 
-     * Search for threads of email messages.
+     * Search threads of all channels.
      * 
-     * Messages with no replies yet are treated as threads with single message.
+     * A message without a reply is a thread with one message.
      * 
      * Lucene syntax supported.
      * 
@@ -5179,11 +6510,11 @@ export interface PathsDictionary {
   }
   ['/v2/message/threads:search']: {
     /**
-     * searchThreadsV2 - searchThreadsV2
+     * searchThreadsV2 - Search threads
      * 
-     * Search for threads of email messages.
+     * Search threads of all channels.
      * 
-     * Messages with no replies yet are treated as threads with single message.
+     * A message without a reply is a thread with one message.
      * 
      * Lucene syntax supported.
      * 
@@ -5196,7 +6527,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads:searchIds']: {
     /**
-     * searchIds - Search threads and return all id's
+     * searchIds - Search threads, ids only
      * 
      * Return all thread id's that match a criteria
      * 
@@ -5211,7 +6542,7 @@ export interface PathsDictionary {
   }
   ['/v2/message/threads:workload']: {
     /**
-     * getAssigneeWorkload - getAssigneeWorkload
+     * getAssigneeWorkload - Get the open threads per user
      * 
      * Return the open-thread workload for a set of user ids.
      * 
@@ -5234,7 +6565,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads']: {
     /**
-     * updateThread - updateThread
+     * updateThread - Update a thread
      * 
      * Modify thread metadata
      */
@@ -5246,7 +6577,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}']: {
     /**
-     * deleteThread - deleteThread
+     * deleteThread - Delete a thread permanently
      * 
      * Immediately and permanently delete a thread. This operation cannot be undone.
      */
@@ -5258,7 +6589,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}:move']: {
     /**
-     * moveThread - moveThread
+     * moveThread - Move a thread to another inbox
      * 
      * Move thread to a different Inbox
      */
@@ -5270,7 +6601,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}:markAsDone']: {
     /**
-     * markThreadAsDone - markThreadAsDone
+     * markThreadAsDone - Mark a thread as done
      * 
      * Mark thread as done
      */
@@ -5282,7 +6613,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}:markAsOpen']: {
     /**
-     * markThreadAsOpen - markThreadAsOpen
+     * markThreadAsOpen - Mark a thread as open
      * 
      * Mark thread as open
      */
@@ -5292,9 +6623,52 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.MarkThreadAsOpen.Responses.$204>
   }
+  ['/v1/message/threads/{id}/ai-agent:take-over']: {
+    /**
+     * takeOverThreadFromAi - Take over from the AI agent
+     * 
+     * Take over a WhatsApp conversation from the AI agent. The AI agent sends nothing more, and the caller is
+     * assigned to the thread. Taking over a conversation that a person already has succeeds and changes nothing.
+     * Replying to the customer takes over as well; it assigns the thread only to a user who may edit it.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.TakeOverThreadFromAi.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.TakeOverThreadFromAi.Responses.$200>
+  }
+  ['/v1/message/threads/{id}/chat:accept']: {
+    /**
+     * acceptChat - Accept a waiting chat
+     * 
+     * Accept a website chat whose visitor waits for a person. The caller becomes the person in the chat and is
+     * assigned to the thread. Accepting a chat the caller already has succeeds.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.AcceptChat.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.AcceptChat.Responses.$200>
+  }
+  ['/v1/message/threads/{id}/chat:end']: {
+    /**
+     * endChat - End a chat
+     * 
+     * End a website chat. The visitor sees that it ended, and nobody can write in it any more; the thread stays.
+     * Ending a chat that already ended succeeds. Marking a thread as done does not end its chat.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.EndChat.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.EndChat.Responses.$200>
+  }
   ['/v1/message/threads/{id}/timeline']: {
     /**
-     * getThreadTimeline - getThreadTimeline
+     * getThreadTimeline - Get the timeline of a thread
      * 
      * Get thread timeline
      */
@@ -5306,7 +6680,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/summary']: {
     /**
-     * getThreadSummary - getThreadSummary
+     * getThreadSummary - Get the AI summary of a thread
      * 
      * AI summary of a thread. Returns `202` while it is generated; poll until `jobStatus.status` is `COMPLETED` or `FAILED`.
      * 
@@ -5319,7 +6693,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/trash']: {
     /**
-     * trashThread - trashThread
+     * trashThread - Move a thread to the trash
      * 
      * Move a thread to trash
      */
@@ -5331,7 +6705,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/untrash']: {
     /**
-     * untrashThread - untrashThread
+     * untrashThread - Restore a thread from the trash
      * 
      * Restore a trashed thread
      */
@@ -5343,7 +6717,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/spam']: {
     /**
-     * spamThread - spamThread
+     * spamThread - Mark a thread as spam
      * 
      * Mark a thread as spam
      */
@@ -5355,7 +6729,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/unspam']: {
     /**
-     * unspamThread - unspamThread
+     * unspamThread - Mark a thread as not spam
      * 
      * Remove spam marking from a thread
      */
@@ -5367,7 +6741,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}/spam']: {
     /**
-     * spamMessage - spamMessage
+     * spamMessage - Mark a message as spam
      * 
      * Mark a single message as spam. Also marks the parent thread as spam if all messages in the thread are spam.
      */
@@ -5379,7 +6753,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/messages/{id}/unspam']: {
     /**
-     * unspamMessage - unspamMessage
+     * unspamMessage - Mark a message as not spam
      * 
      * Remove spam marking from a single message. Also removes spam from the parent thread if no other messages are spam.
      */
@@ -5391,7 +6765,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:move']: {
     /**
-     * bulkMoveThreads - bulkMoveThreads
+     * bulkMoveThreads - Move threads to another inbox
      * 
      * Move many threads to a different inbox
      */
@@ -5403,7 +6777,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:assign']: {
     /**
-     * bulkAssignThreads - bulkAssignThreads
+     * bulkAssignThreads - Assign threads
      * 
      * Assign many threads
      */
@@ -5415,7 +6789,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:read']: {
     /**
-     * threadBulkActionsRead - threadBulkActionsRead
+     * threadBulkActionsRead - Mark threads as read
      * 
      * Perform a bulk action of marking an array of thread ids as read
      */
@@ -5427,7 +6801,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:unread']: {
     /**
-     * threadBulkActionsUnread - threadBulkActionsUnread
+     * threadBulkActionsUnread - Mark threads as unread
      * 
      * Perform a bulk action of marking an array of thread ids as unread
      */
@@ -5439,7 +6813,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:favorite']: {
     /**
-     * threadBulkActionsFavorite - threadBulkActionsFavorite
+     * threadBulkActionsFavorite - Add threads to the favorites
      * 
      * Perform a bulk action of marking an array of thread ids favorite
      */
@@ -5451,7 +6825,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:unfavorite']: {
     /**
-     * threadBulkActionsUnfavorite - threadBulkActionsUnfavorite
+     * threadBulkActionsUnfavorite - Remove threads from the favorites
      * 
      * Perform a bulk action of marking an array of thread ids unfavorited
      */
@@ -5463,7 +6837,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:trash']: {
     /**
-     * threadBulkActionsTrash - threadBulkActionsTrash
+     * threadBulkActionsTrash - Move threads to the trash
      * 
      * Perform a bulk action of trashing an array of threads
      */
@@ -5475,7 +6849,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:untrash']: {
     /**
-     * threadBulkActionsUntrash - threadBulkActionsUntrash
+     * threadBulkActionsUntrash - Restore threads from the trash
      * 
      * Perform a bulk action of untrashing an array of threads
      */
@@ -5487,7 +6861,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:delete']: {
     /**
-     * threadBulkActionsDelete - threadBulkActionsDelete
+     * threadBulkActionsDelete - Delete threads permanently
      * 
      * Performs a bulk permanent delete for all threads
      */
@@ -5499,7 +6873,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:done']: {
     /**
-     * threadBulkActionsDone - threadBulkActionsDone
+     * threadBulkActionsDone - Mark threads as done
      * 
      * Perform a bulk action of marking an array of threads as done
      */
@@ -5511,7 +6885,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/bulk:open']: {
     /**
-     * threadBulkActionsOpen - threadBulkActionsOpen
+     * threadBulkActionsOpen - Mark threads as open
      * 
      * Perform a bulk action of marking an array of threads as open
      */
@@ -5523,7 +6897,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/read']: {
     /**
-     * markReadThread - markReadThread
+     * markReadThread - Mark a thread as read (v1)
      * 
      * Mark thread as read
      */
@@ -5535,9 +6909,9 @@ export interface PathsDictionary {
   }
   ['/v2/message/threads/{id}/read']: {
     /**
-     * markReadThreadV2 - markReadThreadV2
+     * markReadThreadV2 - Mark a thread as read
      * 
-     * Mark thread as read within a scope
+     * Mark a thread as read for the user who calls, for the whole organization, or for both.
      */
     'post'(
       parameters?: Parameters<Paths.MarkReadThreadV2.PathParameters> | null,
@@ -5547,7 +6921,7 @@ export interface PathsDictionary {
   }
   ['/v2/message/threads/{id}/viewed']: {
     /**
-     * recordThreadView - recordThreadView
+     * recordThreadView - Record that a thread was opened
      * 
      * Record that the calling user opened the thread, for their Recently viewed folder (`folder: recent`
      * in a ThreadView). Writes only the caller's own list, never the thread. Repeating the call only moves
@@ -5563,7 +6937,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/unread']: {
     /**
-     * markUnreadThread - markUnreadThread
+     * markUnreadThread - Mark a thread as unread (v1)
      * 
      * Mark thread as unread
      */
@@ -5575,9 +6949,9 @@ export interface PathsDictionary {
   }
   ['/v2/message/threads/{id}/unread']: {
     /**
-     * markUnreadThreadV2 - markUnreadThreadV2
+     * markUnreadThreadV2 - Mark a thread as unread
      * 
-     * Mark thread as unread within a scope
+     * Mark a thread as unread for the user who calls, for the whole organization, or for both.
      */
     'post'(
       parameters?: Parameters<Paths.MarkUnreadThreadV2.PathParameters> | null,
@@ -5587,7 +6961,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/assign']: {
     /**
-     * assignThread - assignThread
+     * assignThread - Link records to a thread
      * 
      * Assign thread to entities
      */
@@ -5599,7 +6973,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/link-suggestions/dismiss']: {
     /**
-     * dismissThreadLinkSuggestions - dismissThreadLinkSuggestions
+     * dismissThreadLinkSuggestions - Dismiss suggested links
      * 
      * Dismiss pending candidates of entity-link suggestions on a thread. A suggestion is recorded on a message when an identifier in it matched entities of different customers, so nothing was linked automatically. Each candidate is resolved on its own: linking one (assignThread) leaves the others suggested until they are linked or dismissed. A suggestion whose candidates are all resolved is not suggested again for the thread.
      */
@@ -5611,7 +6985,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/link-suggestions/restore']: {
     /**
-     * restoreThreadLinkSuggestions - restoreThreadLinkSuggestions
+     * restoreThreadLinkSuggestions - Restore dismissed links
      * 
      * Restore dismissed candidates of entity-link suggestions on a thread, e.g. to undo a dismissal. Their suggestions are pending again. Unlinking an entity that was linked from a suggestion (unassignThread) reopens its candidate the same way.
      */
@@ -5623,7 +6997,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/unassign']: {
     /**
-     * unassignThread - unassignThread
+     * unassignThread - Unlink records from a thread
      * 
      * Unassign thread from entities
      */
@@ -5635,7 +7009,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}/assign:users']: {
     /**
-     * assignUsers - assignUsers
+     * assignUsers - Replace the assigned users (v1)
      * 
      * Assign users to thread for receiving notifications.
      * The operation replaces all existing assigned users in thread.
@@ -5649,7 +7023,7 @@ export interface PathsDictionary {
   }
   ['/v2/message/threads/{id}/assign:users']: {
     /**
-     * assignUsersV2 - assignUsersV2
+     * assignUsersV2 - Assign or unassign users
      * 
      * Assign users to thread.
      * 
@@ -5662,7 +7036,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/threads/{id}:pin']: {
     /**
-     * pinThread - Pin a single thread
+     * pinThread - Pin a thread
      * 
      * Pin a single thread
      */
@@ -5672,7 +7046,7 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PinThread.Responses.$204>
     /**
-     * unpinThread - Unpin a single thread
+     * unpinThread - Unpin a thread
      * 
      * Unpin a single thread
      */
@@ -5684,7 +7058,7 @@ export interface PathsDictionary {
   }
   ['/v1/message/drafts']: {
     /**
-     * createDraft - createDraft
+     * createDraft - Create a draft
      * 
      * Create a new draft
      * 
@@ -5699,12 +7073,16 @@ export interface PathsDictionary {
   }
   ['/v1/message/drafts:send']: {
     /**
-     * sendDraft - sendDraft
+     * sendDraft - Send a draft
      * 
      * Send the existing draft to the recipients.
      * 
      * Requires `message:send`, `entity:create` on `message` and `entity:edit` on the draft, checked with the
      * caller's token (403). The id must be a DRAFT of the given thread (409).
+     * 
+     * The body may carry `marketing_consent_confirmed: true` (see `MessageRequestParams`): a signed-in user
+     * sending by hand confirms the recipients' consent to a marketing template, so the recipients skipped only
+     * for a missing consent are sent to. Typically sent again after a 422 with `code: marketing_consent_missing`.
      * 
      */
     'post'(
@@ -5715,17 +7093,18 @@ export interface PathsDictionary {
   }
   ['/v2/message/messages/{id}']: {
     /**
-     * getMessageV2 - getMessageV2
+     * getMessageV2 - Get a message with large content as a link
      * 
-     * - Fetches message by ID
-     * - If the message html is omitted on the entity, then it keeps the content on the message as a signed url
+     * Get a message by id. When its HTML is too large to be part of the answer, `html_omitted` is true and
+     * `html_download_url` holds a temporary link to it:
+     * 
      *   {
      *     ...
      *     _id: "4d74976d-fb64-47fd-85e2-65eea140f5eb",
      *     _schema: "message",
      *     _org: "org-123",
      *     html_omitted: true,
-     *     html_download_url: "https://s3.eu-central-1.amazonaws.com/epilot-attachments/3f34ce73-089c-4d45-a5ee-c161234e41c3/3f34ce73-089c-4d45-a5ee-c161234e41c3.html"
+     *     html_download_url: "https://…"
      *   }
      * 
      */
@@ -5734,6 +7113,45 @@ export interface PathsDictionary {
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.GetMessageV2.Responses.$200>
+  }
+  ['/v2/message/whatsapp/usage']: {
+    /**
+     * getWhatsAppUsage - Get the messages of a month
+     * 
+     * How many WhatsApp messages the organization received and sent in a month, in total and per business number.
+     * Holds numbers only: no message, customer or text.
+     * 
+     * Counted from the messages that are stored when it is called. Messages that were deleted are not in it, so
+     * the numbers of a past month can get smaller. The numbers are no invoice.
+     * 
+     * Every stored message counts once. In rare failures a sent message is stored twice or not at all.
+     * 
+     * Only for the caller's own organization: acting for another one is refused.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetWhatsAppUsage.QueryParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetWhatsAppUsage.Responses.$200>
+  }
+  ['/v2/message/whatsapp/usage/people']: {
+    /**
+     * getWhatsAppUsagePerPerson - Get the messages of a month per user
+     * 
+     * How many WhatsApp messages each user sent in a month.
+     * 
+     * `items` is there only while the organization has switched them on with the email setting
+     * `whatsapp_usage_per_person`. The setting and the permissions are checked for every request.
+     * 
+     * Only for the caller's own organization: acting for another one is refused.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetWhatsAppUsagePerPerson.QueryParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetWhatsAppUsagePerPerson.Responses.$200>
   }
 }
 
@@ -5749,11 +7167,17 @@ export type BaseEntity = Components.Schemas.BaseEntity;
 export type BulkActionsPayload = Components.Schemas.BulkActionsPayload;
 export type BulkActionsPayloadWithScopes = Components.Schemas.BulkActionsPayloadWithScopes;
 export type BulkActionsResponse = Components.Schemas.BulkActionsResponse;
+export type ConsentCheckRecipient = Components.Schemas.ConsentCheckRecipient;
+export type ConsentCheckRequest = Components.Schemas.ConsentCheckRequest;
+export type ConsentCheckResponse = Components.Schemas.ConsentCheckResponse;
+export type ConsentCheckResult = Components.Schemas.ConsentCheckResult;
+export type ConsentCheckSingleEmail = Components.Schemas.ConsentCheckSingleEmail;
 export type ErrorResponse = Components.Schemas.ErrorResponse;
 export type FieldsParam = Components.Schemas.FieldsParam;
 export type File = Components.Schemas.File;
 export type LinkSuggestion = Components.Schemas.LinkSuggestion;
 export type LinkSuggestionCandidate = Components.Schemas.LinkSuggestionCandidate;
+export type MarketingConsentRefusal = Components.Schemas.MarketingConsentRefusal;
 export type Message = Components.Schemas.Message;
 export type MessageAutoReplySentEvent = Components.Schemas.MessageAutoReplySentEvent;
 export type MessageEntityLinkSuggestedEvent = Components.Schemas.MessageEntityLinkSuggestedEvent;
@@ -5775,12 +7199,14 @@ export type SearchParamsV2 = Components.Schemas.SearchParamsV2;
 export type SimilarSentMessage = Components.Schemas.SimilarSentMessage;
 export type SimilarSentMessagesRequest = Components.Schemas.SimilarSentMessagesRequest;
 export type SimilarSentMessagesResponse = Components.Schemas.SimilarSentMessagesResponse;
+export type SkippedRecipient = Components.Schemas.SkippedRecipient;
 export type Thread = Components.Schemas.Thread;
 export type ThreadDoneEvent = Components.Schemas.ThreadDoneEvent;
 export type ThreadMoveReason = Components.Schemas.ThreadMoveReason;
 export type ThreadMovedToInboxEvent = Components.Schemas.ThreadMovedToInboxEvent;
 export type ThreadOpenEvent = Components.Schemas.ThreadOpenEvent;
 export type ThreadReplyContext = Components.Schemas.ThreadReplyContext;
+export type ThreadResponder = Components.Schemas.ThreadResponder;
 export type ThreadRestoredEvent = Components.Schemas.ThreadRestoredEvent;
 export type ThreadSummary = Components.Schemas.ThreadSummary;
 export type ThreadSummaryContext = Components.Schemas.ThreadSummaryContext;
@@ -5803,6 +7229,13 @@ export type UnreadCountBuckets = Components.Schemas.UnreadCountBuckets;
 export type UnreadCountScope = Components.Schemas.UnreadCountScope;
 export type UnreadCountsPayload = Components.Schemas.UnreadCountsPayload;
 export type UnreadCountsResult = Components.Schemas.UnreadCountsResult;
+export type WebsiteChatErrorResponse = Components.Schemas.WebsiteChatErrorResponse;
+export type WebsiteChatMessageRequestParams = Components.Schemas.WebsiteChatMessageRequestParams;
+export type WebsiteChatState = Components.Schemas.WebsiteChatState;
+export type WebsiteChatStateValue = Components.Schemas.WebsiteChatStateValue;
 export type WhatsAppErrorResponse = Components.Schemas.WhatsAppErrorResponse;
 export type WhatsAppMessageRequestParams = Components.Schemas.WhatsAppMessageRequestParams;
+export type WhatsAppUsage = Components.Schemas.WhatsAppUsage;
+export type WhatsAppUsageCounts = Components.Schemas.WhatsAppUsageCounts;
+export type WhatsAppUsagePerPerson = Components.Schemas.WhatsAppUsagePerPerson;
 export type WorkflowStartedEvent = Components.Schemas.WorkflowStartedEvent;

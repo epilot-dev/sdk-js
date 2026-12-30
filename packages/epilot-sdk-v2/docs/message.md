@@ -33,21 +33,26 @@ const { data } = await messageClient.sendMessage(...)
 - [`searchMessages`](#searchmessages)
 - [`trashMessage`](#trashmessage)
 - [`untrashMessage`](#untrashmessage)
+- [`spamMessage`](#spammessage)
+- [`unspamMessage`](#unspammessage)
+- [`getMessageV2`](#getmessagev2)
+
+**Read and unread**
 - [`markReadMessage`](#markreadmessage)
 - [`markReadMessageV2`](#markreadmessagev2)
 - [`markUnreadMessage`](#markunreadmessage)
 - [`getUnread`](#getunread)
 - [`getUnreadCounts`](#getunreadcounts)
 - [`markUnreadMessageV2`](#markunreadmessagev2)
-- [`spamMessage`](#spammessage)
-- [`unspamMessage`](#unspammessage)
-- [`getMessageV2`](#getmessagev2)
+- [`markReadThread`](#markreadthread)
+- [`markReadThreadV2`](#markreadthreadv2)
+- [`markUnreadThread`](#markunreadthread)
+- [`markUnreadThreadV2`](#markunreadthreadv2)
 
 **Threads**
 - [`searchThreads`](#searchthreads)
 - [`searchThreadsV2`](#searchthreadsv2)
 - [`searchIds`](#searchids)
-- [`getAssigneeWorkload`](#getassigneeworkload)
 - [`updateThread`](#updatethread)
 - [`deleteThread`](#deletethread)
 - [`moveThread`](#movethread)
@@ -59,6 +64,25 @@ const { data } = await messageClient.sendMessage(...)
 - [`untrashThread`](#untrashthread)
 - [`spamThread`](#spamthread)
 - [`unspamThread`](#unspamthread)
+- [`recordThreadView`](#recordthreadview)
+- [`pinThread`](#pinthread)
+- [`unpinThread`](#unpinthread)
+
+**Assignment**
+- [`getAssigneeWorkload`](#getassigneeworkload)
+- [`assignUsers`](#assignusers)
+- [`assignUsersV2`](#assignusersv2)
+
+**WhatsApp**
+- [`takeOverThreadFromAi`](#takeoverthreadfromai)
+- [`getWhatsAppUsage`](#getwhatsappusage)
+- [`getWhatsAppUsagePerPerson`](#getwhatsappusageperperson)
+
+**Website chat**
+- [`acceptChat`](#acceptchat)
+- [`endChat`](#endchat)
+
+**Bulk actions**
 - [`bulkMoveThreads`](#bulkmovethreads)
 - [`bulkAssignThreads`](#bulkassignthreads)
 - [`threadBulkActionsRead`](#threadbulkactionsread)
@@ -70,19 +94,12 @@ const { data } = await messageClient.sendMessage(...)
 - [`threadBulkActionsDelete`](#threadbulkactionsdelete)
 - [`threadBulkActionsDone`](#threadbulkactionsdone)
 - [`threadBulkActionsOpen`](#threadbulkactionsopen)
-- [`markReadThread`](#markreadthread)
-- [`markReadThreadV2`](#markreadthreadv2)
-- [`recordThreadView`](#recordthreadview)
-- [`markUnreadThread`](#markunreadthread)
-- [`markUnreadThreadV2`](#markunreadthreadv2)
+
+**Linked records**
 - [`assignThread`](#assignthread)
 - [`dismissThreadLinkSuggestions`](#dismissthreadlinksuggestions)
 - [`restoreThreadLinkSuggestions`](#restorethreadlinksuggestions)
 - [`unassignThread`](#unassignthread)
-- [`assignUsers`](#assignusers)
-- [`assignUsersV2`](#assignusersv2)
-- [`pinThread`](#pinthread)
-- [`unpinThread`](#unpinthread)
 
 **Drafts**
 - [`createDraft`](#createdraft)
@@ -94,6 +111,7 @@ const { data } = await messageClient.sendMessage(...)
 - [`ThreadMoveReason`](#threadmovereason)
 - [`BaseEntity`](#baseentity)
 - [`Thread`](#thread)
+- [`ThreadResponder`](#threadresponder)
 - [`Message`](#message)
 - [`MessageV2`](#messagev2)
 - [`Address`](#address)
@@ -102,6 +120,10 @@ const { data } = await messageClient.sendMessage(...)
 - [`MessageRequestParams`](#messagerequestparams)
 - [`WhatsAppMessageRequestParams`](#whatsappmessagerequestparams)
 - [`WhatsAppErrorResponse`](#whatsapperrorresponse)
+- [`WebsiteChatMessageRequestParams`](#websitechatmessagerequestparams)
+- [`WebsiteChatStateValue`](#websitechatstatevalue)
+- [`WebsiteChatState`](#websitechatstate)
+- [`WebsiteChatErrorResponse`](#websitechaterrorresponse)
 - [`ThreadView`](#threadview)
 - [`UnreadCountScope`](#unreadcountscope)
 - [`UnreadCountsPayload`](#unreadcountspayload)
@@ -113,6 +135,9 @@ const { data } = await messageClient.sendMessage(...)
 - [`AssigneeWorkloadParams`](#assigneeworkloadparams)
 - [`AssigneeWorkload`](#assigneeworkload)
 - [`AssigneeWorkloadResults`](#assigneeworkloadresults)
+- [`WhatsAppUsageCounts`](#whatsappusagecounts)
+- [`WhatsAppUsage`](#whatsappusage)
+- [`WhatsAppUsagePerPerson`](#whatsappusageperperson)
 - [`ReadMessagePayload`](#readmessagepayload)
 - [`ReadingScope`](#readingscope)
 - [`ThreadReplyContext`](#threadreplycontext)
@@ -126,6 +151,13 @@ const { data } = await messageClient.sendMessage(...)
 - [`ThreadValidationMessage`](#threadvalidationmessage)
 - [`ThreadValidationAttachment`](#threadvalidationattachment)
 - [`ThreadValidationEntity`](#threadvalidationentity)
+- [`ConsentCheckRequest`](#consentcheckrequest)
+- [`ConsentCheckSingleEmail`](#consentchecksingleemail)
+- [`ConsentCheckRecipient`](#consentcheckrecipient)
+- [`ConsentCheckResponse`](#consentcheckresponse)
+- [`ConsentCheckResult`](#consentcheckresult)
+- [`MarketingConsentRefusal`](#marketingconsentrefusal)
+- [`SkippedRecipient`](#skippedrecipient)
 - [`SimilarSentMessagesRequest`](#similarsentmessagesrequest)
 - [`SimilarSentMessagesResponse`](#similarsentmessagesresponse)
 - [`SimilarSentMessage`](#similarsentmessage)
@@ -158,7 +190,7 @@ const { data } = await messageClient.sendMessage(...)
 
 ### `sendMessage`
 
-Send an email message
+Send a message
 
 `POST /v1/message/messages`
 
@@ -184,7 +216,7 @@ const { data } = await client.sendMessage(
 
 ### `updateMessage`
 
-Update message metadata
+Update a message
 
 `PUT /v1/message/messages`
 
@@ -206,6 +238,7 @@ const { data } = await client.updateMessage()
   "_updated_at": "2021-02-10T09:14:31.990Z",
   "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
   "sender": "206801",
+  "sent_by": "ai_agent",
   "updated_by": "206801",
   "subject": "Request for solar panel price",
   "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -267,6 +300,12 @@ const { data } = await client.updateMessage()
   },
   "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
   "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+  "whatsapp_template": {
+    "id": "string",
+    "name": "string",
+    "version": 0,
+    "buttons": ["string"]
+  },
   "user_read_message": ["206801", "200109"],
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
@@ -283,7 +322,7 @@ const { data } = await client.updateMessage()
 
 ### `getMessage`
 
-Get an email message by id
+Get a message
 
 `GET /v1/message/messages/{id}`
 
@@ -307,6 +346,7 @@ const { data } = await client.getMessage({
   "_updated_at": "2021-02-10T09:14:31.990Z",
   "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
   "sender": "206801",
+  "sent_by": "ai_agent",
   "updated_by": "206801",
   "subject": "Request for solar panel price",
   "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -368,6 +408,12 @@ const { data } = await client.getMessage({
   },
   "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
   "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+  "whatsapp_template": {
+    "id": "string",
+    "name": "string",
+    "version": 0,
+    "buttons": ["string"]
+  },
   "user_read_message": ["206801", "200109"],
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
@@ -384,7 +430,7 @@ const { data } = await client.getMessage({
 
 ### `deleteMessage`
 
-Immediately and permanently delete a message. This operation cannot be undone.
+Delete a message permanently
 
 `DELETE /v1/message/messages/{id}`
 
@@ -398,9 +444,7 @@ const { data } = await client.deleteMessage({
 
 ### `getMessageEml`
 
-Download a message as an EML file.
-Returns a 302 redirect to a pre-signed S3 URL where the EML file can be downloaded.
-Browsers cannot read the target of a redirect, so pass `redirect=false` to get th
+Download a message as an EML file
 
 `GET /v1/message/messages/{id}/eml`
 
@@ -426,7 +470,7 @@ const { data } = await client.getMessageEml({
 
 ### `searchMessages`
 
-Search Messages
+Search messages
 
 `POST /v1/message/messages:search`
 
@@ -454,7 +498,8 @@ const { data } = await client.searchMessages(
       thread_ids: ['string'],
       pinned_by: 'string',
       has_link_suggestion: true,
-      channels: ['email']
+      channels: ['email'],
+      handled_by_ai: true
     },
     user_groups: ['string'],
     fields: ['_id', '_title', 'first_name', 'account', '!account.*._files', '**._product'],
@@ -485,6 +530,7 @@ const { data } = await client.searchMessages(
       "_updated_at": "2021-02-10T09:14:31.990Z",
       "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
       "sender": "206801",
+      "sent_by": "ai_agent",
       "updated_by": "206801",
       "subject": "Request for solar panel price",
       "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -546,6 +592,12 @@ const { data } = await client.searchMessages(
       },
       "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
       "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+      "whatsapp_template": {
+        "id": "string",
+        "name": "string",
+        "version": 0,
+        "buttons": ["string"]
+      },
       "user_read_message": ["206801", "200109"],
       "org_read_message": ["789372", "210291"],
       "send_status": ["SEND"],
@@ -578,7 +630,7 @@ const { data } = await client.trashMessage({
 
 ### `untrashMessage`
 
-Restore a trashed message
+Restore a message from the trash
 
 `POST /v1/message/messages/{id}/untrash`
 
@@ -592,7 +644,7 @@ const { data } = await client.untrashMessage({
 
 ### `markReadMessage`
 
-Mark message as read
+Mark a message as read (v1)
 
 `POST /v1/message/messages/{id}/read`
 
@@ -606,7 +658,7 @@ const { data } = await client.markReadMessage({
 
 ### `markReadMessageV2`
 
-Mark message as read within a scope
+Mark a message as read
 
 `POST /v2/message/messages/{id}/read`
 
@@ -625,7 +677,7 @@ const { data } = await client.markReadMessageV2(
 
 ### `markUnreadMessage`
 
-Mark message as unread
+Mark a message as unread (v1)
 
 `POST /v1/message/messages/{id}/unread`
 
@@ -639,7 +691,7 @@ const { data } = await client.markUnreadMessage({
 
 ### `getUnread`
 
-Get all unread messages by actor
+Get the unread messages
 
 `GET /v1/message/messages/unread/{actor}`
 
@@ -669,7 +721,7 @@ const { data } = await client.getUnread({
 
 ### `getUnreadCounts`
 
-Unread counts for several named scopes in one request.
+Count unread messages for several scopes
 
 `POST /v1/message/unread:counts`
 
@@ -710,7 +762,7 @@ const { data } = await client.getUnreadCounts(
 
 ### `markUnreadMessageV2`
 
-Mark message as unread within a scope
+Mark a message as unread
 
 `POST /v2/message/messages/{id}/unread`
 
@@ -729,7 +781,7 @@ const { data } = await client.markUnreadMessageV2(
 
 ### `searchThreads`
 
-Search for threads of email messages.
+Search threads (v1)
 
 `POST /v1/message/threads:search`
 
@@ -767,6 +819,18 @@ const { data } = await client.searchThreads(
       "latest_message": {},
       "latest_trash_message": {},
       "latest_message_at": "2024-02-10T09:14:31.990Z",
+      "customer_window_expires_at": "2026-11-26T20:00:00.000Z",
+      "whatsapp_template_sent_at": "2026-11-28T09:30:00.000Z",
+      "channel": "string",
+      "chat_state": "waiting",
+      "chat_session_ref": "string",
+      "chat_waiting_since": "1970-01-01T00:00:00.000Z",
+      "chat_last_seen_at": "1970-01-01T00:00:00.000Z",
+      "chat_accepted_by": "string",
+      "chat_accepted_at": "1970-01-01T00:00:00.000Z",
+      "chat_handover_reason": "string",
+      "chat_ended_reason": "visitor_silent",
+      "responder": {},
       "view_latest_message": {}
     }
   ]
@@ -779,7 +843,7 @@ const { data } = await client.searchThreads(
 
 ### `searchThreadsV2`
 
-Search for threads of email messages.
+Search threads
 
 `POST /v2/message/threads:search`
 
@@ -807,7 +871,8 @@ const { data } = await client.searchThreadsV2(
       thread_ids: ['string'],
       pinned_by: 'string',
       has_link_suggestion: true,
-      channels: ['email']
+      channels: ['email'],
+      handled_by_ai: true
     },
     user_groups: ['string'],
     fields: ['_id', '_title', 'first_name', 'account', '!account.*._files', '**._product'],
@@ -843,6 +908,18 @@ const { data } = await client.searchThreadsV2(
       "latest_message": {},
       "latest_trash_message": {},
       "latest_message_at": "2024-02-10T09:14:31.990Z",
+      "customer_window_expires_at": "2026-11-26T20:00:00.000Z",
+      "whatsapp_template_sent_at": "2026-11-28T09:30:00.000Z",
+      "channel": "string",
+      "chat_state": "waiting",
+      "chat_session_ref": "string",
+      "chat_waiting_since": "1970-01-01T00:00:00.000Z",
+      "chat_last_seen_at": "1970-01-01T00:00:00.000Z",
+      "chat_accepted_by": "string",
+      "chat_accepted_at": "1970-01-01T00:00:00.000Z",
+      "chat_handover_reason": "string",
+      "chat_ended_reason": "visitor_silent",
+      "responder": {},
       "view_latest_message": {}
     }
   ]
@@ -855,7 +932,7 @@ const { data } = await client.searchThreadsV2(
 
 ### `searchIds`
 
-Search threads and return all id's
+Search threads, ids only
 
 `POST /v1/message/threads:searchIds`
 
@@ -881,7 +958,8 @@ const { data } = await client.searchIds(
       thread_ids: ['string'],
       pinned_by: 'string',
       has_link_suggestion: true,
-      channels: ['email']
+      channels: ['email'],
+      handled_by_ai: true
     },
     user_groups: ['string'],
     inbox_id: '3f34ce73-089c-4d45-a5ee-c161234e41c3',
@@ -906,7 +984,7 @@ const { data } = await client.searchIds(
 
 ### `getAssigneeWorkload`
 
-Return the open-thread workload for a set of user ids.
+Get the open threads per user
 
 `POST /v2/message/threads:workload`
 
@@ -939,7 +1017,7 @@ const { data } = await client.getAssigneeWorkload(
 
 ### `updateThread`
 
-Modify thread metadata
+Update a thread
 
 `PUT /v1/message/threads`
 
@@ -966,6 +1044,7 @@ const { data } = await client.updateThread()
   "latest_message": {
     "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
     "sender": "206801",
+    "sent_by": "ai_agent",
     "updated_by": "206801",
     "subject": "Request for solar panel price",
     "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -998,6 +1077,12 @@ const { data } = await client.updateThread()
     },
     "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
     "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+    "whatsapp_template": {
+      "id": "string",
+      "name": "string",
+      "version": 0,
+      "buttons": ["string"]
+    },
     "user_read_message": ["206801", "200109"],
     "org_read_message": ["789372", "210291"],
     "send_status": ["SEND"],
@@ -1009,6 +1094,7 @@ const { data } = await client.updateThread()
   "latest_trash_message": {
     "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
     "sender": "206801",
+    "sent_by": "ai_agent",
     "updated_by": "206801",
     "subject": "Request for solar panel price",
     "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -1041,6 +1127,12 @@ const { data } = await client.updateThread()
     },
     "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
     "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+    "whatsapp_template": {
+      "id": "string",
+      "name": "string",
+      "version": 0,
+      "buttons": ["string"]
+    },
     "user_read_message": ["206801", "200109"],
     "org_read_message": ["789372", "210291"],
     "send_status": ["SEND"],
@@ -1050,9 +1142,26 @@ const { data } = await client.updateThread()
     "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
   },
   "latest_message_at": "2024-02-10T09:14:31.990Z",
+  "customer_window_expires_at": "2026-11-26T20:00:00.000Z",
+  "whatsapp_template_sent_at": "2026-11-28T09:30:00.000Z",
+  "channel": "string",
+  "chat_state": "waiting",
+  "chat_session_ref": "string",
+  "chat_waiting_since": "1970-01-01T00:00:00.000Z",
+  "chat_last_seen_at": "1970-01-01T00:00:00.000Z",
+  "chat_accepted_by": "string",
+  "chat_accepted_at": "1970-01-01T00:00:00.000Z",
+  "chat_handover_reason": "string",
+  "chat_ended_reason": "visitor_silent",
+  "responder": {
+    "answering": "ai",
+    "reason": "string",
+    "updated_at": "1970-01-01T00:00:00.000Z"
+  },
   "view_latest_message": {
     "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
     "sender": "206801",
+    "sent_by": "ai_agent",
     "updated_by": "206801",
     "subject": "Request for solar panel price",
     "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -1085,6 +1194,12 @@ const { data } = await client.updateThread()
     },
     "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
     "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+    "whatsapp_template": {
+      "id": "string",
+      "name": "string",
+      "version": 0,
+      "buttons": ["string"]
+    },
     "user_read_message": ["206801", "200109"],
     "org_read_message": ["789372", "210291"],
     "send_status": ["SEND"],
@@ -1102,7 +1217,7 @@ const { data } = await client.updateThread()
 
 ### `deleteThread`
 
-Immediately and permanently delete a thread. This operation cannot be undone.
+Delete a thread permanently
 
 `DELETE /v1/message/threads/{id}`
 
@@ -1116,7 +1231,7 @@ const { data } = await client.deleteThread({
 
 ### `moveThread`
 
-Move thread to a different Inbox
+Move a thread to another inbox
 
 `POST /v1/message/threads/{id}:move`
 
@@ -1140,7 +1255,7 @@ const { data } = await client.moveThread(
 
 ### `markThreadAsDone`
 
-Mark thread as done
+Mark a thread as done
 
 `POST /v1/message/threads/{id}:markAsDone`
 
@@ -1154,7 +1269,7 @@ const { data } = await client.markThreadAsDone({
 
 ### `markThreadAsOpen`
 
-Mark thread as open
+Mark a thread as open
 
 `POST /v1/message/threads/{id}:markAsOpen`
 
@@ -1166,9 +1281,92 @@ const { data } = await client.markThreadAsOpen({
 
 ---
 
+### `takeOverThreadFromAi`
+
+Take over from the AI agent
+
+`POST /v1/message/threads/{id}/ai-agent:take-over`
+
+```ts
+const { data } = await client.takeOverThreadFromAi({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "answering": "ai",
+  "reason": "string",
+  "updated_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
+### `acceptChat`
+
+Accept a waiting chat
+
+`POST /v1/message/threads/{id}/chat:accept`
+
+```ts
+const { data } = await client.acceptChat({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "chat_state": "waiting",
+  "chat_waiting_since": "1970-01-01T00:00:00.000Z",
+  "chat_accepted_by": "206801",
+  "chat_accepted_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
+### `endChat`
+
+End a chat
+
+`POST /v1/message/threads/{id}/chat:end`
+
+```ts
+const { data } = await client.endChat({
+  id: '123e4567-e89b-12d3-a456-426614174000',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "chat_state": "waiting",
+  "chat_waiting_since": "1970-01-01T00:00:00.000Z",
+  "chat_accepted_by": "206801",
+  "chat_accepted_at": "1970-01-01T00:00:00.000Z"
+}
+```
+
+</details>
+
+---
+
 ### `getThreadTimeline`
 
-Get thread timeline
+Get the timeline of a thread
 
 `GET /v1/message/threads/{id}/timeline`
 
@@ -1191,7 +1389,7 @@ const { data } = await client.getThreadTimeline({
         "user_id": "123",
         "organization_id": "456"
       },
-      "timestamp": "2024-01-01T00:00:00.000Z",
+      "timestamp": "2024-01-01T00:00:00Z",
       "message_id": "string",
       "source": "user",
       "automated": true,
@@ -1214,7 +1412,7 @@ const { data } = await client.getThreadTimeline({
 
 ### `getThreadSummary`
 
-AI summary of a thread. Returns `202` while it is generated; poll until `jobStatus.status` is `COMPLETED` or `FAILED`.
+Get the AI summary of a thread
 
 `GET /v1/message/threads/{id}/summary`
 
@@ -1260,7 +1458,7 @@ const { data } = await client.getThreadSummary({
 
 ### `trashThread`
 
-Move a thread to trash
+Move a thread to the trash
 
 `POST /v1/message/threads/{id}/trash`
 
@@ -1274,7 +1472,7 @@ const { data } = await client.trashThread({
 
 ### `untrashThread`
 
-Restore a trashed thread
+Restore a thread from the trash
 
 `POST /v1/message/threads/{id}/untrash`
 
@@ -1302,7 +1500,7 @@ const { data } = await client.spamThread({
 
 ### `unspamThread`
 
-Remove spam marking from a thread
+Mark a thread as not spam
 
 `POST /v1/message/threads/{id}/unspam`
 
@@ -1316,7 +1514,7 @@ const { data } = await client.unspamThread({
 
 ### `spamMessage`
 
-Mark a single message as spam. Also marks the parent thread as spam if all messages in the thread are spam.
+Mark a message as spam
 
 `POST /v1/message/messages/{id}/spam`
 
@@ -1330,7 +1528,7 @@ const { data } = await client.spamMessage({
 
 ### `unspamMessage`
 
-Remove spam marking from a single message. Also removes spam from the parent thread if no other messages are spam.
+Mark a message as not spam
 
 `POST /v1/message/messages/{id}/unspam`
 
@@ -1344,7 +1542,7 @@ const { data } = await client.unspamMessage({
 
 ### `bulkMoveThreads`
 
-Move many threads to a different inbox
+Move threads to another inbox
 
 `POST /v1/message/threads/bulk:move`
 
@@ -1385,7 +1583,7 @@ const { data } = await client.bulkMoveThreads(
 
 ### `bulkAssignThreads`
 
-Assign many threads
+Assign threads
 
 `POST /v1/message/threads/bulk:assign`
 
@@ -1405,7 +1603,7 @@ const { data } = await client.bulkAssignThreads(
 
 ### `threadBulkActionsRead`
 
-Perform a bulk action of marking an array of thread ids as read
+Mark threads as read
 
 `POST /v1/message/threads/bulk:read`
 
@@ -1425,7 +1623,7 @@ const { data } = await client.threadBulkActionsRead(
 
 ### `threadBulkActionsUnread`
 
-Perform a bulk action of marking an array of thread ids as unread
+Mark threads as unread
 
 `POST /v1/message/threads/bulk:unread`
 
@@ -1445,7 +1643,7 @@ const { data } = await client.threadBulkActionsUnread(
 
 ### `threadBulkActionsFavorite`
 
-Perform a bulk action of marking an array of thread ids favorite
+Add threads to the favorites
 
 `POST /v1/message/threads/bulk:favorite`
 
@@ -1462,7 +1660,7 @@ const { data } = await client.threadBulkActionsFavorite(
 
 ### `threadBulkActionsUnfavorite`
 
-Perform a bulk action of marking an array of thread ids unfavorited
+Remove threads from the favorites
 
 `POST /v1/message/threads/bulk:unfavorite`
 
@@ -1479,7 +1677,7 @@ const { data } = await client.threadBulkActionsUnfavorite(
 
 ### `threadBulkActionsTrash`
 
-Perform a bulk action of trashing an array of threads
+Move threads to the trash
 
 `POST /v1/message/threads/bulk:trash`
 
@@ -1496,7 +1694,7 @@ const { data } = await client.threadBulkActionsTrash(
 
 ### `threadBulkActionsUntrash`
 
-Perform a bulk action of untrashing an array of threads
+Restore threads from the trash
 
 `POST /v1/message/threads/bulk:untrash`
 
@@ -1513,7 +1711,7 @@ const { data } = await client.threadBulkActionsUntrash(
 
 ### `threadBulkActionsDelete`
 
-Performs a bulk permanent delete for all threads
+Delete threads permanently
 
 `POST /v1/message/threads/bulk:delete`
 
@@ -1530,7 +1728,7 @@ const { data } = await client.threadBulkActionsDelete(
 
 ### `threadBulkActionsDone`
 
-Perform a bulk action of marking an array of threads as done
+Mark threads as done
 
 `POST /v1/message/threads/bulk:done`
 
@@ -1568,7 +1766,7 @@ const { data } = await client.threadBulkActionsDone(
 
 ### `threadBulkActionsOpen`
 
-Perform a bulk action of marking an array of threads as open
+Mark threads as open
 
 `POST /v1/message/threads/bulk:open`
 
@@ -1606,7 +1804,7 @@ const { data } = await client.threadBulkActionsOpen(
 
 ### `markReadThread`
 
-Mark thread as read
+Mark a thread as read (v1)
 
 `POST /v1/message/threads/{id}/read`
 
@@ -1620,7 +1818,7 @@ const { data } = await client.markReadThread({
 
 ### `markReadThreadV2`
 
-Mark thread as read within a scope
+Mark a thread as read
 
 `POST /v2/message/threads/{id}/read`
 
@@ -1639,9 +1837,7 @@ const { data } = await client.markReadThreadV2(
 
 ### `recordThreadView`
 
-Record that the calling user opened the thread, for their Recently viewed folder (`folder: recent`
-in a ThreadView). Writes only the caller's own list, never the thread. Repeating the call only moves
-
+Record that a thread was opened
 
 `POST /v2/message/threads/{id}/viewed`
 
@@ -1655,7 +1851,7 @@ const { data } = await client.recordThreadView({
 
 ### `markUnreadThread`
 
-Mark thread as unread
+Mark a thread as unread (v1)
 
 `POST /v1/message/threads/{id}/unread`
 
@@ -1669,7 +1865,7 @@ const { data } = await client.markUnreadThread({
 
 ### `markUnreadThreadV2`
 
-Mark thread as unread within a scope
+Mark a thread as unread
 
 `POST /v2/message/threads/{id}/unread`
 
@@ -1688,7 +1884,7 @@ const { data } = await client.markUnreadThreadV2(
 
 ### `assignThread`
 
-Assign thread to entities
+Link records to a thread
 
 `POST /v1/message/threads/{id}/assign`
 
@@ -1713,7 +1909,7 @@ const { data } = await client.assignThread(
 
 ### `dismissThreadLinkSuggestions`
 
-Dismiss pending candidates of entity-link suggestions on a thread. A suggestion is recorded on a message when an identifier in it matched entities of different customers, so nothing was linked automat
+Dismiss suggested links
 
 `POST /v1/message/threads/{id}/link-suggestions/dismiss`
 
@@ -1744,7 +1940,7 @@ const { data } = await client.dismissThreadLinkSuggestions(
 
 ### `restoreThreadLinkSuggestions`
 
-Restore dismissed candidates of entity-link suggestions on a thread, e.g. to undo a dismissal. Their suggestions are pending again. Unlinking an entity that was linked from a suggestion (unassignThrea
+Restore dismissed links
 
 `POST /v1/message/threads/{id}/link-suggestions/restore`
 
@@ -1775,7 +1971,7 @@ const { data } = await client.restoreThreadLinkSuggestions(
 
 ### `unassignThread`
 
-Unassign thread from entities
+Unlink records from a thread
 
 `POST /v1/message/threads/{id}/unassign`
 
@@ -1798,8 +1994,7 @@ const { data } = await client.unassignThread(
 
 ### `assignUsers`
 
-Assign users to thread for receiving notifications.
-The operation replaces all existing assigned users in thread.
+Replace the assigned users (v1)
 
 `POST /v1/message/threads/{id}/assign:users`
 
@@ -1818,7 +2013,7 @@ const { data } = await client.assignUsers(
 
 ### `assignUsersV2`
 
-Assign users to thread.
+Assign or unassign users
 
 `POST /v2/message/threads/{id}/assign:users`
 
@@ -1838,7 +2033,7 @@ const { data } = await client.assignUsersV2(
 
 ### `pinThread`
 
-Pin a single thread
+Pin a thread
 
 `POST /v1/message/threads/{id}:pin`
 
@@ -1852,7 +2047,7 @@ const { data } = await client.pinThread({
 
 ### `unpinThread`
 
-Unpin a single thread
+Unpin a thread
 
 `DELETE /v1/message/threads/{id}:pin`
 
@@ -1866,7 +2061,7 @@ const { data } = await client.unpinThread({
 
 ### `createDraft`
 
-Create a new draft
+Create a draft
 
 `POST /v1/message/drafts`
 
@@ -1891,6 +2086,7 @@ const { data } = await client.createDraft(
   "_updated_at": "2021-02-10T09:14:31.990Z",
   "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
   "sender": "206801",
+  "sent_by": "ai_agent",
   "updated_by": "206801",
   "subject": "Request for solar panel price",
   "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -1952,6 +2148,12 @@ const { data } = await client.createDraft(
   },
   "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
   "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+  "whatsapp_template": {
+    "id": "string",
+    "name": "string",
+    "version": 0,
+    "buttons": ["string"]
+  },
   "user_read_message": ["206801", "200109"],
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
@@ -1968,7 +2170,7 @@ const { data } = await client.createDraft(
 
 ### `sendDraft`
 
-Send the existing draft to the recipients.
+Send a draft
 
 `POST /v1/message/drafts:send`
 
@@ -1990,6 +2192,7 @@ const { data } = await client.sendDraft()
   "_updated_at": "2021-02-10T09:14:31.990Z",
   "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
   "sender": "206801",
+  "sent_by": "ai_agent",
   "updated_by": "206801",
   "subject": "Request for solar panel price",
   "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -2051,6 +2254,12 @@ const { data } = await client.sendDraft()
   },
   "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
   "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+  "whatsapp_template": {
+    "id": "string",
+    "name": "string",
+    "version": 0,
+    "buttons": ["string"]
+  },
   "user_read_message": ["206801", "200109"],
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
@@ -2067,12 +2276,7 @@ const { data } = await client.sendDraft()
 
 ### `getMessageV2`
 
-- Fetches message by ID
-- If the message html is omitted on the entity, then it keeps the content on the message as a signed url
-  {
-    ...
-    _id: "4d74976d-fb64-47fd-85e2-65eea140f5eb",
-    _schem
+Get a message with large content as a link
 
 `GET /v2/message/messages/{id}`
 
@@ -2113,6 +2317,7 @@ const { data } = await client.getMessageV2({
   "_updated_at": "2021-02-10T09:14:31.990Z",
   "message_id": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com>",
   "sender": "206801",
+  "sent_by": "ai_agent",
   "updated_by": "206801",
   "subject": "Request for solar panel price",
   "html": "<div>We at ABC GmbH would like to request a price quote for the solar panel.</div>",
@@ -2165,6 +2370,12 @@ const { data } = await client.getMessageV2({
   },
   "references": "<0102017b97a502f8-a67f01c2-68cc-4928-b91b-45853f34e259-000000@eu-west-1.amazonses.com> <CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
   "in_reply_to": "<CALHgQpziyxW9NaFUs+nRMykzr6Ljq6vjq4WO9SaihAuMasuDyg@mail.gmail.com>",
+  "whatsapp_template": {
+    "id": "string",
+    "name": "string",
+    "version": 0,
+    "buttons": ["string"]
+  },
   "user_read_message": ["206801", "200109"],
   "org_read_message": ["789372", "210291"],
   "send_status": ["SEND"],
@@ -2172,6 +2383,87 @@ const { data } = await client.getMessageV2({
   "template_id": "3f34ce73-089c-4d45-a5ee-c161234e41c3",
   "campaign_id": "5da0a718-c822-403d-9f5d-20d4584e0528",
   "list_unsubscribe_url": "https://consent.sls.epilot.io/v1/opt-out/eyJhbGciOiJIUzI1NiJ9.e30.signature"
+}
+```
+
+</details>
+
+---
+
+### `getWhatsAppUsage`
+
+Get the messages of a month
+
+`GET /v2/message/whatsapp/usage`
+
+```ts
+const { data } = await client.getWhatsAppUsage({
+  month: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "month": "2026-12",
+  "from": "1970-01-01T00:00:00.000Z",
+  "to": "1970-01-01T00:00:00.000Z",
+  "time_zone": "Europe/Berlin",
+  "totals": {
+    "received": 0,
+    "sent": 0,
+    "sent_by_people": 0,
+    "sent_by_ai": 0,
+    "sent_automatically": 0,
+    "templates": 0,
+    "not_delivered": 0
+  },
+  "numbers": [
+    {
+      "address": "+49 221 1234567",
+      "received": 0,
+      "sent": 0,
+      "sent_by_people": 0,
+      "sent_by_ai": 0,
+      "sent_automatically": 0,
+      "templates": 0,
+      "not_delivered": 0
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getWhatsAppUsagePerPerson`
+
+Get the messages of a month per user
+
+`GET /v2/message/whatsapp/usage/people`
+
+```ts
+const { data } = await client.getWhatsAppUsagePerPerson({
+  month: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "month": "2026-12",
+  "state": "on",
+  "items": [
+    {
+      "user_id": "11000902",
+      "sent": 0
+    }
+  ]
 }
 ```
 
@@ -2243,6 +2535,7 @@ type Thread = {
   latest_message?: {
     message_id?: string
     sender?: string
+    sent_by?: "ai_agent" | "visitor" | "agent" | "system"
     updated_by?: string
     subject: string
     html?: string
@@ -2287,9 +2580,15 @@ type Thread = {
     }
     references?: string
     in_reply_to?: string
+    whatsapp_template?: {
+      id?: { ... }
+      name?: { ... }
+      version?: { ... }
+      buttons?: { ... }
+    }
     user_read_message?: string[]
     org_read_message?: string[]
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"[]
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"[]
     type?: "SENT" | "RECEIVED"
     template_id?: string
     campaign_id?: string
@@ -2298,6 +2597,7 @@ type Thread = {
   latest_trash_message?: {
     message_id?: string
     sender?: string
+    sent_by?: "ai_agent" | "visitor" | "agent" | "system"
     updated_by?: string
     subject: string
     html?: string
@@ -2327,15 +2627,21 @@ type Thread = {
       name?: { ... }
       address: { ... }
       email_type?: { ... }
-      send_status?: { ... }
-      send_error?: { ... }
-    }>
-    bcc?: Array<{
-      name?: { ... }
-      address: { ... }
-      email_type?: { ... }
-      send_status?: { ... }
   // ...
+}
+```
+
+### `ThreadResponder`
+
+WhatsApp only. Who answers the conversation. Absent when the AI agent never had it: people answer. Read only: it
+shows what the service decides, and writing it changes nothing.
+
+
+```ts
+type ThreadResponder = {
+  answering: "ai" | "waiting" | "person"
+  reason?: string
+  updated_at: string // date-time
 }
 ```
 
@@ -2345,6 +2651,7 @@ type Thread = {
 type Message = {
   message_id?: string
   sender?: string
+  sent_by?: "ai_agent" | "visitor" | "agent" | "system"
   updated_by?: string
   subject: string
   html?: string
@@ -2353,35 +2660,35 @@ type Message = {
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }
   reply_to?: {
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }
   to?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   cc?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   bcc?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   file?: {
@@ -2398,9 +2705,15 @@ type Message = {
   }
   references?: string
   in_reply_to?: string
+  whatsapp_template?: {
+    id?: string
+    name?: string
+    version?: number
+    buttons?: string[]
+  }
   user_read_message?: string[]
   org_read_message?: string[]
-  send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"[]
+  send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"[]
   type?: "SENT" | "RECEIVED"
   template_id?: string
   campaign_id?: string
@@ -2421,6 +2734,7 @@ type MessageV2 = {
   _updated_at: string // date-time
   message_id?: string
   sender?: string
+  sent_by?: "ai_agent" | "visitor" | "agent" | "system"
   updated_by?: string
   subject: string
   html?: string
@@ -2429,35 +2743,35 @@ type MessageV2 = {
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }
   reply_to?: {
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }
   to?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   cc?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   bcc?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   file?: {
@@ -2474,9 +2788,15 @@ type MessageV2 = {
   }
   references?: string
   in_reply_to?: string
+  whatsapp_template?: {
+    id?: string
+    name?: string
+    version?: number
+    buttons?: string[]
+  }
   user_read_message?: string[]
   org_read_message?: string[]
-  send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"[]
+  send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"[]
   type?: "SENT" | "RECEIVED"
   template_id?: string
   campaign_id?: string
@@ -2491,7 +2811,7 @@ type Address = {
   name?: string
   address: string
   email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-  send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+  send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
   send_error?: object
 }
 ```
@@ -2549,35 +2869,35 @@ type MessageRequestParams = {
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }
   reply_to?: {
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }
   to?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   cc?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   bcc?: Array<{
     name?: string
     address: string
     email_type?: "INTERNAL" | "EXTERNAL" | "PARTNER"
-    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR"
+    send_status?: "SEND" | "DELIVERY" | "REJECT" | "COMPLAINT" | "BOUNCE" | "ERROR" | "skipped_no_consent"
     send_error?: object
   }>
   file?: {
@@ -2596,14 +2916,18 @@ type MessageRequestParams = {
   source?: "manual" | "automation" | "workflow" | "partner" | "bulk" | "system" | "campaign"
   campaign_id?: string
   list_unsubscribe_url?: string
+  marketing_consent_confirmed?: boolean
+  flow_execution_id?: string
+  task_id?: string
+  action_id?: string
 }
 ```
 
 ### `WhatsAppMessageRequestParams`
 
-A text, or one photo or PDF with an optional caption, on a WhatsApp thread. The business number and the customer come from the thread, never
+A text, or one photo or PDF with an optional caption, or an approved `template`, on a WhatsApp thread. The business number and the customer come from the thread, never
 from the request; subject, html, from and to are ignored. Allowed only within 24 hours of the customer's
-last message (`customer_window_expires_at` on the thre
+last message (`customer_win
 
 ```ts
 type WhatsAppMessageRequestParams = {
@@ -2617,6 +2941,12 @@ type WhatsAppMessageRequestParams = {
     }>
   }
   send_id?: string
+  template?: {
+    id: string
+    version: number
+    variables: Record<string, string>
+    confirm_repeat_of?: string
+  }
 }
 ```
 
@@ -2626,7 +2956,52 @@ type WhatsAppMessageRequestParams = {
 type WhatsAppErrorResponse = {
   status?: number
   error?: string
-  code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_FILE_NOT_SUPPORTED" | "WHATSAPP_FILE_NOT_SENT" | "WHATSAPP_SEND_FAILED" | "WHATSAPP_SEND_UNKNOWN"
+  code?: "WHATSAPP_INVALID_REQUEST" | "WHATSAPP_THREAD_MISMATCH" | "WHATSAPP_NOT_A_WHATSAPP_THREAD" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_WINDOW_CLOSED" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_FILE_NOT_SUPPORTED" | "WHATSAPP_FILE_NOT_SENT" | "WHATSAPP_SEND_FAILED" | "WHATSAPP_SEND_UNKNOWN" | "WHATSAPP_CONFLICT" | "WHATSAPP_TEMPLATE_UNAVAILABLE" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_VARIABLES" | "WHATSAPP_TEMPLATE_UNANSWERED" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_PAYMENT_REQUIRED"
+  meta_code?: number
+  variables?: string[]
+  whatsapp_template_sent_at?: string
+}
+```
+
+### `WebsiteChatMessageRequestParams`
+
+A plain-text answer on a website chat. Subject, html, from and to are ignored; attachments, cc and bcc are
+refused.
+
+
+```ts
+type WebsiteChatMessageRequestParams = unknown | unknown
+```
+
+### `WebsiteChatStateValue`
+
+`waiting` until a person accepts the chat, then `person`, and `ended` once either side ended it or the visitor
+stopped answering.
+
+
+```ts
+type WebsiteChatStateValue = "waiting" | "person" | "ended"
+```
+
+### `WebsiteChatState`
+
+```ts
+type WebsiteChatState = {
+  chat_state: "waiting" | "person" | "ended"
+  chat_waiting_since?: string // date-time
+  chat_accepted_by?: string
+  chat_accepted_at?: string // date-time
+}
+```
+
+### `WebsiteChatErrorResponse`
+
+```ts
+type WebsiteChatErrorResponse = {
+  status?: number
+  error?: string
+  code?: "CHAT_INVALID_REQUEST" | "NOT_A_WEBSITE_CHAT" | "CHAT_ALREADY_ACCEPTED" | "CHAT_ENDED" | "CHAT_USER_REQUIRED" | "CHAT_UNAVAILABLE"
+  accepted_by?: string
 }
 ```
 
@@ -2657,7 +3032,8 @@ type ThreadView = {
   thread_ids?: string[]
   pinned_by?: string
   has_link_suggestion?: boolean
-  channels?: "email" | "whatsapp"[]
+  channels?: "email" | "whatsapp" | "website_chat"[]
+  handled_by_ai?: boolean
 }
 ```
 
@@ -2742,7 +3118,8 @@ type SearchParamsV2 = {
     thread_ids?: string[]
     pinned_by?: string
     has_link_suggestion?: boolean
-    channels?: "email" | "whatsapp"[]
+    channels?: "email" | "whatsapp" | "website_chat"[]
+    handled_by_ai?: boolean
   }
   user_groups?: string[]
   fields?: string[]
@@ -2788,7 +3165,8 @@ type SearchIDParams = {
     thread_ids?: string[]
     pinned_by?: string
     has_link_suggestion?: boolean
-    channels?: "email" | "whatsapp"[]
+    channels?: "email" | "whatsapp" | "website_chat"[]
+    handled_by_ai?: boolean
   }
   user_groups?: string[]
   inbox_id?: string | string[]
@@ -2820,6 +3198,63 @@ type AssigneeWorkloadResults = {
   workloads: Array<{
     user_id: string
     open_threads: number
+  }>
+}
+```
+
+### `WhatsAppUsageCounts`
+
+```ts
+type WhatsAppUsageCounts = {
+  received: number
+  sent: number
+  sent_by_people: number
+  sent_by_ai: number
+  sent_automatically: number
+  templates: number
+  not_delivered: number
+}
+```
+
+### `WhatsAppUsage`
+
+```ts
+type WhatsAppUsage = {
+  month: string
+  from: string // date-time
+  to: string // date-time
+  time_zone: string
+  totals: {
+    received: number
+    sent: number
+    sent_by_people: number
+    sent_by_ai: number
+    sent_automatically: number
+    templates: number
+    not_delivered: number
+  }
+  numbers: Array<{
+    address: string
+    received: number
+    sent: number
+    sent_by_people: number
+    sent_by_ai: number
+    sent_automatically: number
+    templates: number
+    not_delivered: number
+  }>
+}
+```
+
+### `WhatsAppUsagePerPerson`
+
+```ts
+type WhatsAppUsagePerPerson = {
+  month: string
+  state: "on" | "off" | "unavailable"
+  items?: Array<{
+    user_id: string
+    sent: number
   }>
 }
 ```
@@ -3049,6 +3484,100 @@ type ThreadValidationEntity = {
   title?: string
   is_main_entity: boolean
   source: "thread" | "message"
+}
+```
+
+### `ConsentCheckRequest`
+
+```ts
+type ConsentCheckRequest = {
+  template_id?: string
+  consent_definition_id?: string
+  recipients: Array<{
+    address: string
+    contact_id?: string
+  }>
+  single_email?: {
+    to: string[]
+    main_entity_id?: string
+  }
+}
+```
+
+### `ConsentCheckSingleEmail`
+
+Set it when the recipients get one email together, as from the composer. An email to several contacts then
+reads `several_contacts` for every recipient, as the send decides it. So do the remaining recipients when the
+contact whose unsubscribe link the email carries (the main entity, or the only cont
+
+```ts
+type ConsentCheckSingleEmail = {
+  to: string[]
+  main_entity_id?: string
+}
+```
+
+### `ConsentCheckRecipient`
+
+```ts
+type ConsentCheckRecipient = {
+  address: string
+  contact_id?: string
+}
+```
+
+### `ConsentCheckResponse`
+
+```ts
+type ConsentCheckResponse = {
+  marketing: boolean
+  consent_definition_id: string
+  results: Array<{
+    address: string
+    sendable: boolean
+    overridable: boolean
+    reason: string
+    contact_ids: string[]
+  }>
+}
+```
+
+### `ConsentCheckResult`
+
+```ts
+type ConsentCheckResult = {
+  address: string
+  sendable: boolean
+  overridable: boolean
+  reason: string
+  contact_ids: string[]
+}
+```
+
+### `MarketingConsentRefusal`
+
+A draft send of a marketing template refused because no recipient may receive it.
+
+```ts
+type MarketingConsentRefusal = {
+  status: number
+  error: string
+  code?: "marketing_consent_missing"
+  skipped_recipients: Array<{
+    address: string
+    reason: string
+    overridable: boolean
+  }>
+}
+```
+
+### `SkippedRecipient`
+
+```ts
+type SkippedRecipient = {
+  address: string
+  reason: string
+  overridable: boolean
 }
 ```
 

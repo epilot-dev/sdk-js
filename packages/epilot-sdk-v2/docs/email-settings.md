@@ -49,13 +49,39 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`setResourcePartnerShares`](#setresourcepartnershares)
 - [`listSharedWithMe`](#listsharedwithme)
 
-**O365 Outlook Connection**
+**Microsoft 365**
 - [`connectOutlook`](#connectoutlook)
 - [`getOutlookConnectionStatus`](#getoutlookconnectionstatus)
+- [`disconnectOutlook`](#disconnectoutlook)
+- [`outlookOAuthCallback`](#outlookoauthcallback)
+
+**Outlook calendar**
 - [`getCalendarAdminConsentStatus`](#getcalendaradminconsentstatus)
 - [`getMyCalendarConnection`](#getmycalendarconnection)
 - [`disconnectMyCalendar`](#disconnectmycalendar)
-- [`disconnectOutlook`](#disconnectoutlook)
+
+**Microsoft Teams**
+- [`connectMsTeams`](#connectmsteams)
+- [`disconnectMsTeams`](#disconnectmsteams)
+- [`getMsTeamsStatus`](#getmsteamsstatus)
+
+**WhatsApp**
+- [`connectWhatsApp`](#connectwhatsapp)
+- [`getWhatsAppStatus`](#getwhatsappstatus)
+- [`disconnectWhatsApp`](#disconnectwhatsapp)
+- [`setWhatsAppNumberSharedInbox`](#setwhatsappnumbersharedinbox)
+- [`getWhatsAppNumberHealth`](#getwhatsappnumberhealth)
+
+**WhatsApp templates**
+- [`listWhatsAppTemplates`](#listwhatsapptemplates)
+- [`createWhatsAppTemplate`](#createwhatsapptemplate)
+- [`getWhatsAppTemplate`](#getwhatsapptemplate)
+- [`updateWhatsAppTemplate`](#updatewhatsapptemplate)
+- [`deleteWhatsAppTemplate`](#deletewhatsapptemplate)
+- [`submitWhatsAppTemplate`](#submitwhatsapptemplate)
+- [`listSendableWhatsAppTemplates`](#listsendablewhatsapptemplates)
+
+**Outlook mailboxes**
 - [`connectOutlookMailbox`](#connectoutlookmailbox)
 - [`disconnectOutlookMailbox`](#disconnectoutlookmailbox)
 - [`updateOutlookMailboxSyncOptions`](#updateoutlookmailboxsyncoptions)
@@ -67,17 +93,6 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`retryMailboxSync`](#retrymailboxsync)
 - [`cancelMailboxSync`](#cancelmailboxsync)
 - [`getConnectedOutlookEmails`](#getconnectedoutlookemails)
-- [`outlookOAuthCallback`](#outlookoauthcallback)
-
-**Channels**
-- [`connectMsTeams`](#connectmsteams)
-- [`disconnectMsTeams`](#disconnectmsteams)
-- [`getMsTeamsStatus`](#getmsteamsstatus)
-- [`connectWhatsApp`](#connectwhatsapp)
-- [`getWhatsAppStatus`](#getwhatsappstatus)
-- [`disconnectWhatsApp`](#disconnectwhatsapp)
-- [`setWhatsAppNumberSharedInbox`](#setwhatsappnumbersharedinbox)
-- [`getWhatsAppNumberHealth`](#getwhatsappnumberhealth)
 
 **Custom SMTP**
 - [`listSmtpConnections`](#listsmtpconnections)
@@ -121,6 +136,22 @@ const { data } = await emailSettingsClient.provisionEpilotEmailAddress(...)
 - [`WhatsAppError`](#whatsapperror)
 - [`WhatsAppStatus`](#whatsappstatus)
 - [`WhatsAppNumberHealth`](#whatsappnumberhealth)
+- [`WhatsAppTemplateContent`](#whatsapptemplatecontent)
+- [`WhatsAppTemplateInput`](#whatsapptemplateinput)
+- [`WhatsAppTemplateCreate`](#whatsapptemplatecreate)
+- [`WhatsAppTemplateUpdate`](#whatsapptemplateupdate)
+- [`WhatsAppTemplateSubmitRequest`](#whatsapptemplatesubmitrequest)
+- [`WhatsAppTemplateStatus`](#whatsapptemplatestatus)
+- [`WhatsAppTemplateStatusReason`](#whatsapptemplatestatusreason)
+- [`WhatsAppTemplateSubmission`](#whatsapptemplatesubmission)
+- [`WhatsAppTemplate`](#whatsapptemplate)
+- [`WhatsAppTemplateList`](#whatsapptemplatelist)
+- [`WhatsAppTemplateRefusalReason`](#whatsapptemplaterefusalreason)
+- [`WhatsAppTemplateSubmitFailures`](#whatsapptemplatesubmitfailures)
+- [`WhatsAppTemplateSubmitResult`](#whatsapptemplatesubmitresult)
+- [`WhatsAppTemplateInvalidError`](#whatsapptemplateinvaliderror)
+- [`WhatsAppTemplateRefusedError`](#whatsapptemplaterefusederror)
+- [`SendableWhatsAppTemplateList`](#sendablewhatsapptemplatelist)
 - [`OutlookDisconnectError`](#outlookdisconnecterror)
 - [`ErrorResponse`](#errorresponse)
 - [`SettingMeta`](#settingmeta)
@@ -796,7 +827,7 @@ const { data } = await client.listSharedWithMe({
 
 ### `connectOutlook`
 
-Returns the Microsoft authorization URL for Outlook OAuth.
+Connect Microsoft 365
 
 `POST /v2/outlook/connect`
 
@@ -826,8 +857,7 @@ const { data } = await client.connectOutlook(
 
 ### `getOutlookConnectionStatus`
 
-Returns all Microsoft 365 / Outlook connections for the organization.
-Supports multiple connections (one per Azure AD tenant).
+Get the Microsoft 365 connections
 
 `GET /v2/outlook/connection/status`
 
@@ -867,8 +897,7 @@ const { data } = await client.getOutlookConnectionStatus()
 
 ### `getCalendarAdminConsentStatus`
 
-Reports whether the caller's organization can connect personal Outlook
-calendars.
+Check whether calendars can be connected
 
 `GET /v2/outlook/calendar/admin-consent-status`
 
@@ -892,8 +921,7 @@ const { data } = await client.getCalendarAdminConsentStatus()
 
 ### `getMyCalendarConnection`
 
-Returns the calling user's personal Outlook calendar connection,
-or null when the user hasn't connected yet.
+Get my calendar connection
 
 `GET /v2/outlook/calendar/me`
 
@@ -926,7 +954,7 @@ const { data } = await client.getMyCalendarConnection()
 
 ### `disconnectMyCalendar`
 
-Removes the calling user's personal calendar connection.
+Disconnect my calendar
 
 `DELETE /v2/outlook/calendar/me`
 
@@ -938,8 +966,7 @@ const { data } = await client.disconnectMyCalendar()
 
 ### `disconnectOutlook`
 
-Removes the Microsoft 365 / Outlook connection for a specific tenant.
-This deletes the stored tokens and disconnects the integration.
+Disconnect Microsoft 365
 
 `POST /v2/outlook/connection/disconnect`
 
@@ -969,8 +996,7 @@ const { data } = await client.disconnectOutlook(
 
 ### `connectMsTeams`
 
-Connects Microsoft Teams channel (click-to-call deep links, meetings) for the organization.
-Independent of the Microsoft 365 / Outlook connection.
+Connect Microsoft Teams
 
 `POST /v2/channels/msteams/connect`
 
@@ -994,7 +1020,7 @@ const { data } = await client.connectMsTeams()
 
 ### `disconnectMsTeams`
 
-Disconnects Microsoft Teams channel for the organization.
+Disconnect Microsoft Teams
 
 `POST /v2/channels/msteams/disconnect`
 
@@ -1017,7 +1043,7 @@ const { data } = await client.disconnectMsTeams()
 
 ### `getMsTeamsStatus`
 
-Returns the connection status of the Microsoft Teams channel for the organization.
+Get the Microsoft Teams connection
 
 `GET /v2/channels/msteams/status`
 
@@ -1042,8 +1068,7 @@ const { data } = await client.getMsTeamsStatus()
 
 ### `connectWhatsApp`
 
-Completes WhatsApp Embedded Signup for the organization. Exchanges the one-time `code` for a business
-token (stored encrypted, never returned), subscribes the Meta app to the WhatsApp Business Account
+Connect a WhatsApp number
 
 `POST /v2/channels/whatsapp/connect`
 
@@ -1091,8 +1116,7 @@ const { data } = await client.connectWhatsApp(
 
 ### `getWhatsAppStatus`
 
-Returns the connected WhatsApp Business Accounts and phone numbers of the organization.
-Never includes the access token.
+Get the connected accounts and numbers
 
 `GET /v2/channels/whatsapp/status`
 
@@ -1133,8 +1157,7 @@ const { data } = await client.getWhatsAppStatus()
 
 ### `disconnectWhatsApp`
 
-Disconnects a WhatsApp Business Account: unsubscribes the Meta app (best effort), deletes the stored
-access token and removes the account and its phone numbers.
+Disconnect a WhatsApp account
 
 `POST /v2/channels/whatsapp/disconnect`
 
@@ -1180,8 +1203,7 @@ const { data } = await client.disconnectWhatsApp(
 
 ### `setWhatsAppNumberSharedInbox`
 
-Sets the shared inbox that new conversations with a connected WhatsApp phone number are filed in.
-Conversations that already exist stay where they are. Only that setting changes; the rest of the numbe
+Choose the inbox of a number
 
 `PUT /v2/channels/whatsapp/numbers/{phone_number_id}/shared-inbox`
 
@@ -1229,8 +1251,7 @@ const { data } = await client.setWhatsAppNumberSharedInbox(
 
 ### `getWhatsAppNumberHealth`
 
-Asks Meta about a connected WhatsApp phone number at the time of the call: its status, its quality rating
-and whether it can send messages, with Meta's own description of what stands in the way. A num
+Check whether a number can send
 
 `GET /v2/channels/whatsapp/numbers/{phone_number_id}/health`
 
@@ -1266,12 +1287,558 @@ const { data } = await client.getWhatsAppNumberHealth({
 
 ---
 
+### `listWhatsAppTemplates`
+
+List templates
+
+`GET /v2/channels/whatsapp/templates`
+
+```ts
+const { data } = await client.listWhatsAppTemplates()
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "templates": [
+    {
+      "template_id": "string",
+      "name": "string",
+      "language": "de",
+      "content": {
+        "body": "Hello {{first_name}}, we have an update on your request.",
+        "variables": [
+          {
+            "key": "first_name",
+            "label": "First name",
+            "example": "Anna",
+            "source": "{{contact.first_name}}"
+          }
+        ],
+        "buttons": ["string"]
+      },
+      "content_version": 0,
+      "submissions": [
+        {
+          "waba_id": "string",
+          "meta_template_id": "string",
+          "meta_name": "string",
+          "version": 0,
+          "content": {
+            "body": "Hello {{first_name}}, we have an update on your request.",
+            "variables": [
+              {
+                "key": "first_name",
+                "label": "First name",
+                "example": "Anna",
+                "source": "{{contact.first_name}}"
+              }
+            ],
+            "buttons": ["string"]
+          },
+          "status": "in_review",
+          "status_reason": "changed_outside",
+          "rejected_reason": "INVALID_FORMAT",
+          "category": "UTILITY",
+          "submitted_at": "1970-01-01T00:00:00.000Z",
+          "status_changed_at": "1970-01-01T00:00:00.000Z"
+        }
+      ],
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "updated_at": "1970-01-01T00:00:00.000Z",
+      "synced_at": "1970-01-01T00:00:00.000Z",
+      "revision": "string",
+      "status": "draft",
+      "status_reason": "category_changed",
+      "sendable": true,
+      "has_unsubmitted_changes": true,
+      "can_submit": true,
+      "missing_accounts": 0,
+      "accounts": [
+        {
+          "waba_id": "string",
+          "name": "string",
+          "numbers": ["string"],
+          "status": "draft",
+          "status_reason": "category_changed",
+          "version": 0,
+          "rejected_reason": "string",
+          "sendable": true
+        }
+      ]
+    }
+  ],
+  "sync_failed": true
+}
+```
+
+</details>
+
+---
+
+### `createWhatsAppTemplate`
+
+Create a template
+
+`POST /v2/channels/whatsapp/templates`
+
+```ts
+const { data } = await client.createWhatsAppTemplate(
+  null,
+  {
+    name: 'Update on your request',
+    language: 'de',
+    content: {
+      body: 'Hello {{first_name}}, we have an update on your request.',
+      variables: [
+        {
+          key: 'first_name',
+          label: 'First name',
+          example: 'Anna',
+          source: '{{contact.first_name}}'
+        }
+      ],
+      buttons: ['string']
+    },
+    client_key: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "template_id": "string",
+  "name": "string",
+  "language": "de",
+  "content": {
+    "body": "Hello {{first_name}}, we have an update on your request.",
+    "variables": [
+      {
+        "key": "first_name",
+        "label": "First name",
+        "example": "Anna",
+        "source": "{{contact.first_name}}"
+      }
+    ],
+    "buttons": ["string"]
+  },
+  "content_version": 0,
+  "submissions": [
+    {
+      "waba_id": "string",
+      "meta_template_id": "string",
+      "meta_name": "string",
+      "version": 0,
+      "content": {
+        "body": "Hello {{first_name}}, we have an update on your request.",
+        "variables": [
+          {
+            "key": "first_name",
+            "label": "First name",
+            "example": "Anna",
+            "source": "{{contact.first_name}}"
+          }
+        ],
+        "buttons": ["string"]
+      },
+      "status": "in_review",
+      "status_reason": "changed_outside",
+      "rejected_reason": "INVALID_FORMAT",
+      "category": "UTILITY",
+      "submitted_at": "1970-01-01T00:00:00.000Z",
+      "status_changed_at": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "synced_at": "1970-01-01T00:00:00.000Z",
+  "revision": "string",
+  "status": "draft",
+  "status_reason": "category_changed",
+  "sendable": true,
+  "has_unsubmitted_changes": true,
+  "can_submit": true,
+  "missing_accounts": 0,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "name": "string",
+      "numbers": ["string"],
+      "status": "draft",
+      "status_reason": "category_changed",
+      "version": 0,
+      "rejected_reason": "string",
+      "sendable": true
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getWhatsAppTemplate`
+
+Get a template
+
+`GET /v2/channels/whatsapp/templates/{template_id}`
+
+```ts
+const { data } = await client.getWhatsAppTemplate({
+  template_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "template_id": "string",
+  "name": "string",
+  "language": "de",
+  "content": {
+    "body": "Hello {{first_name}}, we have an update on your request.",
+    "variables": [
+      {
+        "key": "first_name",
+        "label": "First name",
+        "example": "Anna",
+        "source": "{{contact.first_name}}"
+      }
+    ],
+    "buttons": ["string"]
+  },
+  "content_version": 0,
+  "submissions": [
+    {
+      "waba_id": "string",
+      "meta_template_id": "string",
+      "meta_name": "string",
+      "version": 0,
+      "content": {
+        "body": "Hello {{first_name}}, we have an update on your request.",
+        "variables": [
+          {
+            "key": "first_name",
+            "label": "First name",
+            "example": "Anna",
+            "source": "{{contact.first_name}}"
+          }
+        ],
+        "buttons": ["string"]
+      },
+      "status": "in_review",
+      "status_reason": "changed_outside",
+      "rejected_reason": "INVALID_FORMAT",
+      "category": "UTILITY",
+      "submitted_at": "1970-01-01T00:00:00.000Z",
+      "status_changed_at": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "synced_at": "1970-01-01T00:00:00.000Z",
+  "revision": "string",
+  "status": "draft",
+  "status_reason": "category_changed",
+  "sendable": true,
+  "has_unsubmitted_changes": true,
+  "can_submit": true,
+  "missing_accounts": 0,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "name": "string",
+      "numbers": ["string"],
+      "status": "draft",
+      "status_reason": "category_changed",
+      "version": 0,
+      "rejected_reason": "string",
+      "sendable": true
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `updateWhatsAppTemplate`
+
+Change a template
+
+`PUT /v2/channels/whatsapp/templates/{template_id}`
+
+```ts
+const { data } = await client.updateWhatsAppTemplate(
+  {
+    template_id: 'example',
+  },
+  {
+    name: 'Update on your request',
+    language: 'de',
+    content: {
+      body: 'Hello {{first_name}}, we have an update on your request.',
+      variables: [
+        {
+          key: 'first_name',
+          label: 'First name',
+          example: 'Anna',
+          source: '{{contact.first_name}}'
+        }
+      ],
+      buttons: ['string']
+    },
+    revision: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "template_id": "string",
+  "name": "string",
+  "language": "de",
+  "content": {
+    "body": "Hello {{first_name}}, we have an update on your request.",
+    "variables": [
+      {
+        "key": "first_name",
+        "label": "First name",
+        "example": "Anna",
+        "source": "{{contact.first_name}}"
+      }
+    ],
+    "buttons": ["string"]
+  },
+  "content_version": 0,
+  "submissions": [
+    {
+      "waba_id": "string",
+      "meta_template_id": "string",
+      "meta_name": "string",
+      "version": 0,
+      "content": {
+        "body": "Hello {{first_name}}, we have an update on your request.",
+        "variables": [
+          {
+            "key": "first_name",
+            "label": "First name",
+            "example": "Anna",
+            "source": "{{contact.first_name}}"
+          }
+        ],
+        "buttons": ["string"]
+      },
+      "status": "in_review",
+      "status_reason": "changed_outside",
+      "rejected_reason": "INVALID_FORMAT",
+      "category": "UTILITY",
+      "submitted_at": "1970-01-01T00:00:00.000Z",
+      "status_changed_at": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "synced_at": "1970-01-01T00:00:00.000Z",
+  "revision": "string",
+  "status": "draft",
+  "status_reason": "category_changed",
+  "sendable": true,
+  "has_unsubmitted_changes": true,
+  "can_submit": true,
+  "missing_accounts": 0,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "name": "string",
+      "numbers": ["string"],
+      "status": "draft",
+      "status_reason": "category_changed",
+      "version": 0,
+      "rejected_reason": "string",
+      "sendable": true
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `deleteWhatsAppTemplate`
+
+Delete a template
+
+`DELETE /v2/channels/whatsapp/templates/{template_id}`
+
+```ts
+const { data } = await client.deleteWhatsAppTemplate({
+  template_id: 'example',
+  revision: 'example',
+})
+```
+
+---
+
+### `submitWhatsAppTemplate`
+
+Submit a template to Meta
+
+`POST /v2/channels/whatsapp/templates/{template_id}:submit`
+
+```ts
+const { data } = await client.submitWhatsAppTemplate(
+  {
+    template_id: 'example',
+  },
+  {
+    revision: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "template_id": "string",
+  "name": "string",
+  "language": "de",
+  "content": {
+    "body": "Hello {{first_name}}, we have an update on your request.",
+    "variables": [
+      {
+        "key": "first_name",
+        "label": "First name",
+        "example": "Anna",
+        "source": "{{contact.first_name}}"
+      }
+    ],
+    "buttons": ["string"]
+  },
+  "content_version": 0,
+  "submissions": [
+    {
+      "waba_id": "string",
+      "meta_template_id": "string",
+      "meta_name": "string",
+      "version": 0,
+      "content": {
+        "body": "Hello {{first_name}}, we have an update on your request.",
+        "variables": [
+          {
+            "key": "first_name",
+            "label": "First name",
+            "example": "Anna",
+            "source": "{{contact.first_name}}"
+          }
+        ],
+        "buttons": ["string"]
+      },
+      "status": "in_review",
+      "status_reason": "changed_outside",
+      "rejected_reason": "INVALID_FORMAT",
+      "category": "UTILITY",
+      "submitted_at": "1970-01-01T00:00:00.000Z",
+      "status_changed_at": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "synced_at": "1970-01-01T00:00:00.000Z",
+  "revision": "string",
+  "status": "draft",
+  "status_reason": "category_changed",
+  "sendable": true,
+  "has_unsubmitted_changes": true,
+  "can_submit": true,
+  "missing_accounts": 0,
+  "accounts": [
+    {
+      "waba_id": "string",
+      "name": "string",
+      "numbers": ["string"],
+      "status": "draft",
+      "status_reason": "category_changed",
+      "version": 0,
+      "rejected_reason": "string",
+      "sendable": true
+    }
+  ],
+  "failures": [
+    {
+      "waba_id": "string",
+      "reason": "duplicate_content"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `listSendableWhatsAppTemplates`
+
+List the templates a number can send
+
+`GET /v2/channels/whatsapp/numbers/{phone_number_id}/templates`
+
+```ts
+const { data } = await client.listSendableWhatsAppTemplates({
+  phone_number_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "templates": [
+    {
+      "template_id": "string",
+      "name": "string",
+      "language": "de",
+      "version": 0,
+      "content": {
+        "body": "Hello {{first_name}}, we have an update on your request.",
+        "variables": [
+          {
+            "key": "first_name",
+            "label": "First name",
+            "example": "Anna",
+            "source": "{{contact.first_name}}"
+          }
+        ],
+        "buttons": ["string"]
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
 ### `connectOutlookMailbox`
 
-Connects an Outlook mailbox:
-  1. Validates the user has access to the mailbox via Microsoft Graph API
-  2. Creates a mapping between the email address of the mailbox and the outlook connection
-  3. E
+Connect a mailbox
 
 `POST /v2/outlook/mailbox/connect`
 
@@ -1329,7 +1896,7 @@ const { data } = await client.connectOutlookMailbox(
 
 ### `disconnectOutlookMailbox`
 
-Disconnect Outlook Mailbox
+Disconnect a mailbox
 
 `POST /v2/outlook/mailbox/{email}/disconnect`
 
@@ -1355,7 +1922,7 @@ const { data } = await client.disconnectOutlookMailbox({
 
 ### `updateOutlookMailboxSyncOptions`
 
-Update Outlook Mailbox Sync Options
+Change how a mailbox is synced
 
 `PUT /v2/outlook/mailbox/{email}/sync-options`
 
@@ -1402,7 +1969,7 @@ const { data } = await client.updateOutlookMailboxSyncOptions(
 
 ### `listOutlookMailboxFolders`
 
-Lists the mail folders of an Outlook mailbox that can be synced, for a folder picker.
+List the folders of a mailbox
 
 `GET /v2/outlook/mailbox/{email}/folders`
 
@@ -1439,9 +2006,7 @@ const { data } = await client.listOutlookMailboxFolders({
 
 ### `updateOutlookMailboxSyncFolders`
 
-Replaces the additional mail folders synced for an already connected Outlook mailbox, next to
-Inbox and Sent Items, which are always synced. The body replaces the stored selection entirely;
-an empty l
+Choose the folders to sync
 
 `PUT /v2/outlook/mailbox/{email}/sync-folders`
 
@@ -1477,7 +2042,7 @@ const { data } = await client.updateOutlookMailboxSyncFolders(
 
 ### `startMailboxSync`
 
-Start Mailbox Sync
+Import emails of a mailbox
 
 `POST /v2/outlook/mailbox/{email}/sync`
 
@@ -1497,7 +2062,7 @@ const { data } = await client.startMailboxSync(
 
 ### `getMailboxSyncStatus`
 
-Get Mailbox Sync Status
+Get the status of an import
 
 `GET /v2/outlook/mailbox/{email}/sync/status`
 
@@ -1545,7 +2110,7 @@ const { data } = await client.getMailboxSyncStatus({
 
 ### `getMailboxSyncEstimate`
 
-Estimate Mailbox Sync
+Estimate an import
 
 `GET /v2/outlook/mailbox/{email}/sync/estimate`
 
@@ -1582,7 +2147,7 @@ const { data } = await client.getMailboxSyncEstimate({
 
 ### `retryMailboxSync`
 
-Retry Failed Messages
+Retry failed messages of an import
 
 `POST /v2/outlook/mailbox/{email}/sync/retry`
 
@@ -1603,7 +2168,7 @@ const { data } = await client.retryMailboxSync(
 
 ### `cancelMailboxSync`
 
-Stop Mailbox Sync
+Stop an import
 
 `POST /v2/outlook/mailbox/{email}/sync/cancel`
 
@@ -1629,7 +2194,7 @@ const { data } = await client.cancelMailboxSync({
 
 ### `getConnectedOutlookEmails`
 
-Returns all Outlook email addresses connected to the organization.
+List the connected mailboxes
 
 `GET /v2/outlook/mailbox/mappings`
 
@@ -2024,7 +2589,7 @@ const { data } = await client.disconnectSmtpSender({
 
 ### `outlookOAuthCallback`
 
-Exchanges authorization code for tokens and stores them.
+Complete the Microsoft sign-in
 
 `GET /v2/outlook/oauth/callback`
 
@@ -2611,7 +3176,7 @@ type EmailAddressResponse = {
 type WhatsAppError = {
   status: number
   error: string
-  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND"
+  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
 }
 ```
 
@@ -2654,6 +3219,380 @@ type WhatsAppNumberHealth = {
     description: string
     solution?: string
     error_code?: number
+  }>
+}
+```
+
+### `WhatsAppTemplateContent`
+
+At most 8 KB as JSON in UTF-8
+
+```ts
+type WhatsAppTemplateContent = {
+  body: string
+  variables: Array<{
+    key: string
+    label: string
+    example: string
+    source?: string
+  }>
+  buttons: string[]
+}
+```
+
+### `WhatsAppTemplateInput`
+
+```ts
+type WhatsAppTemplateInput = {
+  name: string
+  language: "de" | "en"
+  content: {
+    body: string
+    variables: Array<{
+      key: { ... }
+      label: { ... }
+      example: { ... }
+      source?: { ... }
+    }>
+    buttons: string[]
+  }
+}
+```
+
+### `WhatsAppTemplateCreate`
+
+```ts
+type WhatsAppTemplateCreate = {
+  name: string
+  language: "de" | "en"
+  content: {
+    body: string
+    variables: Array<{
+      key: { ... }
+      label: { ... }
+      example: { ... }
+      source?: { ... }
+    }>
+    buttons: string[]
+  }
+  client_key?: string
+}
+```
+
+### `WhatsAppTemplateUpdate`
+
+```ts
+type WhatsAppTemplateUpdate = {
+  name: string
+  language: "de" | "en"
+  content: {
+    body: string
+    variables: Array<{
+      key: { ... }
+      label: { ... }
+      example: { ... }
+      source?: { ... }
+    }>
+    buttons: string[]
+  }
+  revision: string
+}
+```
+
+### `WhatsAppTemplateSubmitRequest`
+
+```ts
+type WhatsAppTemplateSubmitRequest = {
+  revision: string
+}
+```
+
+### `WhatsAppTemplateStatus`
+
+`draft` means never submitted. `in_review` also covers a submission of which Meta has yet to say what became of
+it. If Meta turns out not to have it, the status is again what it was before.
+
+
+```ts
+type WhatsAppTemplateStatus = "draft" | "in_review" | "approved" | "rejected" | "paused" | "disabled"
+```
+
+### `WhatsAppTemplateStatusReason`
+
+Why the status is `disabled` when Meta did not disable the template. `category_changed`: Meta approved it, but
+not as a service message (`UTILITY`), so agents cannot send it. `changed_outside`: somebody changed the text at
+Meta, so it is no longer the one submitted here. Either can be submitted agai
+
+```ts
+type WhatsAppTemplateStatusReason = "category_changed" | "changed_outside"
+```
+
+### `WhatsAppTemplateSubmission`
+
+What one WhatsApp Business Account was given, and what Meta made of it
+
+```ts
+type WhatsAppTemplateSubmission = {
+  waba_id: string
+  meta_template_id: string
+  meta_name: string
+  version: number
+  content?: {
+    body: string
+    variables: Array<{
+      key: { ... }
+      label: { ... }
+      example: { ... }
+      source?: { ... }
+    }>
+    buttons: string[]
+  }
+  status: "in_review" | "approved" | "rejected" | "paused" | "disabled"
+  status_reason?: "changed_outside"
+  rejected_reason?: string
+  category?: string
+  submitted_at: string // date-time
+  status_changed_at: string // date-time
+}
+```
+
+### `WhatsAppTemplate`
+
+```ts
+type WhatsAppTemplate = {
+  template_id: string
+  name: string
+  language: string
+  content: {
+    body: string
+    variables: Array<{
+      key: { ... }
+      label: { ... }
+      example: { ... }
+      source?: { ... }
+    }>
+    buttons: string[]
+  }
+  content_version: number
+  submissions: Array<{
+    waba_id: string
+    meta_template_id: string
+    meta_name: string
+    version: number
+    content?: {
+      body: { ... }
+      variables: { ... }
+      buttons: { ... }
+    }
+    status: "in_review" | "approved" | "rejected" | "paused" | "disabled"
+    status_reason?: "changed_outside"
+    rejected_reason?: string
+    category?: string
+    submitted_at: string // date-time
+    status_changed_at: string // date-time
+  }>
+  created_at: string // date-time
+  updated_at: string // date-time
+  synced_at?: string // date-time
+  revision: string
+  status: object
+  status_reason?: "category_changed" | "changed_outside"
+  sendable: boolean
+  has_unsubmitted_changes: boolean
+  can_submit: boolean
+  missing_accounts: number
+  accounts: Array<{
+    waba_id: string
+    name?: string
+    numbers: string[]
+    status: "draft" | "in_review" | "approved" | "rejected" | "paused" | "disabled"
+    status_reason?: "category_changed" | "changed_outside"
+    version?: number
+    rejected_reason?: string
+    sendable: boolean
+  }>
+}
+```
+
+### `WhatsAppTemplateList`
+
+```ts
+type WhatsAppTemplateList = {
+  templates: Array<{
+    template_id: string
+    name: string
+    language: string
+    content: {
+      body: { ... }
+      variables: { ... }
+      buttons: { ... }
+    }
+    content_version: number
+    submissions: Array<{
+      waba_id: { ... }
+      meta_template_id: { ... }
+      meta_name: { ... }
+      version: { ... }
+      content?: { ... }
+      status: { ... }
+      status_reason?: { ... }
+      rejected_reason?: { ... }
+      category?: { ... }
+      submitted_at: { ... }
+      status_changed_at: { ... }
+    }>
+    created_at: string // date-time
+    updated_at: string // date-time
+    synced_at?: string // date-time
+    revision: string
+    status: object
+    status_reason?: "category_changed" | "changed_outside"
+    sendable: boolean
+    has_unsubmitted_changes: boolean
+    can_submit: boolean
+    missing_accounts: number
+    accounts: Array<{
+      waba_id: { ... }
+      name?: { ... }
+      numbers: { ... }
+      status: { ... }
+      status_reason?: { ... }
+      version?: { ... }
+      rejected_reason?: { ... }
+      sendable: { ... }
+    }>
+  }>
+  sync_failed: boolean
+}
+```
+
+### `WhatsAppTemplateRefusalReason`
+
+`not_connected`: epilot has lost its access, the account has to be connected again. `not_permitted`: Meta does not
+let the account create templates. `pending`: not refused, Meta has yet to say what became of the submission; try
+again in a few minutes.
+
+
+```ts
+type WhatsAppTemplateRefusalReason = "duplicate_content" | "invalid_format" | "name_taken" | "limit_reached" | "not_permitted" | "not_connected" | "pending" | "unknown"
+```
+
+### `WhatsAppTemplateSubmitFailures`
+
+The connected accounts that did not get the text. Empty when all have it.
+
+```ts
+type WhatsAppTemplateSubmitFailures = Array<{
+  waba_id: string
+  reason: "duplicate_content" | "invalid_format" | "name_taken" | "limit_reached" | "not_permitted" | "not_connected" | "pending" | "unknown"
+}>
+```
+
+### `WhatsAppTemplateSubmitResult`
+
+```ts
+type WhatsAppTemplateSubmitResult = {
+  template_id: string
+  name: string
+  language: string
+  content: {
+    body: string
+    variables: Array<{
+      key: { ... }
+      label: { ... }
+      example: { ... }
+      source?: { ... }
+    }>
+    buttons: string[]
+  }
+  content_version: number
+  submissions: Array<{
+    waba_id: string
+    meta_template_id: string
+    meta_name: string
+    version: number
+    content?: {
+      body: { ... }
+      variables: { ... }
+      buttons: { ... }
+    }
+    status: "in_review" | "approved" | "rejected" | "paused" | "disabled"
+    status_reason?: "changed_outside"
+    rejected_reason?: string
+    category?: string
+    submitted_at: string // date-time
+    status_changed_at: string // date-time
+  }>
+  created_at: string // date-time
+  updated_at: string // date-time
+  synced_at?: string // date-time
+  revision: string
+  status: object
+  status_reason?: "category_changed" | "changed_outside"
+  sendable: boolean
+  has_unsubmitted_changes: boolean
+  can_submit: boolean
+  missing_accounts: number
+  accounts: Array<{
+    waba_id: string
+    name?: string
+    numbers: string[]
+    status: "draft" | "in_review" | "approved" | "rejected" | "paused" | "disabled"
+    status_reason?: "category_changed" | "changed_outside"
+    version?: number
+    rejected_reason?: string
+    sendable: boolean
+  }>
+  failures: Array<{
+    waba_id: string
+    reason: "duplicate_content" | "invalid_format" | "name_taken" | "limit_reached" | "not_permitted" | "not_connected" | "pending" | "unknown"
+  }>
+}
+```
+
+### `WhatsAppTemplateInvalidError`
+
+```ts
+type WhatsAppTemplateInvalidError = {
+  status: number
+  error: string
+  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
+  issues: Array<{
+    code: "body_empty" | "body_too_long" | "content_too_large" | "starts_with_variable" | "ends_with_variable" | "adjacent_variables" | "example_missing" | "example_invalid" | "unknown_variable" | "unused_variable" | "malformed_variable" | "too_many_variables" | "too_many_blank_lines" | "button_empty" | "button_too_long" | "button_format" | "button_duplicate" | "too_many_buttons" | "language_unknown"
+    field?: string
+  }>
+}
+```
+
+### `WhatsAppTemplateRefusedError`
+
+```ts
+type WhatsAppTemplateRefusedError = {
+  status: number
+  error: string
+  code: "WHATSAPP_CHANNEL_DISABLED" | "WHATSAPP_NOT_ACTIVATED" | "WHATSAPP_ACTIVATION_UNKNOWN" | "WHATSAPP_NOT_CONFIGURED" | "WHATSAPP_CODE_EXCHANGE_FAILED" | "WHATSAPP_SUBSCRIBE_FAILED" | "WHATSAPP_PHONE_LOOKUP_FAILED" | "WHATSAPP_SECRET_STORE_FAILED" | "WHATSAPP_NUMBER_ALREADY_CONNECTED" | "WHATSAPP_ACCOUNT_NOT_FOUND" | "WHATSAPP_NUMBER_NOT_FOUND" | "WHATSAPP_SHARED_INBOX_NOT_FOUND" | "WHATSAPP_NOT_CONNECTED" | "WHATSAPP_TEMPLATES_DISABLED" | "WHATSAPP_TEMPLATE_NOT_FOUND" | "WHATSAPP_TEMPLATE_FORBIDDEN" | "WHATSAPP_TEMPLATE_BEING_CREATED" | "WHATSAPP_TEMPLATE_SCHEMA_MISSING" | "WHATSAPP_TEMPLATE_STORE_FAILED" | "WHATSAPP_TEMPLATE_LANGUAGE_FIXED" | "WHATSAPP_TEMPLATE_CHANGED" | "WHATSAPP_TEMPLATE_INVALID" | "WHATSAPP_TEMPLATE_TOO_LARGE" | "WHATSAPP_TEMPLATE_IN_REVIEW" | "WHATSAPP_TEMPLATE_REFUSED"
+  reason: "duplicate_content" | "invalid_format" | "name_taken" | "limit_reached" | "not_permitted" | "not_connected" | "pending" | "unknown"
+  failures: Array<{
+    waba_id: string
+    reason: "duplicate_content" | "invalid_format" | "name_taken" | "limit_reached" | "not_permitted" | "not_connected" | "pending" | "unknown"
+  }>
+}
+```
+
+### `SendableWhatsAppTemplateList`
+
+```ts
+type SendableWhatsAppTemplateList = {
+  templates: Array<{
+    template_id: string
+    name: string
+    language: string
+    version: number
+    content: {
+      body: { ... }
+      variables: { ... }
+      buttons: { ... }
+    }
   }>
 }
 ```
