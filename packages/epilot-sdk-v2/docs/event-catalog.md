@@ -1765,8 +1765,8 @@ type EventConfigBase = {
 
 Org setting that gathers a burst of matching changes on one entity into a single event
 (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
-of the burst, at the latest `max_wait_seconds` after the first one, and carries the entity
-data current at that moment. A 
+of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+failed publication is retried), and
 
 ```ts
 type EventDebounce = {
@@ -1787,7 +1787,7 @@ type DebounceMetadata = {
   changes: number
   first_change_at: string // date-time
   last_change_at: string // date-time
-  fired_by: "quiet_period" | "max_wait" | "automations_finished"
+  fired_by: "quiet_period" | "max_wait" | "automations_finished" | "settings_changed"
 }
 ```
 
@@ -2095,14 +2095,14 @@ type ValidationIssue = {
 ### `ValidationErrorResponse`
 
 A rejected request. `issues` lists every problem for clients; `error` summarises them for
-people reading the response (payload and definition errors repeat each issue in it). A body
-that does not match the request schema is rejected before any of this, with `error` holding
-the request validator's ow
+people reading the response (request schema, payload and definition errors repeat each
+issue in it). A body that does not match the request schema is rejected before anything
+else is checked, and reports every 
 
 ```ts
 type ValidationErrorResponse = {
   status: number
-  error: string | Record<string, unknown>[]
+  error: string
   issues?: Array<{
     path: string
     message: string
@@ -2266,7 +2266,7 @@ type CommonEventMetadata = {
     changes: number
     first_change_at: string // date-time
     last_change_at: string // date-time
-    fired_by: "quiet_period" | "max_wait" | "automations_finished"
+    fired_by: "quiet_period" | "max_wait" | "automations_finished" | "settings_changed"
   }
 }
 ```
@@ -2314,7 +2314,7 @@ type Event = {
     changes: number
     first_change_at: string // date-time
     last_change_at: string // date-time
-    fired_by: "quiet_period" | "max_wait" | "automations_finished"
+    fired_by: "quiet_period" | "max_wait" | "automations_finished" | "settings_changed"
   }
 }
 ```
@@ -2413,8 +2413,8 @@ type EntityOperationTrigger = {
 type SearchOptions = {
   limit?: number
   cursor?: {
-    event_time?: string
-    event_id?: string
+    event_time: string
+    event_id: string
   }
   timestamp?: {
     from?: string // date-time
@@ -2437,8 +2437,8 @@ When `fields` is provided,
 type SearchOptionsV2 = {
   limit?: number
   cursor?: {
-    event_time?: string
-    event_id?: string
+    event_time: string
+    event_id: string
   }
   timestamp?: {
     from?: string // date-time
