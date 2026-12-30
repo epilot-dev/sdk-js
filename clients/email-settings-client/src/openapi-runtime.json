@@ -305,6 +305,30 @@
         "responses": {}
       }
     },
+    "/v2/channels/whatsapp/numbers/{phone_number_id}/ai-agent": {
+      "parameters": [
+        {
+          "name": "phone_number_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp phone number connected to the organization"
+        }
+      ],
+      "put": {
+        "operationId": "setWhatsAppNumberAiAgent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "removeWhatsAppNumberAiAgent",
+        "responses": {}
+      }
+    },
     "/v2/channels/whatsapp/numbers/{phone_number_id}/health": {
       "parameters": [
         {

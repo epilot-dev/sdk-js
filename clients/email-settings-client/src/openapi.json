@@ -1325,6 +1325,194 @@
         }
       }
     },
+    "/v2/channels/whatsapp/numbers/{phone_number_id}/ai-agent": {
+      "parameters": [
+        {
+          "name": "phone_number_id",
+          "in": "path",
+          "required": true,
+          "description": "ID of a WhatsApp phone number connected to the organization",
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "operationId": "setWhatsAppNumberAiAgent",
+        "x-epilot-permissions": [
+          {
+            "action": "email_setting:edit"
+          },
+          {
+            "action": "email_setting:view"
+          }
+        ],
+        "summary": "Let an AI agent answer a number",
+        "description": "Lets the AI agent of one of the organization's Website Chats answer a connected WhatsApp phone number.\nReplaces the agent set before. Only that setting changes, and connecting the number again keeps it.\n\nThe caller must be allowed to see the Website Chat, and to view email settings, because the response is the\nfull WhatsApp status. The token must belong to the organization itself: the Website Chat is checked with it.\n\nBehind the feature flags `whatsapp-channel` and `whatsapp-ai-agent`.\n",
+        "tags": [
+          "WhatsApp"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "website_chat_id"
+                ],
+                "properties": {
+                  "website_chat_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$",
+                    "description": "ID of the Website Chat whose AI agent answers"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "AI agent set. Returns the resulting status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The organization has no Website Chat with this id (`WHATSAPP_WEBSITE_CHAT_NOT_FOUND`), the Website Chat has no AI agent (`WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT`), or the request body is invalid (a list of errors, no code)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WhatsAppError"
+                    },
+                    {
+                      "type": "object",
+                      "required": [
+                        "status",
+                        "error"
+                      ],
+                      "properties": {
+                        "status": {
+                          "type": "integer"
+                        },
+                        "error": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The caller may not change email settings, or not see the Website Chat (`WHATSAPP_WEBSITE_CHAT_FORBIDDEN`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WhatsAppError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The channel (`WHATSAPP_CHANNEL_DISABLED`) or the AI agent (`WHATSAPP_AI_AGENT_DISABLED`) is not enabled, or the number is not connected to the organization (`WHATSAPP_NUMBER_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "description": "The Website Chat (`WHATSAPP_WEBSITE_CHAT_UNKNOWN`) or the access to the organization could not be checked. Nothing was changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WhatsAppError"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ErrorResponse"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeWhatsAppNumberAiAgent",
+        "x-epilot-permissions": [
+          {
+            "action": "email_setting:edit"
+          },
+          {
+            "action": "email_setting:view"
+          }
+        ],
+        "summary": "Stop the AI agent of a number",
+        "description": "No AI agent answers this connected WhatsApp phone number any more. Only that setting changes. Needs the\npermission to view email settings as well, because the response is the full WhatsApp status.\n\nBehind the `whatsapp-channel` feature flag. Works without `whatsapp-ai-agent`, so an agent can always be removed.\n",
+        "tags": [
+          "WhatsApp"
+        ],
+        "responses": {
+          "200": {
+            "description": "AI agent removed. Returns the resulting status.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppStatus"
+                }
+              }
+            }
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "The channel is not enabled (`WHATSAPP_CHANNEL_DISABLED`) or the number is not connected to the organization (`WHATSAPP_NUMBER_NOT_FOUND`)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatsAppError"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ServiceUnavailable"
+          }
+        }
+      }
+    },
     "/v2/channels/whatsapp/numbers/{phone_number_id}/health": {
       "parameters": [
         {
@@ -3312,7 +3500,7 @@
       "get": {
         "operationId": "getSettings",
         "summary": "getSettings",
-        "description": "Retrieves settings of a specific type for the organization.\n\nIf an `id` is provided, returns only that specific setting.\nOtherwise, returns all settings of the specified type.\n\n## Setting Types\n\n| Type | Description |\n|------|-------------|\n| `signature` | HTML email signatures |\n| `email_domain` | Custom email domains |\n| `email_address` | Sender email addresses |\n| `whitelist_email_address` | Addresses exempt from duplicate detection |\n| `restrict_duplicates_within` | Time window for duplicate email detection |\n| `allowed_recipient_domains` | Extra recipient domains allowed for sandbox org sends |\n| `auto_link_identifier_attributes` | Extra attributes per entity schema that inbound auto-linking treats as identifiers (one per org, returned as a single object) |\n| `default_header_partial` | The partial new email templates start with as their header (one per org, returned as a single object) |\n| `default_footer_partial` | The partial new email templates start with as their footer (one per org, returned as a single object) |\n",
+        "description": "Retrieves settings of a specific type for the organization.\n\nIf an `id` is provided, returns only that specific setting.\nOtherwise, returns all settings of the specified type.\n\n## Setting Types\n\n| Type | Description |\n|------|-------------|\n| `signature` | HTML email signatures |\n| `email_domain` | Custom email domains |\n| `email_address` | Sender email addresses |\n| `whitelist_email_address` | Addresses exempt from duplicate detection |\n| `restrict_duplicates_within` | Time window for duplicate email detection |\n| `allowed_recipient_domains` | Extra recipient domains allowed for sandbox org sends |\n| `auto_link_identifier_attributes` | Extra attributes per entity schema that inbound auto-linking treats as identifiers (one per org, returned as a single object) |\n| `default_header_partial` | The partial new email templates start with as their header (one per org, returned as a single object) |\n| `default_footer_partial` | The partial new email templates start with as their footer (one per org, returned as a single object) |\n| `whatsapp_usage_per_person` | Whether the WhatsApp usage shows the sent messages per person (one per org, returned as a single object) |\n",
         "tags": [
           "Settings"
         ],
@@ -3385,7 +3573,7 @@
       "post": {
         "operationId": "addSetting",
         "summary": "addSetting",
-        "description": "Creates a new setting of the specified type.\n\nThe setting type determines which fields are applicable:\n- **signature**: Requires `name`, `value` (plain text), and `html` (HTML content)\n- **email_domain**: Refused with 400. Use `addDomain`\n- **whitelist_email_address**: Requires `value` (email address)\n- **restrict_duplicates_within**: Requires `value` (time duration like \"5m\", \"1d\")\n- **allowed_recipient_domains**: Requires `value` (recipient domain, e.g. \"partner-company.de\")\n- **auto_link_identifier_attributes**: Requires `schemas`. One setting per organization: posting again replaces it\n- **default_header_partial** / **default_footer_partial**: Requires `value` (the id of an email\n  template of type partial). One setting per organization: posting again replaces it, and\n  deleting it leaves new templates without a default header or footer\n- **email_address**: Requires `address`. `id`, if sent, must be the address (case-insensitive)\n  and is set from it otherwise. Reserved epilot mailbox names (such as `no-reply`) on epilot\n  domains are refused, and an address with `is_epilot_email_address: true` must be on the\n  messaging domain (@messaging.epilot.cloud in production). Each is a 400.\n\nRequires the `email_setting:create` permission. The organization holds a single value of\n`restrict_duplicates_within`, `auto_link_identifier_attributes`, `default_header_partial` and\n`default_footer_partial`, so once it has one, adding it again changes it and requires\n`email_setting:edit` instead.\n",
+        "description": "Creates a new setting of the specified type.\n\nThe setting type determines which fields are applicable:\n- **signature**: Requires `name`, `value` (plain text), and `html` (HTML content)\n- **email_domain**: Refused with 400. Use `addDomain`\n- **whitelist_email_address**: Requires `value` (email address)\n- **restrict_duplicates_within**: Requires `value` (time duration like \"5m\", \"1d\")\n- **allowed_recipient_domains**: Requires `value` (recipient domain, e.g. \"partner-company.de\")\n- **auto_link_identifier_attributes**: Requires `schemas`. One setting per organization: posting again replaces it\n- **default_header_partial** / **default_footer_partial**: Requires `value` (the id of an email\n  template of type partial). One setting per organization: posting again replaces it, and\n  deleting it leaves new templates without a default header or footer\n- **whatsapp_usage_per_person**: Requires `value`, `on` or `off`; anything else is a 400. One setting\n  per organization: posting again replaces it. Without it, the numbers per person are off. Always\n  requires `email_setting:edit`, also the first time, and other fields are not stored. Only an owner of\n  the organization can save `on`, signed in as a user: API tokens get a 403\n- **email_address**: Requires `address`. `id`, if sent, must be the address (case-insensitive)\n  and is set from it otherwise. Reserved epilot mailbox names (such as `no-reply`) on epilot\n  domains are refused, and an address with `is_epilot_email_address: true` must be on the\n  messaging domain (@messaging.epilot.cloud in production). Each is a 400.\n\nRequires the `email_setting:create` permission. The organization holds a single value of\n`restrict_duplicates_within`, `auto_link_identifier_attributes`, `default_header_partial` and\n`default_footer_partial`, so once it has one, adding it again changes it and requires\n`email_setting:edit` instead.\n",
         "tags": [
           "Settings"
         ],
@@ -3463,6 +3651,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
@@ -3567,6 +3758,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "403": {
             "$ref": "#/components/responses/Forbidden"
@@ -4598,6 +4792,11 @@
               "WHATSAPP_ACCOUNT_NOT_FOUND",
               "WHATSAPP_NUMBER_NOT_FOUND",
               "WHATSAPP_SHARED_INBOX_NOT_FOUND",
+              "WHATSAPP_AI_AGENT_DISABLED",
+              "WHATSAPP_WEBSITE_CHAT_NOT_FOUND",
+              "WHATSAPP_WEBSITE_CHAT_WITHOUT_AGENT",
+              "WHATSAPP_WEBSITE_CHAT_FORBIDDEN",
+              "WHATSAPP_WEBSITE_CHAT_UNKNOWN",
               "WHATSAPP_NOT_CONNECTED",
               "WHATSAPP_TEMPLATES_DISABLED",
               "WHATSAPP_TEMPLATE_NOT_FOUND",
@@ -4688,6 +4887,10 @@
                       "shared_inbox_id": {
                         "type": "string",
                         "description": "Shared inbox that new conversations with this number are filed in. Absent means the organization's default inbox."
+                      },
+                      "ai_website_chat_id": {
+                        "type": "string",
+                        "description": "Website Chat whose AI agent answers this number. Absent means people answer. Never in the answers of connect and disconnect, which do not need the permission to view email settings."
                       }
                     }
                   }
@@ -6438,6 +6641,13 @@
           "default_footer_partial"
         ]
       },
+      "WhatsAppUsagePerPersonSetting": {
+        "type": "string",
+        "description": "- Whether the WhatsApp usage also shows how many messages each person sent. Off without this setting.\n- Stored in `value`: `on` or `off`. Any other value is refused.\n- Only one value per organization: posting again replaces it, and listing returns a single object.\n",
+        "enum": [
+          "whatsapp_usage_per_person"
+        ]
+      },
       "AutoLinkIdentifierAttribute": {
         "type": "object",
         "additionalProperties": false,
@@ -6491,12 +6701,15 @@
           },
           {
             "$ref": "#/components/schemas/DefaultFooterPartialSetting"
+          },
+          {
+            "$ref": "#/components/schemas/WhatsAppUsagePerPersonSetting"
           }
         ]
       },
       "Setting": {
         "type": "object",
-        "description": "Generic setting object used for various email configuration types.\nThe applicable fields depend on the setting type:\n- **signature**: Uses `name`, `value` (plain text), and `html` (rich text)\n- **email_domain**: Uses `value` (domain name)\n- **whitelist_email_address**: Uses `value` (email address)\n- **restrict_duplicates_within**: Uses `value` (time duration)\n- **allowed_recipient_domains**: Uses `value` (recipient domain allowed for sandbox sends)\n- **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)\n  and `excluded_senders` (sender addresses or domains never auto-linked)\n- **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)\n",
+        "description": "Generic setting object used for various email configuration types.\nThe applicable fields depend on the setting type:\n- **signature**: Uses `name`, `value` (plain text), and `html` (rich text)\n- **email_domain**: Uses `value` (domain name)\n- **whitelist_email_address**: Uses `value` (email address)\n- **restrict_duplicates_within**: Uses `value` (time duration)\n- **allowed_recipient_domains**: Uses `value` (recipient domain allowed for sandbox sends)\n- **auto_link_identifier_attributes**: Uses `schemas` (entity schema slug → identifier attributes)\n  and `excluded_senders` (sender addresses or domains never auto-linked)\n- **default_header_partial** / **default_footer_partial**: Uses `value` (the partial's id)\n- **whatsapp_usage_per_person**: Uses `value` (`on` or `off`)\n",
         "required": [
           "type"
         ],
@@ -6521,7 +6734,7 @@
           },
           "value": {
             "type": "string",
-            "description": "The setting value. Interpretation depends on type:\n- signature: Plain text version of the signature\n- email_domain: Domain name (e.g., \"yourcompany.com\")\n- whitelist_email_address: Email address to whitelist\n- restrict_duplicates_within: Time duration (e.g., \"5m\", \"1d\")\n- default_header_partial / default_footer_partial: Id of the partial email template\n",
+            "description": "The setting value. Interpretation depends on type:\n- signature: Plain text version of the signature\n- email_domain: Domain name (e.g., \"yourcompany.com\")\n- whitelist_email_address: Email address to whitelist\n- restrict_duplicates_within: Time duration (e.g., \"5m\", \"1d\")\n- default_header_partial / default_footer_partial: Id of the partial email template\n- whatsapp_usage_per_person: `on` or `off`\n",
             "example": "Best regards, The Team"
           },
           "html": {
