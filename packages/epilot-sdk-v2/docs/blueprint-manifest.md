@@ -44,6 +44,8 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`addBlueprintNote`](#addblueprintnote)
 - [`updateBlueprintNote`](#updateblueprintnote)
 - [`deleteBlueprintNote`](#deleteblueprintnote)
+- [`updateBlueprintDeploymentNote`](#updateblueprintdeploymentnote)
+- [`setBlueprintDeploymentPostSyncChecklist`](#setblueprintdeploymentpostsyncchecklist)
 - [`verifyBlueprint`](#verifyblueprint)
 - [`listMarketplaceSlugs`](#listmarketplaceslugs)
 - [`formatBlueprintDescription`](#formatblueprintdescription)
@@ -91,6 +93,7 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`createBlueprintGraphSuggestions`](#createblueprintgraphsuggestions)
 - [`getBlueprintGraphSuggestions`](#getblueprintgraphsuggestions)
 - [`acceptBlueprintGraphSuggestions`](#acceptblueprintgraphsuggestions)
+- [`cancelBlueprintGraphSuggestions`](#cancelblueprintgraphsuggestions)
 - [`migrateBlueprintV1TestCases`](#migrateblueprintv1testcases)
 - [`createBlueprintTestInterpretation`](#createblueprinttestinterpretation)
 - [`getBlueprintTestInterpretation`](#getblueprinttestinterpretation)
@@ -115,14 +118,16 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`getMarketplaceListingById`](#getmarketplacelistingbyid)
 - [`updateMarketplaceListing`](#updatemarketplacelisting)
 - [`deleteMarketplaceListing`](#deletemarketplacelisting)
+- [`getMarketplaceListingWebflowOptions`](#getmarketplacelistingwebflowoptions)
 - [`syncMarketplaceListing`](#syncmarketplacelisting)
+- [`unpublishMarketplaceListing`](#unpublishmarketplacelisting)
+- [`restoreMarketplaceListingContent`](#restoremarketplacelistingcontent)
 
 **Marketplace Listing Versions**
 - [`createMarketplaceListingVersion`](#createmarketplacelistingversion)
 - [`listMarketplaceListingVersions`](#listmarketplacelistingversions)
 - [`updateMarketplaceListingVersion`](#updatemarketplacelistingversion)
 - [`publishMarketplaceListingVersion`](#publishmarketplacelistingversion)
-- [`rollbackMarketplaceListingVersion`](#rollbackmarketplacelistingversion)
 - [`publishMarketplaceListingContent`](#publishmarketplacelistingcontent)
 
 **Blueprint Tags**
@@ -131,6 +136,7 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`getBlueprintTag`](#getblueprinttag)
 - [`deleteBlueprintTag`](#deleteblueprinttag)
 - [`downloadBlueprintTag`](#downloadblueprinttag)
+- [`getBlueprintTagChanges`](#getblueprinttagchanges)
 
 **merge-plans**
 - [`getBlueprintMergePlan`](#getblueprintmergeplan)
@@ -149,7 +155,46 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`putUniquenessCriteria`](#putuniquenesscriteria)
 - [`deleteUniquenessCriteria`](#deleteuniquenesscriteria)
 
+**Use cases**
+- [`listUseCaseTestCases`](#listusecasetestcases)
+- [`createUseCaseTestCase`](#createusecasetestcase)
+- [`getUseCaseTestCase`](#getusecasetestcase)
+- [`updateUseCaseTestCase`](#updateusecasetestcase)
+- [`deleteUseCaseTestCase`](#deleteusecasetestcase)
+- [`batchDeleteUseCaseTestCases`](#batchdeleteusecasetestcases)
+- [`duplicateUseCaseTestCase`](#duplicateusecasetestcase)
+- [`getSourceTestOperationForUseCase`](#getsourcetestoperationforusecase)
+- [`createSourceConfirmedRunForUseCase`](#createsourceconfirmedrunforusecase)
+- [`createUseCaseTestRun`](#createusecasetestrun)
+- [`listUseCaseTestRuns`](#listusecasetestruns)
+- [`getUseCaseTestRun`](#getusecasetestrun)
+- [`getUseCaseTestSuite`](#getusecasetestsuite)
+- [`createUseCaseTestSuiteRun`](#createusecasetestsuiterun)
+- [`getUseCaseTestSuiteRun`](#getusecasetestsuiterun)
+- [`createUseCaseGraphSuggestions`](#createusecasegraphsuggestions)
+- [`getUseCaseGraphSuggestions`](#getusecasegraphsuggestions)
+- [`acceptUseCaseGraphSuggestions`](#acceptusecasegraphsuggestions)
+- [`cancelUseCaseGraphSuggestions`](#cancelusecasegraphsuggestions)
+- [`createUseCaseTestInterpretation`](#createusecasetestinterpretation)
+- [`getUseCaseTestInterpretation`](#getusecasetestinterpretation)
+- [`confirmUseCaseTestInterpretationV2`](#confirmusecasetestinterpretationv2)
+- [`queryUseCaseSuggestionGraph`](#queryusecasesuggestiongraph)
+- [`checkUseCaseTestSuggestion`](#checkusecasetestsuggestion)
+- [`submitUseCaseTestSuggestions`](#submitusecasetestsuggestions)
+- [`submitUseCaseTestFlowPlan`](#submitusecasetestflowplan)
+- [`submitUseCaseTestSuggestionPart`](#submitusecasetestsuggestionpart)
+- [`listUseCases`](#listusecases)
+- [`createUseCase`](#createusecase)
+- [`getUseCase`](#getusecase)
+- [`updateUseCase`](#updateusecase)
+- [`deleteUseCase`](#deleteusecase)
+
 **Schemas**
+- [`UseCaseID`](#usecaseid)
+- [`UseCaseResource`](#usecaseresource)
+- [`UseCaseInput`](#usecaseinput)
+- [`UseCaseSummary`](#usecasesummary)
+- [`UseCase`](#usecase)
 - [`BlueprintTestSuiteError`](#blueprinttestsuiteerror)
 - [`SentenceParamValue`](#sentenceparamvalue)
 - [`Sentence`](#sentence)
@@ -221,6 +266,8 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`UniquenessCriteria`](#uniquenesscriteria)
 - [`LineageEntry`](#lineageentry)
 - [`BlueprintNote`](#blueprintnote)
+- [`BlueprintDeploymentPostSyncChecklist`](#blueprintdeploymentpostsyncchecklist)
+- [`BlueprintDeployment`](#blueprintdeployment)
 - [`BlueprintID`](#blueprintid)
 - [`BlueprintResourceID`](#blueprintresourceid)
 - [`CommonBlueprintFields`](#commonblueprintfields)
@@ -300,12 +347,17 @@ const { data } = await blueprintManifestClient.getJob(...)
 - [`SelectedResources`](#selectedresources)
 - [`ResourceReplacement`](#resourcereplacement)
 - [`PutManifestPayload`](#putmanifestpayload)
+- [`MarketplaceWebflowOption`](#marketplacewebflowoption)
+- [`MarketplaceWebflowOptions`](#marketplacewebflowoptions)
 - [`MarketplaceListing`](#marketplacelisting)
 - [`MarketplaceListingUpdate`](#marketplacelistingupdate)
 - [`MarketplaceListingVersion`](#marketplacelistingversion)
 - [`MarketplaceListingVersionPackage`](#marketplacelistingversionpackage)
 - [`BlueprintTagKind`](#blueprinttagkind)
 - [`BlueprintTag`](#blueprinttag)
+- [`BlueprintTagChangeBump`](#blueprinttagchangebump)
+- [`BlueprintTagResourceChange`](#blueprinttagresourcechange)
+- [`BlueprintTagChanges`](#blueprinttagchanges)
 - [`MergePlanState`](#mergeplanstate)
 - [`MergeOptionId`](#mergeoptionid)
 - [`MergeChoice`](#mergechoice)
@@ -474,6 +526,7 @@ const { data } = await client.createBlueprint(
         triggered_at: '1970-01-01T00:00:00.000Z',
         performed_by: { /* ... */ },
         note: 'string',
+        post_sync_checklist: { /* ... */ },
         status: 'IN_PROGRESS',
         merge_plan_id: 'string',
         merge_snapshot_id: 'string',
@@ -606,6 +659,7 @@ const { data } = await client.createBlueprint(
       "triggered_at": "1970-01-01T00:00:00.000Z",
       "performed_by": {},
       "note": "string",
+      "post_sync_checklist": {},
       "status": "IN_PROGRESS",
       "merge_plan_id": "string",
       "merge_snapshot_id": "string",
@@ -960,6 +1014,7 @@ const { data } = await client.getBlueprint({
       "triggered_at": "1970-01-01T00:00:00.000Z",
       "performed_by": {},
       "note": "string",
+      "post_sync_checklist": {},
       "status": "IN_PROGRESS",
       "merge_plan_id": "string",
       "merge_snapshot_id": "string",
@@ -1104,6 +1159,7 @@ const { data } = await client.updateBlueprint(
         triggered_at: '1970-01-01T00:00:00.000Z',
         performed_by: { /* ... */ },
         note: 'string',
+        post_sync_checklist: { /* ... */ },
         status: 'IN_PROGRESS',
         merge_plan_id: 'string',
         merge_snapshot_id: 'string',
@@ -1236,6 +1292,7 @@ const { data } = await client.updateBlueprint(
       "triggered_at": "1970-01-01T00:00:00.000Z",
       "performed_by": {},
       "note": "string",
+      "post_sync_checklist": {},
       "status": "IN_PROGRESS",
       "merge_plan_id": "string",
       "merge_snapshot_id": "string",
@@ -1383,6 +1440,7 @@ const { data } = await client.deleteBlueprint({
       "triggered_at": "1970-01-01T00:00:00.000Z",
       "performed_by": {},
       "note": "string",
+      "post_sync_checklist": {},
       "status": "IN_PROGRESS",
       "merge_plan_id": "string",
       "merge_snapshot_id": "string",
@@ -2059,6 +2117,205 @@ const { data } = await client.deleteBlueprintNote({
       }
     }
   ]
+}
+```
+
+</details>
+
+---
+
+### `updateBlueprintDeploymentNote`
+
+Set or clear the note of one install/sync recorded on a blueprint in the caller's org.
+Writes only that deployment's `note`, so installers can annotate syncs without
+`blueprint:manage`. Use this inste
+
+`PATCH /v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/note`
+
+```ts
+const { data } = await client.updateBlueprintDeploymentNote(
+  {
+    blueprint_id: 'example',
+    job_id: 'example',
+  },
+  {
+    note: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "source_org_id": "string",
+  "source_blueprint_id": "string",
+  "destination_org_id": "string",
+  "destination_blueprint_id": "string",
+  "job_id": "string",
+  "triggered_at": "1970-01-01T00:00:00.000Z",
+  "performed_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "note": "string",
+  "post_sync_checklist": {
+    "summary": "string",
+    "steps": [
+      {
+        "kind": "string",
+        "priority": "required",
+        "title": "string",
+        "detail": "string",
+        "done": true,
+        "resources": [
+          {
+            "name": "string",
+            "type": "string",
+            "target_id": "string"
+          }
+        ]
+      }
+    ]
+  },
+  "status": "IN_PROGRESS",
+  "merge_plan_id": "string",
+  "merge_snapshot_id": "string",
+  "snapshot_restore_available": true,
+  "merge_plan_state": "review_required",
+  "revert_until": "1970-01-01T00:00:00.000Z",
+  "restore_details": {
+    "has_revertible_changes": true,
+    "resource_impact_summary": {
+      "create": 0,
+      "update": 0,
+      "internal_update": 0,
+      "delete": 0,
+      "no_op": 0,
+      "ignored": 0
+    },
+    "last_restore_job_id": "string",
+    "last_restore_at": "1970-01-01T00:00:00.000Z",
+    "last_restored_by": {
+      "name": "string",
+      "user_id": "string"
+    },
+    "status": "available"
+  },
+  "has_revertible_changes": true,
+  "last_restore_job_id": "string",
+  "restore_status": "available"
+}
+```
+
+</details>
+
+---
+
+### `setBlueprintDeploymentPostSyncChecklist`
+
+Set or clear the post-sync checklist of one install/sync recorded on a blueprint in the caller's org
+(written by Luna after the sync, ticked off by users). Only the latest checklist is kept: setting o
+
+`PUT /v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/post-sync-checklist`
+
+```ts
+const { data } = await client.setBlueprintDeploymentPostSyncChecklist(
+  {
+    blueprint_id: 'example',
+    job_id: 'example',
+  },
+  {
+    post_sync_checklist: {
+      summary: 'string',
+      steps: [
+        {
+          kind: 'string',
+          priority: 'required',
+          title: 'string',
+          detail: 'string',
+          done: true,
+          resources: [
+            {
+              name: 'string',
+              type: 'string',
+              target_id: 'string'
+            }
+          ]
+        }
+      ]
+    }
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "source_org_id": "string",
+  "source_blueprint_id": "string",
+  "destination_org_id": "string",
+  "destination_blueprint_id": "string",
+  "job_id": "string",
+  "triggered_at": "1970-01-01T00:00:00.000Z",
+  "performed_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "note": "string",
+  "post_sync_checklist": {
+    "summary": "string",
+    "steps": [
+      {
+        "kind": "string",
+        "priority": "required",
+        "title": "string",
+        "detail": "string",
+        "done": true,
+        "resources": [
+          {
+            "name": "string",
+            "type": "string",
+            "target_id": "string"
+          }
+        ]
+      }
+    ]
+  },
+  "status": "IN_PROGRESS",
+  "merge_plan_id": "string",
+  "merge_snapshot_id": "string",
+  "snapshot_restore_available": true,
+  "merge_plan_state": "review_required",
+  "revert_until": "1970-01-01T00:00:00.000Z",
+  "restore_details": {
+    "has_revertible_changes": true,
+    "resource_impact_summary": {
+      "create": 0,
+      "update": 0,
+      "internal_update": 0,
+      "delete": 0,
+      "no_op": 0,
+      "ignored": 0
+    },
+    "last_restore_job_id": "string",
+    "last_restore_at": "1970-01-01T00:00:00.000Z",
+    "last_restored_by": {
+      "name": "string",
+      "user_id": "string"
+    },
+    "status": "available"
+  },
+  "has_revertible_changes": true,
+  "last_restore_job_id": "string",
+  "restore_status": "available"
 }
 ```
 
@@ -3171,25 +3428,20 @@ const { data } = await client.createMarketplaceListing(
   "blueprint_id": "string",
   "name": "string",
   "slug": "string",
-  "logo": "string",
   "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
   "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
+  "teaser_thumbnail": "https://example.com/path",
   "details_page_title": "string",
   "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
   "resources_section_description": "string",
   "resources_section_benefits_title": "string",
   "resources_section_benefits_list": "string",
   "resources_section_process_details": "string",
   "partner": "string",
   "partner_subtext": "string",
-  "partner_logo": "string",
+  "partner_logo": "https://example.com/path",
   "partner_website_link": "string",
   "last_updated_on": "string",
   "requires_customer_portal": true,
@@ -3203,6 +3455,13 @@ const { data } = await client.createMarketplaceListing(
   "order": 0,
   "categories": ["string"],
   "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
   "status": "draft",
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z",
@@ -3214,25 +3473,20 @@ const { data } = await client.createMarketplaceListing(
     "content": {
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -3245,9 +3499,18 @@ const { data } = await client.createMarketplaceListing(
       "demo_form_link": "string",
       "order": 0,
       "categories": ["string"],
-      "main_category": ["string"]
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
     }
   },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
   "webflow_item_id": "string",
   "webflow_sync": {
     "status": "ok",
@@ -3283,25 +3546,20 @@ const { data } = await client.getMarketplaceListing({
   "blueprint_id": "string",
   "name": "string",
   "slug": "string",
-  "logo": "string",
   "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
   "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
+  "teaser_thumbnail": "https://example.com/path",
   "details_page_title": "string",
   "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
   "resources_section_description": "string",
   "resources_section_benefits_title": "string",
   "resources_section_benefits_list": "string",
   "resources_section_process_details": "string",
   "partner": "string",
   "partner_subtext": "string",
-  "partner_logo": "string",
+  "partner_logo": "https://example.com/path",
   "partner_website_link": "string",
   "last_updated_on": "string",
   "requires_customer_portal": true,
@@ -3315,6 +3573,13 @@ const { data } = await client.getMarketplaceListing({
   "order": 0,
   "categories": ["string"],
   "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
   "status": "draft",
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z",
@@ -3326,25 +3591,20 @@ const { data } = await client.getMarketplaceListing({
     "content": {
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -3357,9 +3617,18 @@ const { data } = await client.getMarketplaceListing({
       "demo_form_link": "string",
       "order": 0,
       "categories": ["string"],
-      "main_category": ["string"]
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
     }
   },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
   "webflow_item_id": "string",
   "webflow_sync": {
     "status": "ok",
@@ -3420,25 +3689,20 @@ const { data } = await client.listMarketplaceListings()
       "blueprint_id": "string",
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -3452,6 +3716,13 @@ const { data } = await client.listMarketplaceListings()
       "order": 0,
       "categories": ["string"],
       "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string",
       "status": "draft",
       "created_at": "1970-01-01T00:00:00.000Z",
       "updated_at": "1970-01-01T00:00:00.000Z",
@@ -3463,25 +3734,20 @@ const { data } = await client.listMarketplaceListings()
         "content": {
           "name": "string",
           "slug": "string",
-          "logo": "string",
           "documentation_url": "string",
-          "pricing_type": "free",
-          "support_email": "string",
-          "portal_description": "string",
-          "teaser_name": "string",
           "teaser_short_description": "string",
-          "teaser_thumbnail": "string",
+          "teaser_thumbnail": "https://example.com/path",
           "details_page_title": "string",
           "details_page_description": "string",
-          "details_page_hero_image": "string",
-          "details_page_carousel": ["string"],
+          "details_page_hero_image": "https://example.com/path",
+          "details_page_carousel": ["https://example.com/path"],
           "resources_section_description": "string",
           "resources_section_benefits_title": "string",
           "resources_section_benefits_list": "string",
           "resources_section_process_details": "string",
           "partner": "string",
           "partner_subtext": "string",
-          "partner_logo": "string",
+          "partner_logo": "https://example.com/path",
           "partner_website_link": "string",
           "last_updated_on": "string",
           "requires_customer_portal": true,
@@ -3494,9 +3760,18 @@ const { data } = await client.listMarketplaceListings()
           "demo_form_link": "string",
           "order": 0,
           "categories": ["string"],
-          "main_category": ["string"]
+          "main_category": ["string"],
+          "background_color": "string",
+          "is_paid": true,
+          "is_internal": true,
+          "resource_cards": ["string"],
+          "journeys": ["string"],
+          "compatible_apps": ["string"],
+          "release_notes": "string"
         }
       },
+      "base_tag_id": "string",
+      "has_unsaved_changes": true,
       "webflow_item_id": "string",
       "webflow_sync": {
         "status": "ok",
@@ -3534,25 +3809,20 @@ const { data } = await client.getMarketplaceListingById({
   "blueprint_id": "string",
   "name": "string",
   "slug": "string",
-  "logo": "string",
   "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
   "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
+  "teaser_thumbnail": "https://example.com/path",
   "details_page_title": "string",
   "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
   "resources_section_description": "string",
   "resources_section_benefits_title": "string",
   "resources_section_benefits_list": "string",
   "resources_section_process_details": "string",
   "partner": "string",
   "partner_subtext": "string",
-  "partner_logo": "string",
+  "partner_logo": "https://example.com/path",
   "partner_website_link": "string",
   "last_updated_on": "string",
   "requires_customer_portal": true,
@@ -3566,6 +3836,13 @@ const { data } = await client.getMarketplaceListingById({
   "order": 0,
   "categories": ["string"],
   "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
   "status": "draft",
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z",
@@ -3577,25 +3854,20 @@ const { data } = await client.getMarketplaceListingById({
     "content": {
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -3608,9 +3880,18 @@ const { data } = await client.getMarketplaceListingById({
       "demo_form_link": "string",
       "order": 0,
       "categories": ["string"],
-      "main_category": ["string"]
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
     }
   },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
   "webflow_item_id": "string",
   "webflow_sync": {
     "status": "ok",
@@ -3664,25 +3945,20 @@ const { data } = await client.updateMarketplaceListing(
   {
     name: 'string',
     slug: 'string',
-    logo: 'string',
     documentation_url: 'string',
-    pricing_type: 'free',
-    support_email: 'string',
-    portal_description: 'string',
-    teaser_name: 'string',
     teaser_short_description: 'string',
-    teaser_thumbnail: 'string',
+    teaser_thumbnail: 'https://example.com/path',
     details_page_title: 'string',
     details_page_description: 'string',
-    details_page_hero_image: 'string',
-    details_page_carousel: ['string'],
+    details_page_hero_image: 'https://example.com/path',
+    details_page_carousel: ['https://example.com/path'],
     resources_section_description: 'string',
     resources_section_benefits_title: 'string',
     resources_section_benefits_list: 'string',
     resources_section_process_details: 'string',
     partner: 'string',
     partner_subtext: 'string',
-    partner_logo: 'string',
+    partner_logo: 'https://example.com/path',
     partner_website_link: 'string',
     last_updated_on: 'string',
     requires_customer_portal: true,
@@ -3695,7 +3971,14 @@ const { data } = await client.updateMarketplaceListing(
     demo_form_link: 'string',
     order: 0,
     categories: ['string'],
-    main_category: ['string']
+    main_category: ['string'],
+    background_color: 'string',
+    is_paid: true,
+    is_internal: true,
+    resource_cards: ['string'],
+    journeys: ['string'],
+    compatible_apps: ['string'],
+    release_notes: 'string'
   },
 )
 ```
@@ -3709,25 +3992,20 @@ const { data } = await client.updateMarketplaceListing(
   "blueprint_id": "string",
   "name": "string",
   "slug": "string",
-  "logo": "string",
   "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
   "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
+  "teaser_thumbnail": "https://example.com/path",
   "details_page_title": "string",
   "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
   "resources_section_description": "string",
   "resources_section_benefits_title": "string",
   "resources_section_benefits_list": "string",
   "resources_section_process_details": "string",
   "partner": "string",
   "partner_subtext": "string",
-  "partner_logo": "string",
+  "partner_logo": "https://example.com/path",
   "partner_website_link": "string",
   "last_updated_on": "string",
   "requires_customer_portal": true,
@@ -3741,6 +4019,13 @@ const { data } = await client.updateMarketplaceListing(
   "order": 0,
   "categories": ["string"],
   "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
   "status": "draft",
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z",
@@ -3752,25 +4037,20 @@ const { data } = await client.updateMarketplaceListing(
     "content": {
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -3783,16 +4063,26 @@ const { data } = await client.updateMarketplaceListing(
       "demo_form_link": "string",
       "order": 0,
       "categories": ["string"],
-      "main_category": ["string"]
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
     }
   },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
   "webflow_item_id": "string",
   "webflow_sync": {
     "status": "ok",
     "at": "1970-01-01T00:00:00.000Z",
     "error": "string"
   },
-  "marketplace_mode": "draft"
+  "marketplace_mode": "draft",
+  "has_unpublished_content": true
 }
 ```
 
@@ -3875,25 +4165,20 @@ const { data } = await client.createMarketplaceListingVersion(
   "content": {
     "name": "string",
     "slug": "string",
-    "logo": "string",
     "documentation_url": "string",
-    "pricing_type": "free",
-    "support_email": "string",
-    "portal_description": "string",
-    "teaser_name": "string",
     "teaser_short_description": "string",
-    "teaser_thumbnail": "string",
+    "teaser_thumbnail": "https://example.com/path",
     "details_page_title": "string",
     "details_page_description": "string",
-    "details_page_hero_image": "string",
-    "details_page_carousel": ["string"],
+    "details_page_hero_image": "https://example.com/path",
+    "details_page_carousel": ["https://example.com/path"],
     "resources_section_description": "string",
     "resources_section_benefits_title": "string",
     "resources_section_benefits_list": "string",
     "resources_section_process_details": "string",
     "partner": "string",
     "partner_subtext": "string",
-    "partner_logo": "string",
+    "partner_logo": "https://example.com/path",
     "partner_website_link": "string",
     "last_updated_on": "string",
     "requires_customer_portal": true,
@@ -3906,7 +4191,14 @@ const { data } = await client.createMarketplaceListingVersion(
     "demo_form_link": "string",
     "order": 0,
     "categories": ["string"],
-    "main_category": ["string"]
+    "main_category": ["string"],
+    "background_color": "string",
+    "is_paid": true,
+    "is_internal": true,
+    "resource_cards": ["string"],
+    "journeys": ["string"],
+    "compatible_apps": ["string"],
+    "release_notes": "string"
   },
   "content_published_at": "1970-01-01T00:00:00.000Z",
   "content_published_by": {
@@ -4039,25 +4331,20 @@ const { data } = await client.updateMarketplaceListingVersion(
   "content": {
     "name": "string",
     "slug": "string",
-    "logo": "string",
     "documentation_url": "string",
-    "pricing_type": "free",
-    "support_email": "string",
-    "portal_description": "string",
-    "teaser_name": "string",
     "teaser_short_description": "string",
-    "teaser_thumbnail": "string",
+    "teaser_thumbnail": "https://example.com/path",
     "details_page_title": "string",
     "details_page_description": "string",
-    "details_page_hero_image": "string",
-    "details_page_carousel": ["string"],
+    "details_page_hero_image": "https://example.com/path",
+    "details_page_carousel": ["https://example.com/path"],
     "resources_section_description": "string",
     "resources_section_benefits_title": "string",
     "resources_section_benefits_list": "string",
     "resources_section_process_details": "string",
     "partner": "string",
     "partner_subtext": "string",
-    "partner_logo": "string",
+    "partner_logo": "https://example.com/path",
     "partner_website_link": "string",
     "last_updated_on": "string",
     "requires_customer_portal": true,
@@ -4070,7 +4357,14 @@ const { data } = await client.updateMarketplaceListingVersion(
     "demo_form_link": "string",
     "order": 0,
     "categories": ["string"],
-    "main_category": ["string"]
+    "main_category": ["string"],
+    "background_color": "string",
+    "is_paid": true,
+    "is_internal": true,
+    "resource_cards": ["string"],
+    "journeys": ["string"],
+    "compatible_apps": ["string"],
+    "release_notes": "string"
   },
   "content_published_at": "1970-01-01T00:00:00.000Z",
   "content_published_by": {
@@ -4121,25 +4415,20 @@ const { data } = await client.publishMarketplaceListingVersion(
   "blueprint_id": "string",
   "name": "string",
   "slug": "string",
-  "logo": "string",
   "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
   "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
+  "teaser_thumbnail": "https://example.com/path",
   "details_page_title": "string",
   "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
   "resources_section_description": "string",
   "resources_section_benefits_title": "string",
   "resources_section_benefits_list": "string",
   "resources_section_process_details": "string",
   "partner": "string",
   "partner_subtext": "string",
-  "partner_logo": "string",
+  "partner_logo": "https://example.com/path",
   "partner_website_link": "string",
   "last_updated_on": "string",
   "requires_customer_portal": true,
@@ -4153,6 +4442,13 @@ const { data } = await client.publishMarketplaceListingVersion(
   "order": 0,
   "categories": ["string"],
   "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
   "status": "draft",
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z",
@@ -4164,25 +4460,20 @@ const { data } = await client.publishMarketplaceListingVersion(
     "content": {
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -4195,9 +4486,18 @@ const { data } = await client.publishMarketplaceListingVersion(
       "demo_form_link": "string",
       "order": 0,
       "categories": ["string"],
-      "main_category": ["string"]
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
     }
   },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
   "webflow_item_id": "string",
   "webflow_sync": {
     "status": "ok",
@@ -4212,18 +4512,14 @@ const { data } = await client.publishMarketplaceListingVersion(
 
 ---
 
-### `rollbackMarketplaceListingVersion`
+### `getMarketplaceListingWebflowOptions`
 
-Make an archived version the live version again: pushes it to the Marketplace (Webflow) first, then makes it
-live. When the push fails nothing changes.
+Pick lists (live Webflow items) for the Listing tab's reference fields, cached for 10 minutes
 
-`POST /v1/marketplace-listings/{listing_id}/versions/{version_id}/rollback`
+`GET /v1/marketplace-listings:webflow-options`
 
 ```ts
-const { data } = await client.rollbackMarketplaceListingVersion({
-  listing_id: 'example',
-  version_id: 'example',
-})
+const { data } = await client.getMarketplaceListingWebflowOptions()
 ```
 
 <details>
@@ -4231,94 +4527,48 @@ const { data } = await client.rollbackMarketplaceListingVersion({
 
 ```json
 {
-  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
-  "blueprint_id": "string",
-  "name": "string",
-  "slug": "string",
-  "logo": "string",
-  "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
-  "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
-  "details_page_title": "string",
-  "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
-  "resources_section_description": "string",
-  "resources_section_benefits_title": "string",
-  "resources_section_benefits_list": "string",
-  "resources_section_process_details": "string",
-  "partner": "string",
-  "partner_subtext": "string",
-  "partner_logo": "string",
-  "partner_website_link": "string",
-  "last_updated_on": "string",
-  "requires_customer_portal": true,
-  "process_details_section_title": "string",
-  "is_new_blueprint": true,
-  "available_in": "string",
-  "testimonials": ["string"],
-  "installation_link": "string",
-  "installation_slug": "string",
-  "demo_form_link": "string",
-  "order": 0,
-  "categories": ["string"],
-  "main_category": ["string"],
-  "status": "draft",
-  "created_at": "1970-01-01T00:00:00.000Z",
-  "updated_at": "1970-01-01T00:00:00.000Z",
-  "live": {
-    "version_id": "string",
-    "version_name": "string",
-    "published_at": "1970-01-01T00:00:00.000Z",
-    "installation_link": "string",
-    "content": {
+  "categories": [
+    {
+      "id": "string",
       "name": "string",
-      "slug": "string",
-      "logo": "string",
-      "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
-      "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
-      "details_page_title": "string",
-      "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
-      "resources_section_description": "string",
-      "resources_section_benefits_title": "string",
-      "resources_section_benefits_list": "string",
-      "resources_section_process_details": "string",
-      "partner": "string",
-      "partner_subtext": "string",
-      "partner_logo": "string",
-      "partner_website_link": "string",
-      "last_updated_on": "string",
-      "requires_customer_portal": true,
-      "process_details_section_title": "string",
-      "is_new_blueprint": true,
-      "available_in": "string",
-      "testimonials": ["string"],
-      "installation_link": "string",
-      "installation_slug": "string",
-      "demo_form_link": "string",
-      "order": 0,
-      "categories": ["string"],
-      "main_category": ["string"]
+      "slug": "string"
     }
-  },
-  "webflow_item_id": "string",
-  "webflow_sync": {
-    "status": "ok",
-    "at": "1970-01-01T00:00:00.000Z",
-    "error": "string"
-  },
-  "marketplace_mode": "draft"
+  ],
+  "main_categories": [
+    {
+      "id": "string",
+      "name": "string",
+      "slug": "string"
+    }
+  ],
+  "resource_cards": [
+    {
+      "id": "string",
+      "name": "string",
+      "slug": "string"
+    }
+  ],
+  "journeys": [
+    {
+      "id": "string",
+      "name": "string",
+      "slug": "string"
+    }
+  ],
+  "testimonials": [
+    {
+      "id": "string",
+      "name": "string",
+      "slug": "string"
+    }
+  ],
+  "compatible_apps": [
+    {
+      "id": "string",
+      "name": "string",
+      "slug": "string"
+    }
+  ]
 }
 ```
 
@@ -4347,25 +4597,20 @@ const { data } = await client.syncMarketplaceListing({
   "blueprint_id": "string",
   "name": "string",
   "slug": "string",
-  "logo": "string",
   "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
   "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
+  "teaser_thumbnail": "https://example.com/path",
   "details_page_title": "string",
   "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
   "resources_section_description": "string",
   "resources_section_benefits_title": "string",
   "resources_section_benefits_list": "string",
   "resources_section_process_details": "string",
   "partner": "string",
   "partner_subtext": "string",
-  "partner_logo": "string",
+  "partner_logo": "https://example.com/path",
   "partner_website_link": "string",
   "last_updated_on": "string",
   "requires_customer_portal": true,
@@ -4379,6 +4624,13 @@ const { data } = await client.syncMarketplaceListing({
   "order": 0,
   "categories": ["string"],
   "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
   "status": "draft",
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z",
@@ -4390,25 +4642,20 @@ const { data } = await client.syncMarketplaceListing({
     "content": {
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -4421,9 +4668,138 @@ const { data } = await client.syncMarketplaceListing({
       "demo_form_link": "string",
       "order": 0,
       "categories": ["string"],
-      "main_category": ["string"]
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
     }
   },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
+  "webflow_item_id": "string",
+  "webflow_sync": {
+    "status": "ok",
+    "at": "1970-01-01T00:00:00.000Z",
+    "error": "string"
+  },
+  "marketplace_mode": "draft"
+}
+```
+
+</details>
+
+---
+
+### `unpublishMarketplaceListing`
+
+Takes the listing off the Marketplace: unpublishes its Webflow item first (skipped in `draft`
+marketplace_mode, which never made it live), then archives the live version and sets the listing back to
+`
+
+`POST /v1/marketplace-listings/{listing_id}/unpublish`
+
+```ts
+const { data } = await client.unpublishMarketplaceListing({
+  listing_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "blueprint_id": "string",
+  "name": "string",
+  "slug": "string",
+  "documentation_url": "string",
+  "teaser_short_description": "string",
+  "teaser_thumbnail": "https://example.com/path",
+  "details_page_title": "string",
+  "details_page_description": "string",
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
+  "resources_section_description": "string",
+  "resources_section_benefits_title": "string",
+  "resources_section_benefits_list": "string",
+  "resources_section_process_details": "string",
+  "partner": "string",
+  "partner_subtext": "string",
+  "partner_logo": "https://example.com/path",
+  "partner_website_link": "string",
+  "last_updated_on": "string",
+  "requires_customer_portal": true,
+  "process_details_section_title": "string",
+  "is_new_blueprint": true,
+  "available_in": "string",
+  "testimonials": ["string"],
+  "installation_link": "string",
+  "installation_slug": "string",
+  "demo_form_link": "string",
+  "order": 0,
+  "categories": ["string"],
+  "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
+  "status": "draft",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "live": {
+    "version_id": "string",
+    "version_name": "string",
+    "published_at": "1970-01-01T00:00:00.000Z",
+    "installation_link": "string",
+    "content": {
+      "name": "string",
+      "slug": "string",
+      "documentation_url": "string",
+      "teaser_short_description": "string",
+      "teaser_thumbnail": "https://example.com/path",
+      "details_page_title": "string",
+      "details_page_description": "string",
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
+      "resources_section_description": "string",
+      "resources_section_benefits_title": "string",
+      "resources_section_benefits_list": "string",
+      "resources_section_process_details": "string",
+      "partner": "string",
+      "partner_subtext": "string",
+      "partner_logo": "https://example.com/path",
+      "partner_website_link": "string",
+      "last_updated_on": "string",
+      "requires_customer_portal": true,
+      "process_details_section_title": "string",
+      "is_new_blueprint": true,
+      "available_in": "string",
+      "testimonials": ["string"],
+      "installation_link": "string",
+      "installation_slug": "string",
+      "demo_form_link": "string",
+      "order": 0,
+      "categories": ["string"],
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
+    }
+  },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
   "webflow_item_id": "string",
   "webflow_sync": {
     "status": "ok",
@@ -4460,25 +4836,20 @@ const { data } = await client.publishMarketplaceListingContent({
   "blueprint_id": "string",
   "name": "string",
   "slug": "string",
-  "logo": "string",
   "documentation_url": "string",
-  "pricing_type": "free",
-  "support_email": "string",
-  "portal_description": "string",
-  "teaser_name": "string",
   "teaser_short_description": "string",
-  "teaser_thumbnail": "string",
+  "teaser_thumbnail": "https://example.com/path",
   "details_page_title": "string",
   "details_page_description": "string",
-  "details_page_hero_image": "string",
-  "details_page_carousel": ["string"],
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
   "resources_section_description": "string",
   "resources_section_benefits_title": "string",
   "resources_section_benefits_list": "string",
   "resources_section_process_details": "string",
   "partner": "string",
   "partner_subtext": "string",
-  "partner_logo": "string",
+  "partner_logo": "https://example.com/path",
   "partner_website_link": "string",
   "last_updated_on": "string",
   "requires_customer_portal": true,
@@ -4492,6 +4863,13 @@ const { data } = await client.publishMarketplaceListingContent({
   "order": 0,
   "categories": ["string"],
   "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
   "status": "draft",
   "created_at": "1970-01-01T00:00:00.000Z",
   "updated_at": "1970-01-01T00:00:00.000Z",
@@ -4503,25 +4881,20 @@ const { data } = await client.publishMarketplaceListingContent({
     "content": {
       "name": "string",
       "slug": "string",
-      "logo": "string",
       "documentation_url": "string",
-      "pricing_type": "free",
-      "support_email": "string",
-      "portal_description": "string",
-      "teaser_name": "string",
       "teaser_short_description": "string",
-      "teaser_thumbnail": "string",
+      "teaser_thumbnail": "https://example.com/path",
       "details_page_title": "string",
       "details_page_description": "string",
-      "details_page_hero_image": "string",
-      "details_page_carousel": ["string"],
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
       "resources_section_description": "string",
       "resources_section_benefits_title": "string",
       "resources_section_benefits_list": "string",
       "resources_section_process_details": "string",
       "partner": "string",
       "partner_subtext": "string",
-      "partner_logo": "string",
+      "partner_logo": "https://example.com/path",
       "partner_website_link": "string",
       "last_updated_on": "string",
       "requires_customer_portal": true,
@@ -4534,9 +4907,142 @@ const { data } = await client.publishMarketplaceListingContent({
       "demo_form_link": "string",
       "order": 0,
       "categories": ["string"],
-      "main_category": ["string"]
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
     }
   },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
+  "webflow_item_id": "string",
+  "webflow_sync": {
+    "status": "ok",
+    "at": "1970-01-01T00:00:00.000Z",
+    "error": "string"
+  },
+  "marketplace_mode": "draft"
+}
+```
+
+</details>
+
+---
+
+### `restoreMarketplaceListingContent`
+
+Replaces the listing's text with the listing text a tag of its blueprint (a draft or a release) saved. Only
+the listing's content fields change: no resources are touched, nothing is published or pushe
+
+`POST /v1/marketplace-listings/{listing_id}/restore-content`
+
+```ts
+const { data } = await client.restoreMarketplaceListingContent(
+  {
+    listing_id: 'example',
+  },
+  {
+    tag_id: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "blueprint_id": "string",
+  "name": "string",
+  "slug": "string",
+  "documentation_url": "string",
+  "teaser_short_description": "string",
+  "teaser_thumbnail": "https://example.com/path",
+  "details_page_title": "string",
+  "details_page_description": "string",
+  "details_page_hero_image": "https://example.com/path",
+  "details_page_carousel": ["https://example.com/path"],
+  "resources_section_description": "string",
+  "resources_section_benefits_title": "string",
+  "resources_section_benefits_list": "string",
+  "resources_section_process_details": "string",
+  "partner": "string",
+  "partner_subtext": "string",
+  "partner_logo": "https://example.com/path",
+  "partner_website_link": "string",
+  "last_updated_on": "string",
+  "requires_customer_portal": true,
+  "process_details_section_title": "string",
+  "is_new_blueprint": true,
+  "available_in": "string",
+  "testimonials": ["string"],
+  "installation_link": "string",
+  "installation_slug": "string",
+  "demo_form_link": "string",
+  "order": 0,
+  "categories": ["string"],
+  "main_category": ["string"],
+  "background_color": "string",
+  "is_paid": true,
+  "is_internal": true,
+  "resource_cards": ["string"],
+  "journeys": ["string"],
+  "compatible_apps": ["string"],
+  "release_notes": "string",
+  "status": "draft",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "live": {
+    "version_id": "string",
+    "version_name": "string",
+    "published_at": "1970-01-01T00:00:00.000Z",
+    "installation_link": "string",
+    "content": {
+      "name": "string",
+      "slug": "string",
+      "documentation_url": "string",
+      "teaser_short_description": "string",
+      "teaser_thumbnail": "https://example.com/path",
+      "details_page_title": "string",
+      "details_page_description": "string",
+      "details_page_hero_image": "https://example.com/path",
+      "details_page_carousel": ["https://example.com/path"],
+      "resources_section_description": "string",
+      "resources_section_benefits_title": "string",
+      "resources_section_benefits_list": "string",
+      "resources_section_process_details": "string",
+      "partner": "string",
+      "partner_subtext": "string",
+      "partner_logo": "https://example.com/path",
+      "partner_website_link": "string",
+      "last_updated_on": "string",
+      "requires_customer_portal": true,
+      "process_details_section_title": "string",
+      "is_new_blueprint": true,
+      "available_in": "string",
+      "testimonials": ["string"],
+      "installation_link": "string",
+      "installation_slug": "string",
+      "demo_form_link": "string",
+      "order": 0,
+      "categories": ["string"],
+      "main_category": ["string"],
+      "background_color": "string",
+      "is_paid": true,
+      "is_internal": true,
+      "resource_cards": ["string"],
+      "journeys": ["string"],
+      "compatible_apps": ["string"],
+      "release_notes": "string"
+    }
+  },
+  "base_tag_id": "string",
+  "has_unsaved_changes": true,
   "webflow_item_id": "string",
   "webflow_sync": {
     "status": "ok",
@@ -4565,9 +5071,13 @@ const { data } = await client.createBlueprintTag(
     blueprint_id: 'example',
   },
   {
+    kind: 'release',
     name: '1.2.0',
     note: 'string',
-    from_tag_id: 'string'
+    from_tag_id: 'string',
+    publish: {
+      update_note: 'string'
+    }
   },
 )
 ```
@@ -4576,7 +5086,7 @@ const { data } = await client.createBlueprintTag(
 
 ### `listBlueprintTags`
 
-Tags of the blueprint, newest first
+Tags of the blueprint, newest first, with their Marketplace state and whether they are the listing's base
 
 `GET /v3/blueprint-manifest/blueprints/{blueprint_id}/tags`
 
@@ -4622,6 +5132,56 @@ const { data } = await client.listBlueprintTags({
         "destination_org_id": "string",
         "destination_blueprint_id": "string",
         "status": "string"
+      },
+      "listing": {
+        "name": "string",
+        "slug": "string",
+        "documentation_url": "string",
+        "teaser_short_description": "string",
+        "teaser_thumbnail": "https://example.com/path",
+        "details_page_title": "string",
+        "details_page_description": "string",
+        "details_page_hero_image": "https://example.com/path",
+        "details_page_carousel": ["https://example.com/path"],
+        "resources_section_description": "string",
+        "resources_section_benefits_title": "string",
+        "resources_section_benefits_list": "string",
+        "resources_section_process_details": "string",
+        "partner": "string",
+        "partner_subtext": "string",
+        "partner_logo": "https://example.com/path",
+        "partner_website_link": "string",
+        "last_updated_on": "string",
+        "requires_customer_portal": true,
+        "process_details_section_title": "string",
+        "is_new_blueprint": true,
+        "available_in": "string",
+        "testimonials": ["string"],
+        "installation_link": "string",
+        "installation_slug": "string",
+        "demo_form_link": "string",
+        "order": 0,
+        "categories": ["string"],
+        "main_category": ["string"],
+        "background_color": "string",
+        "is_paid": true,
+        "is_internal": true,
+        "resource_cards": ["string"],
+        "journeys": ["string"],
+        "compatible_apps": ["string"],
+        "release_notes": "string"
+      },
+      "marketplace_state": "live",
+      "is_base": true,
+      "publish": {
+        "update_note": "string"
+      },
+      "publish_result": {
+        "status": "published",
+        "at": "1970-01-01T00:00:00.000Z",
+        "version_id": "string",
+        "error": "string",
+        "detail": "string"
       }
     }
   ]
@@ -4634,7 +5194,7 @@ const { data } = await client.listBlueprintTags({
 
 ### `getBlueprintTag`
 
-A release or sync tag of the blueprint, with its build status
+A tag of the blueprint, with its build status, Marketplace state and whether it is the listing's base
 
 `GET /v3/blueprint-manifest/blueprints/{blueprint_id}/tags/{tag_id}`
 
@@ -4678,6 +5238,56 @@ const { data } = await client.getBlueprintTag({
     "destination_org_id": "string",
     "destination_blueprint_id": "string",
     "status": "string"
+  },
+  "listing": {
+    "name": "string",
+    "slug": "string",
+    "documentation_url": "string",
+    "teaser_short_description": "string",
+    "teaser_thumbnail": "https://example.com/path",
+    "details_page_title": "string",
+    "details_page_description": "string",
+    "details_page_hero_image": "https://example.com/path",
+    "details_page_carousel": ["https://example.com/path"],
+    "resources_section_description": "string",
+    "resources_section_benefits_title": "string",
+    "resources_section_benefits_list": "string",
+    "resources_section_process_details": "string",
+    "partner": "string",
+    "partner_subtext": "string",
+    "partner_logo": "https://example.com/path",
+    "partner_website_link": "string",
+    "last_updated_on": "string",
+    "requires_customer_portal": true,
+    "process_details_section_title": "string",
+    "is_new_blueprint": true,
+    "available_in": "string",
+    "testimonials": ["string"],
+    "installation_link": "string",
+    "installation_slug": "string",
+    "demo_form_link": "string",
+    "order": 0,
+    "categories": ["string"],
+    "main_category": ["string"],
+    "background_color": "string",
+    "is_paid": true,
+    "is_internal": true,
+    "resource_cards": ["string"],
+    "journeys": ["string"],
+    "compatible_apps": ["string"],
+    "release_notes": "string"
+  },
+  "marketplace_state": "live",
+  "is_base": true,
+  "publish": {
+    "update_note": "string"
+  },
+  "publish_result": {
+    "status": "published",
+    "at": "1970-01-01T00:00:00.000Z",
+    "version_id": "string",
+    "error": "string",
+    "detail": "string"
   }
 }
 ```
@@ -4688,7 +5298,8 @@ const { data } = await client.getBlueprintTag({
 
 ### `deleteBlueprintTag`
 
-Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept.
+Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept. Deleting the
+listing's base draft moves the base to the newest remaining draft, or clears it.
 
 `DELETE /v3/blueprint-manifest/blueprints/{blueprint_id}/tags/{tag_id}`
 
@@ -4720,6 +5331,70 @@ const { data } = await client.downloadBlueprintTag({
 ```json
 {
   "download_url": "string"
+}
+```
+
+</details>
+
+---
+
+### `getBlueprintTagChanges`
+
+What changed in a tag's resources since another tag of the blueprint, payload by payload: resources
+added, removed and changed (with the changed field paths), and the version bump the changes call for
+
+`GET /v3/blueprint-manifest/blueprints/{blueprint_id}/tags/{tag_id}/changes`
+
+```ts
+const { data } = await client.getBlueprintTagChanges({
+  blueprint_id: 'example',
+  tag_id: 'example',
+  since_tag_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "tag_id": "string",
+  "since": {
+    "tag_id": "string",
+    "name": "string",
+    "kind": "release",
+    "live": true
+  },
+  "counts": {
+    "added": 0,
+    "removed": 0,
+    "changed": 0,
+    "unchanged": 0
+  },
+  "bump": "major",
+  "suggested_version": "string",
+  "reasons": [
+    {
+      "bump": "major",
+      "message": "string",
+      "resource": {
+        "type": "string",
+        "id": "string",
+        "name": "string"
+      }
+    }
+  ],
+  "resources": [
+    {
+      "type": "string",
+      "id": "string",
+      "name": "string",
+      "change": "added",
+      "previous_name": "string",
+      "paths": ["string"],
+      "paths_truncated": true
+    }
+  ]
 }
 ```
 
@@ -6652,7 +7327,8 @@ const { data } = await client.getBlueprintTestSuite({
       "latest": {},
       "main_resource": {},
       "resource_types": ["string"],
-      "resource_count": 0
+      "resource_count": 0,
+      "resource_ids": ["string"]
     }
   ],
   "summary": {
@@ -6809,7 +7485,7 @@ const { data } = await client.getBlueprintTestSuiteRun({
 
 ### `createBlueprintGraphSuggestions`
 
-Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.
+Generate engine-verified test suggestions from the blueprint configuration graph. Without `resource_ids` the generation covers every subject of the blueprint. With `resource_ids` it is focused: only s
 
 `POST /v2/blueprint-manifest/blueprints/{blueprint_id}/test-suite/suggestions`
 
@@ -6818,7 +7494,9 @@ const { data } = await client.createBlueprintGraphSuggestions(
   {
     blueprint_id: 'example',
   },
-  {},
+  {
+    resource_ids: ['string']
+  },
 )
 ```
 
@@ -6852,6 +7530,7 @@ const { data } = await client.getBlueprintGraphSuggestions({
     "code": "string",
     "retriable": true
   },
+  "resource_ids": ["string"],
   "prompt_version": "string",
   "model": "string",
   "digest": "string",
@@ -7045,6 +7724,114 @@ const { data } = await client.acceptBlueprintGraphSuggestions(
     }
   ],
   "accepted_ids": ["string"]
+}
+```
+
+</details>
+
+---
+
+### `cancelBlueprintGraphSuggestions`
+
+Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-ca
+
+`POST /v2/blueprint-manifest/blueprints/{blueprint_id}/test-suite/suggestions/{generation_id}/cancel`
+
+```ts
+const { data } = await client.cancelBlueprintGraphSuggestions({
+  blueprint_id: 'example',
+  generation_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "status": "pending",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "error": {
+    "code": "string",
+    "retriable": true
+  },
+  "resource_ids": ["string"],
+  "prompt_version": "string",
+  "model": "string",
+  "digest": "string",
+  "total": 0,
+  "counts_by_shape": {
+    "journey_starts_workflow": 0,
+    "event_sends_email": 0,
+    "step_logic": 0,
+    "answer_options": 0,
+    "process_order": 0,
+    "catalog_structure": 0,
+    "other": 0
+  },
+  "excluded": [
+    {
+      "reason": "invalid",
+      "count": 0
+    }
+  ],
+  "unreadable": [
+    {
+      "type": "string",
+      "id": "string",
+      "reason": "string"
+    }
+  ],
+  "incomplete_subjects": [
+    {
+      "node_id": "string",
+      "resource_id": "string",
+      "resource_type": "string",
+      "reason": "step_cap"
+    }
+  ],
+  "items": [
+    {
+      "id": "string",
+      "shape": "journey_starts_workflow",
+      "subject": {},
+      "clauses": [],
+      "sentences": [],
+      "titles": {},
+      "covered_by": {},
+      "why_code": "untested_resource",
+      "main_resource": {},
+      "resource_types": ["string"]
+    }
+  ],
+  "problems": [
+    {
+      "id": "string",
+      "shape": "journey_starts_workflow",
+      "subject": {},
+      "clauses": [],
+      "sentences": [],
+      "titles": {},
+      "covered_by": {},
+      "why_code": "untested_resource",
+      "main_resource": {},
+      "resource_types": ["string"],
+      "results": []
+    }
+  ],
+  "problems_total": 0,
+  "next_cursor": "string",
+  "flows": [
+    {
+      "id": "string",
+      "name": "string",
+      "status": "pending",
+      "reason": "deadline",
+      "offered": 0
+    }
+  ],
+  "deadline": 0
 }
 ```
 
@@ -7516,14 +8303,2114 @@ const { data } = await client.submitBlueprintTestSuggestionPart(
 
 ---
 
+### `listUseCaseTestCases`
+
+Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases`
+
+```ts
+const { data } = await client.listUseCaseTestCases({
+  use_case_id: 'example',
+  limit: 1,
+  cursor: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "blueprint_id": "string",
+      "org_id": "string",
+      "schema_version": 1,
+      "revision": 1,
+      "title": "string",
+      "expectation": "string",
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "created_by": {
+        "name": "manifest@epilot.cloud",
+        "org_id": "911690",
+        "user_id": "11001045",
+        "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+      },
+      "updated_at": "1970-01-01T00:00:00.000Z",
+      "updated_by": {
+        "name": "manifest@epilot.cloud",
+        "org_id": "911690",
+        "user_id": "11001045",
+        "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+      },
+      "deleted_at": "1970-01-01T00:00:00.000Z",
+      "confirmation": {
+        "schema_version": "1",
+        "interpretation": {
+          "schema_version": "1",
+          "clauses": [
+            {
+              "source_text": "string",
+              "status": "supported",
+              "assertions": [
+                {
+                  "operator": "resource_included",
+                  "target_key": "string"
+                }
+              ],
+              "reason": "string"
+            }
+          ]
+        },
+        "catalog": [
+          {
+            "key": "string",
+            "type": "string",
+            "id": "string",
+            "label": "string",
+            "membership_state": "included",
+            "capabilities": ["resource_included"],
+            "tasks": [
+              {
+                "key": "string",
+                "label": "string",
+                "capabilities": ["workflow_task_required"]
+              }
+            ]
+          }
+        ],
+        "proposal_hash": "string",
+        "expectation_sha256": "string",
+        "interpreter_version": "string",
+        "confirmed_by": {
+          "name": "manifest@epilot.cloud",
+          "org_id": "911690",
+          "user_id": "11001045",
+          "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+        },
+        "confirmed_at": "1970-01-01T00:00:00.000Z",
+        "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      },
+      "clauses": [
+        {}
+      ],
+      "clauses_hash": "string",
+      "clauses_revision": 1,
+      "title_key": {},
+      "titles": {
+        "en": "string",
+        "de": "string"
+      },
+      "origin": {},
+      "needs_reinterpretation": {
+        "reason": "string"
+      }
+    }
+  ],
+  "next_cursor": "string"
+}
+```
+
+</details>
+
+---
+
+### `createUseCaseTestCase`
+
+Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases`
+
+```ts
+const { data } = await client.createUseCaseTestCase(
+  {
+    use_case_id: 'example',
+  },
+  {
+    title: 'string',
+    expectation: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "blueprint_id": "string",
+  "org_id": "string",
+  "schema_version": 1,
+  "revision": 1,
+  "title": "string",
+  "expectation": "string",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "updated_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "deleted_at": "1970-01-01T00:00:00.000Z",
+  "confirmation": {
+    "schema_version": "1",
+    "interpretation": {
+      "schema_version": "1",
+      "clauses": [
+        {
+          "source_text": "string",
+          "status": "supported",
+          "assertions": [
+            {
+              "operator": "resource_included",
+              "target_key": "string"
+            }
+          ],
+          "reason": "string"
+        }
+      ]
+    },
+    "catalog": [
+      {
+        "key": "string",
+        "type": "string",
+        "id": "string",
+        "label": "string",
+        "membership_state": "included",
+        "capabilities": ["resource_included"],
+        "tasks": [
+          {
+            "key": "string",
+            "label": "string",
+            "capabilities": ["workflow_task_required"]
+          }
+        ]
+      }
+    ],
+    "proposal_hash": "string",
+    "expectation_sha256": "string",
+    "interpreter_version": "string",
+    "confirmed_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "confirmed_at": "1970-01-01T00:00:00.000Z",
+    "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  },
+  "clauses": [
+    {}
+  ],
+  "clauses_hash": "string",
+  "clauses_revision": 1,
+  "title_key": {},
+  "titles": {
+    "en": "string",
+    "de": "string"
+  },
+  "origin": {},
+  "needs_reinterpretation": {
+    "reason": "string"
+  }
+}
+```
+
+</details>
+
+---
+
+### `getUseCaseTestCase`
+
+Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}`
+
+```ts
+const { data } = await client.getUseCaseTestCase({
+  use_case_id: 'example',
+  test_case_id: 'example',
+  revision: 1,
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "blueprint_id": "string",
+  "org_id": "string",
+  "schema_version": 1,
+  "revision": 1,
+  "title": "string",
+  "expectation": "string",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "updated_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "deleted_at": "1970-01-01T00:00:00.000Z",
+  "confirmation": {
+    "schema_version": "1",
+    "interpretation": {
+      "schema_version": "1",
+      "clauses": [
+        {
+          "source_text": "string",
+          "status": "supported",
+          "assertions": [
+            {
+              "operator": "resource_included",
+              "target_key": "string"
+            }
+          ],
+          "reason": "string"
+        }
+      ]
+    },
+    "catalog": [
+      {
+        "key": "string",
+        "type": "string",
+        "id": "string",
+        "label": "string",
+        "membership_state": "included",
+        "capabilities": ["resource_included"],
+        "tasks": [
+          {
+            "key": "string",
+            "label": "string",
+            "capabilities": ["workflow_task_required"]
+          }
+        ]
+      }
+    ],
+    "proposal_hash": "string",
+    "expectation_sha256": "string",
+    "interpreter_version": "string",
+    "confirmed_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "confirmed_at": "1970-01-01T00:00:00.000Z",
+    "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  },
+  "clauses": [
+    {}
+  ],
+  "clauses_hash": "string",
+  "clauses_revision": 1,
+  "title_key": {},
+  "titles": {
+    "en": "string",
+    "de": "string"
+  },
+  "origin": {},
+  "needs_reinterpretation": {
+    "reason": "string"
+  }
+}
+```
+
+</details>
+
+---
+
+### `updateUseCaseTestCase`
+
+Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+
+`PUT /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}`
+
+```ts
+const { data } = await client.updateUseCaseTestCase(
+  {
+    use_case_id: 'example',
+    test_case_id: 'example',
+  },
+  {
+    title: 'string',
+    expectation: 'string',
+    expected_revision: 1
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "blueprint_id": "string",
+  "org_id": "string",
+  "schema_version": 1,
+  "revision": 1,
+  "title": "string",
+  "expectation": "string",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "updated_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "deleted_at": "1970-01-01T00:00:00.000Z",
+  "confirmation": {
+    "schema_version": "1",
+    "interpretation": {
+      "schema_version": "1",
+      "clauses": [
+        {
+          "source_text": "string",
+          "status": "supported",
+          "assertions": [
+            {
+              "operator": "resource_included",
+              "target_key": "string"
+            }
+          ],
+          "reason": "string"
+        }
+      ]
+    },
+    "catalog": [
+      {
+        "key": "string",
+        "type": "string",
+        "id": "string",
+        "label": "string",
+        "membership_state": "included",
+        "capabilities": ["resource_included"],
+        "tasks": [
+          {
+            "key": "string",
+            "label": "string",
+            "capabilities": ["workflow_task_required"]
+          }
+        ]
+      }
+    ],
+    "proposal_hash": "string",
+    "expectation_sha256": "string",
+    "interpreter_version": "string",
+    "confirmed_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "confirmed_at": "1970-01-01T00:00:00.000Z",
+    "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  },
+  "clauses": [
+    {}
+  ],
+  "clauses_hash": "string",
+  "clauses_revision": 1,
+  "title_key": {},
+  "titles": {
+    "en": "string",
+    "de": "string"
+  },
+  "origin": {},
+  "needs_reinterpretation": {
+    "reason": "string"
+  }
+}
+```
+
+</details>
+
+---
+
+### `deleteUseCaseTestCase`
+
+Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+
+`DELETE /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}`
+
+```ts
+const { data } = await client.deleteUseCaseTestCase({
+  use_case_id: 'example',
+  test_case_id: 'example',
+  expected_revision: 1,
+})
+```
+
+---
+
+### `batchDeleteUseCaseTestCases`
+
+Delete up to 100 test cases of the blueprint in one request. Each case is deleted exactly like deleteBlueprintTestCase (own revision check, never all-or-nothing across cases); every requested id is re
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases:batchDelete`
+
+```ts
+const { data } = await client.batchDeleteUseCaseTestCases(
+  {
+    use_case_id: 'example',
+  },
+  {
+    cases: [
+      {
+        id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+        expected_revision: 1
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "deleted": ["string"],
+  "conflicts": ["string"],
+  "not_found": ["string"]
+}
+```
+
+</details>
+
+---
+
+### `duplicateUseCaseTestCase`
+
+Copy a v2 test case of the blueprint into a new test case that keeps the source's clauses. Requires the blueprint-test-cases organization feature flag.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/duplicate`
+
+```ts
+const { data } = await client.duplicateUseCaseTestCase(
+  {
+    use_case_id: 'example',
+    test_case_id: 'example',
+  },
+  {
+    title: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "blueprint_id": "string",
+  "org_id": "string",
+  "schema_version": 1,
+  "revision": 1,
+  "title": "string",
+  "expectation": "string",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "updated_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "deleted_at": "1970-01-01T00:00:00.000Z",
+  "confirmation": {
+    "schema_version": "1",
+    "interpretation": {
+      "schema_version": "1",
+      "clauses": [
+        {
+          "source_text": "string",
+          "status": "supported",
+          "assertions": [
+            {
+              "operator": "resource_included",
+              "target_key": "string"
+            }
+          ],
+          "reason": "string"
+        }
+      ]
+    },
+    "catalog": [
+      {
+        "key": "string",
+        "type": "string",
+        "id": "string",
+        "label": "string",
+        "membership_state": "included",
+        "capabilities": ["resource_included"],
+        "tasks": [
+          {
+            "key": "string",
+            "label": "string",
+            "capabilities": ["workflow_task_required"]
+          }
+        ]
+      }
+    ],
+    "proposal_hash": "string",
+    "expectation_sha256": "string",
+    "interpreter_version": "string",
+    "confirmed_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "confirmed_at": "1970-01-01T00:00:00.000Z",
+    "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  },
+  "clauses": [
+    {}
+  ],
+  "clauses_hash": "string",
+  "clauses_revision": 1,
+  "title_key": {},
+  "titles": {
+    "en": "string",
+    "de": "string"
+  },
+  "origin": {},
+  "needs_reinterpretation": {
+    "reason": "string"
+  }
+}
+```
+
+</details>
+
+---
+
+### `getSourceTestOperationForUseCase`
+
+Read a source-only generation or manual run. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-operations/{run_id}`
+
+```ts
+const { data } = await client.getSourceTestOperationForUseCase({
+  use_case_id: 'example',
+  test_case_id: 'example',
+  run_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "operation_kind": "generate",
+  "run": {
+    "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "org_id": "string",
+    "blueprint_id": "string",
+    "incarnation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "test_case_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "test_revision": 1,
+    "expectation": "string",
+    "title": "string",
+    "created_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "expires_at": "1970-01-01T00:00:00.000Z",
+    "status": "queued",
+    "confirmation_hash": "string",
+    "membership_fingerprint": "string",
+    "result": {
+      "verdict": "PASSED",
+      "checks": [],
+      "coverage": {},
+      "fingerprints": {},
+      "evaluator_version": "1",
+      "checked_at": "1970-01-01T00:00:00.000Z",
+      "evidence": [],
+      "evidence_omitted_count": 0,
+      "dependency_validation": {},
+      "interpretation_proposal": {},
+      "requires_confirmation": true
+    },
+    "error": {
+      "code": "expired"
+    },
+    "superseded": true,
+    "stale": true
+  }
+}
+```
+
+</details>
+
+---
+
+### `createSourceConfirmedRunForUseCase`
+
+Evaluate previously confirmed checks against the source Blueprint only. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-confirmed-runs`
+
+```ts
+const { data } = await client.createSourceConfirmedRunForUseCase(
+  {
+    use_case_id: 'example',
+    test_case_id: 'example',
+  },
+  {
+    expected_revision: 1
+  },
+)
+```
+
+---
+
+### `createUseCaseTestRun`
+
+Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs`
+
+```ts
+const { data } = await client.createUseCaseTestRun(
+  {
+    use_case_id: 'example',
+    test_case_id: 'example',
+  },
+  {
+    expected_revision: 1
+  },
+)
+```
+
+---
+
+### `listUseCaseTestRuns`
+
+Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs`
+
+```ts
+const { data } = await client.listUseCaseTestRuns({
+  use_case_id: 'example',
+  test_case_id: 'example',
+  limit: 1,
+  cursor: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "org_id": "string",
+      "blueprint_id": "string",
+      "incarnation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "test_case_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "test_revision": 1,
+      "expectation": "string",
+      "title": "string",
+      "created_by": {},
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "expires_at": "1970-01-01T00:00:00.000Z",
+      "status": "queued",
+      "confirmation_hash": "string",
+      "membership_fingerprint": "string",
+      "result": {},
+      "error": {},
+      "superseded": true,
+      "stale": true
+    }
+  ],
+  "next_cursor": "string"
+}
+```
+
+</details>
+
+---
+
+### `getUseCaseTestRun`
+
+Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs/{run_id}`
+
+```ts
+const { data } = await client.getUseCaseTestRun({
+  use_case_id: 'example',
+  test_case_id: 'example',
+  run_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "org_id": "string",
+  "blueprint_id": "string",
+  "incarnation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "test_case_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "test_revision": 1,
+  "expectation": "string",
+  "title": "string",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "expires_at": "1970-01-01T00:00:00.000Z",
+  "status": "queued",
+  "confirmation_hash": "string",
+  "membership_fingerprint": "string",
+  "result": {
+    "verdict": "PASSED",
+    "checks": [
+      {}
+    ],
+    "coverage": {
+      "complete": true,
+      "boundaries": [],
+      "supported_clauses": 0,
+      "total_clauses": 1
+    },
+    "fingerprints": {},
+    "evaluator_version": "1",
+    "checked_at": "1970-01-01T00:00:00.000Z",
+    "evidence": [
+      {}
+    ],
+    "evidence_omitted_count": 0,
+    "dependency_validation": {
+      "scope": "related_resources",
+      "verdict": "PASSED",
+      "checks": [],
+      "boundaries": [],
+      "omitted_count": 0
+    },
+    "interpretation_proposal": {
+      "schema_version": "1",
+      "interpretation": {},
+      "catalog": [],
+      "proposal_hash": "string",
+      "expectation_sha256": "string",
+      "interpreter_version": "string",
+      "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+    },
+    "requires_confirmation": true
+  },
+  "error": {
+    "code": "expired"
+  },
+  "superseded": true,
+  "stale": true
+}
+```
+
+</details>
+
+---
+
+### `getUseCaseTestSuite`
+
+The v2 test cases of the blueprint with their current latest suite result (stale results never count as passed) and a summary over all cases. Requires the blueprint-test-cases organization feature fla
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite`
+
+```ts
+const { data } = await client.getUseCaseTestSuite({
+  use_case_id: 'example',
+  limit: 1,
+  cursor: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "cases": [
+    {
+      "case": {},
+      "latest": {},
+      "main_resource": {},
+      "resource_types": ["string"],
+      "resource_count": 0,
+      "resource_ids": ["string"]
+    }
+  ],
+  "summary": {
+    "passed": 0,
+    "failed": 0,
+    "cannot_verify": 0,
+    "never_run": 0,
+    "stale": 0,
+    "needs_reinterpretation": 0
+  },
+  "active_run": {
+    "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "created_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "case_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+    "status": "queued",
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "finished_at": "1970-01-01T00:00:00.000Z",
+    "digest": "string",
+    "unreadable": [
+      {}
+    ],
+    "counts": {
+      "passed": 0,
+      "failed": 0,
+      "cannot_verify": 0,
+      "superseded": 0
+    },
+    "skipped_v1": 0,
+    "membership_fingerprint": "string",
+    "error": "string"
+  },
+  "last_run": {
+    "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "created_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "case_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+    "status": "queued",
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "finished_at": "1970-01-01T00:00:00.000Z",
+    "digest": "string",
+    "unreadable": [
+      {}
+    ],
+    "counts": {
+      "passed": 0,
+      "failed": 0,
+      "cannot_verify": 0,
+      "superseded": 0
+    },
+    "skipped_v1": 0,
+    "membership_fingerprint": "string",
+    "error": "string"
+  },
+  "latest_suggestions": {
+    "generation_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "status": "running",
+    "created_at": "1970-01-01T00:00:00.000Z"
+  },
+  "coverage": {
+    "covered": 0,
+    "total": 0,
+    "untested": [
+      {}
+    ]
+  },
+  "next_cursor": "string"
+}
+```
+
+</details>
+
+---
+
+### `createUseCaseTestSuiteRun`
+
+Run every v2 test case of the blueprint against one configuration snapshot. Requires the blueprint-test-cases organization feature flag.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs`
+
+```ts
+const { data } = await client.createUseCaseTestSuiteRun(
+  {
+    use_case_id: 'example',
+  },
+  {
+    case_ids: ['3fa85f64-5717-4562-b3fc-2c963f66afa6']
+  },
+)
+```
+
+---
+
+### `getUseCaseTestSuiteRun`
+
+Read a suite run. Requires the blueprint-test-cases organization feature flag.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs/{run_id}`
+
+```ts
+const { data } = await client.getUseCaseTestSuiteRun({
+  use_case_id: 'example',
+  run_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "case_ids": ["3fa85f64-5717-4562-b3fc-2c963f66afa6"],
+  "status": "queued",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "finished_at": "1970-01-01T00:00:00.000Z",
+  "digest": "string",
+  "unreadable": [
+    {
+      "type": "string",
+      "id": "string",
+      "reason": "string"
+    }
+  ],
+  "counts": {
+    "passed": 0,
+    "failed": 0,
+    "cannot_verify": 0,
+    "superseded": 0
+  },
+  "skipped_v1": 0,
+  "membership_fingerprint": "string",
+  "error": "string"
+}
+```
+
+</details>
+
+---
+
+### `createUseCaseGraphSuggestions`
+
+Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions`
+
+```ts
+const { data } = await client.createUseCaseGraphSuggestions(
+  {
+    use_case_id: 'example',
+  },
+  {
+    resource_ids: ['string']
+  },
+)
+```
+
+---
+
+### `getUseCaseGraphSuggestions`
+
+Read a graph suggestion generation and a page of its suggestions. Requires the blueprint-test-cases organization feature flag.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}`
+
+```ts
+const { data } = await client.getUseCaseGraphSuggestions({
+  use_case_id: 'example',
+  generation_id: 'example',
+  shape: 'example',
+  limit: 1,
+  cursor: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "status": "pending",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "error": {
+    "code": "string",
+    "retriable": true
+  },
+  "resource_ids": ["string"],
+  "prompt_version": "string",
+  "model": "string",
+  "digest": "string",
+  "total": 0,
+  "counts_by_shape": {
+    "journey_starts_workflow": 0,
+    "event_sends_email": 0,
+    "step_logic": 0,
+    "answer_options": 0,
+    "process_order": 0,
+    "catalog_structure": 0,
+    "other": 0
+  },
+  "excluded": [
+    {
+      "reason": "invalid",
+      "count": 0
+    }
+  ],
+  "unreadable": [
+    {
+      "type": "string",
+      "id": "string",
+      "reason": "string"
+    }
+  ],
+  "incomplete_subjects": [
+    {
+      "node_id": "string",
+      "resource_id": "string",
+      "resource_type": "string",
+      "reason": "step_cap"
+    }
+  ],
+  "items": [
+    {
+      "id": "string",
+      "shape": "journey_starts_workflow",
+      "subject": {},
+      "clauses": [],
+      "sentences": [],
+      "titles": {},
+      "covered_by": {},
+      "why_code": "untested_resource",
+      "main_resource": {},
+      "resource_types": ["string"]
+    }
+  ],
+  "problems": [
+    {
+      "id": "string",
+      "shape": "journey_starts_workflow",
+      "subject": {},
+      "clauses": [],
+      "sentences": [],
+      "titles": {},
+      "covered_by": {},
+      "why_code": "untested_resource",
+      "main_resource": {},
+      "resource_types": ["string"],
+      "results": []
+    }
+  ],
+  "problems_total": 0,
+  "next_cursor": "string",
+  "flows": [
+    {
+      "id": "string",
+      "name": "string",
+      "status": "pending",
+      "reason": "deadline",
+      "offered": 0
+    }
+  ],
+  "deadline": 0
+}
+```
+
+</details>
+
+---
+
+### `acceptUseCaseGraphSuggestions`
+
+Accept suggestions as v2 test cases. Idempotent per suggestion id. Requires the blueprint-test-cases organization feature flag.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/accept`
+
+```ts
+const { data } = await client.acceptUseCaseGraphSuggestions(
+  {
+    use_case_id: 'example',
+    generation_id: 'example',
+  },
+  {
+    suggestion_ids: ['string']
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "blueprint_id": "string",
+      "org_id": "string",
+      "schema_version": 1,
+      "revision": 1,
+      "title": "string",
+      "expectation": "string",
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "created_by": {
+        "name": "manifest@epilot.cloud",
+        "org_id": "911690",
+        "user_id": "11001045",
+        "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+      },
+      "updated_at": "1970-01-01T00:00:00.000Z",
+      "updated_by": {
+        "name": "manifest@epilot.cloud",
+        "org_id": "911690",
+        "user_id": "11001045",
+        "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+      },
+      "deleted_at": "1970-01-01T00:00:00.000Z",
+      "confirmation": {
+        "schema_version": "1",
+        "interpretation": {
+          "schema_version": "1",
+          "clauses": [
+            {
+              "source_text": "string",
+              "status": "supported",
+              "assertions": [
+                {
+                  "operator": "resource_included",
+                  "target_key": "string"
+                }
+              ],
+              "reason": "string"
+            }
+          ]
+        },
+        "catalog": [
+          {
+            "key": "string",
+            "type": "string",
+            "id": "string",
+            "label": "string",
+            "membership_state": "included",
+            "capabilities": ["resource_included"],
+            "tasks": [
+              {
+                "key": "string",
+                "label": "string",
+                "capabilities": ["workflow_task_required"]
+              }
+            ]
+          }
+        ],
+        "proposal_hash": "string",
+        "expectation_sha256": "string",
+        "interpreter_version": "string",
+        "confirmed_by": {
+          "name": "manifest@epilot.cloud",
+          "org_id": "911690",
+          "user_id": "11001045",
+          "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+        },
+        "confirmed_at": "1970-01-01T00:00:00.000Z",
+        "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+      },
+      "clauses": [
+        {}
+      ],
+      "clauses_hash": "string",
+      "clauses_revision": 1,
+      "title_key": {},
+      "titles": {
+        "en": "string",
+        "de": "string"
+      },
+      "origin": {},
+      "needs_reinterpretation": {
+        "reason": "string"
+      }
+    }
+  ],
+  "accepted_ids": ["string"]
+}
+```
+
+</details>
+
+---
+
+### `cancelUseCaseGraphSuggestions`
+
+Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-ca
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/cancel`
+
+```ts
+const { data } = await client.cancelUseCaseGraphSuggestions({
+  use_case_id: 'example',
+  generation_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "status": "pending",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "error": {
+    "code": "string",
+    "retriable": true
+  },
+  "resource_ids": ["string"],
+  "prompt_version": "string",
+  "model": "string",
+  "digest": "string",
+  "total": 0,
+  "counts_by_shape": {
+    "journey_starts_workflow": 0,
+    "event_sends_email": 0,
+    "step_logic": 0,
+    "answer_options": 0,
+    "process_order": 0,
+    "catalog_structure": 0,
+    "other": 0
+  },
+  "excluded": [
+    {
+      "reason": "invalid",
+      "count": 0
+    }
+  ],
+  "unreadable": [
+    {
+      "type": "string",
+      "id": "string",
+      "reason": "string"
+    }
+  ],
+  "incomplete_subjects": [
+    {
+      "node_id": "string",
+      "resource_id": "string",
+      "resource_type": "string",
+      "reason": "step_cap"
+    }
+  ],
+  "items": [
+    {
+      "id": "string",
+      "shape": "journey_starts_workflow",
+      "subject": {},
+      "clauses": [],
+      "sentences": [],
+      "titles": {},
+      "covered_by": {},
+      "why_code": "untested_resource",
+      "main_resource": {},
+      "resource_types": ["string"]
+    }
+  ],
+  "problems": [
+    {
+      "id": "string",
+      "shape": "journey_starts_workflow",
+      "subject": {},
+      "clauses": [],
+      "sentences": [],
+      "titles": {},
+      "covered_by": {},
+      "why_code": "untested_resource",
+      "main_resource": {},
+      "resource_types": ["string"],
+      "results": []
+    }
+  ],
+  "problems_total": 0,
+  "next_cursor": "string",
+  "flows": [
+    {
+      "id": "string",
+      "name": "string",
+      "status": "pending",
+      "reason": "deadline",
+      "offered": 0
+    }
+  ],
+  "deadline": 0
+}
+```
+
+</details>
+
+---
+
+### `createUseCaseTestInterpretation`
+
+Start interpreting an author's plain-language test against the blueprint configuration. With test_case_id the result rewrites that case. One active interpretation per author and blueprint. Requires th
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations`
+
+```ts
+const { data } = await client.createUseCaseTestInterpretation(
+  {
+    use_case_id: 'example',
+  },
+  {
+    text: 'string',
+    test_case_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6'
+  },
+)
+```
+
+---
+
+### `getUseCaseTestInterpretation`
+
+Read the caller's own text interpretation. Requires the blueprint-test-cases organization feature flag.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}`
+
+```ts
+const { data } = await client.getUseCaseTestInterpretation({
+  use_case_id: 'example',
+  interpretation_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "status": "pending",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "text": "string",
+  "test_case_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "parts": [
+    {
+      "index": 0,
+      "span": [0, 0],
+      "state": "supported",
+      "check": {
+        "id": "string",
+        "hash": "string",
+        "clause": {},
+        "sentence": {
+          "key": "string",
+          "params": {}
+        },
+        "result": {
+          "clause_id": "string",
+          "verdict": "PASSED",
+          "reason": "string",
+          "sentence": {
+            "key": "string",
+            "params": {}
+          },
+          "evidence": [
+            {
+              "node_id": "string",
+              "resource_id": "string",
+              "resource_type": "string",
+              "label": "string",
+              "path": "string",
+              "expected": {},
+              "actual": {}
+            }
+          ],
+          "evidence_truncated": true,
+          "candidates": ["string"]
+        }
+      }
+    }
+  ],
+  "dropped": 0,
+  "unchanged": true,
+  "unreadable": [
+    {
+      "type": "string",
+      "id": "string",
+      "reason": "string"
+    }
+  ],
+  "prompt_version": "string",
+  "model": "string",
+  "error": {
+    "code": "interpretation_too_complex",
+    "retriable": true
+  },
+  "accepted_case_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+}
+```
+
+</details>
+
+---
+
+### `confirmUseCaseTestInterpretationV2`
+
+Save the author's confirmed selection of a completed interpretation as a v2 test case (201), or as a new revision of the case it rewrites (200, needs expected_revision). Ambiguous parts need a chosen 
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}/confirm`
+
+```ts
+const { data } = await client.confirmUseCaseTestInterpretationV2(
+  {
+    use_case_id: 'example',
+    interpretation_id: 'example',
+  },
+  {
+    choices: [
+      {
+        part_index: 0,
+        candidate_id: 'string'
+      }
+    ],
+    omit_parts: [0],
+    confirmed: true,
+    expected_revision: 1
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "test_case": {
+    "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "blueprint_id": "string",
+    "org_id": "string",
+    "schema_version": 1,
+    "revision": 1,
+    "title": "string",
+    "expectation": "string",
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "created_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "updated_at": "1970-01-01T00:00:00.000Z",
+    "updated_by": {
+      "name": "manifest@epilot.cloud",
+      "org_id": "911690",
+      "user_id": "11001045",
+      "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+    },
+    "deleted_at": "1970-01-01T00:00:00.000Z",
+    "confirmation": {
+      "schema_version": "1",
+      "interpretation": {
+        "schema_version": "1",
+        "clauses": [
+          {
+            "source_text": "string",
+            "status": "supported",
+            "assertions": [
+              {
+                "operator": "resource_included",
+                "target_key": "string"
+              }
+            ],
+            "reason": "string"
+          }
+        ]
+      },
+      "catalog": [
+        {
+          "key": "string",
+          "type": "string",
+          "id": "string",
+          "label": "string",
+          "membership_state": "included",
+          "capabilities": ["resource_included"],
+          "tasks": [
+            {
+              "key": "string",
+              "label": "string",
+              "capabilities": ["workflow_task_required"]
+            }
+          ]
+        }
+      ],
+      "proposal_hash": "string",
+      "expectation_sha256": "string",
+      "interpreter_version": "string",
+      "confirmed_by": {
+        "name": "manifest@epilot.cloud",
+        "org_id": "911690",
+        "user_id": "11001045",
+        "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+      },
+      "confirmed_at": "1970-01-01T00:00:00.000Z",
+      "interpreter_execution_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+    },
+    "clauses": [
+      {}
+    ],
+    "clauses_hash": "string",
+    "clauses_revision": 1,
+    "title_key": {},
+    "titles": {
+      "en": "string",
+      "de": "string"
+    },
+    "origin": {},
+    "needs_reinterpretation": {
+      "reason": "string"
+    }
+  },
+  "confirmation_kept": true
+}
+```
+
+</details>
+
+---
+
+### `queryUseCaseSuggestionGraph`
+
+Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is a
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/graph-query`
+
+```ts
+const { data } = await client.queryUseCaseSuggestionGraph(
+  {
+    use_case_id: 'example',
+    generation_id: 'example',
+  },
+  {
+    tool: 'list_subjects',
+    input: {}
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "ok": true,
+  "data": {},
+  "truncated": true,
+  "error": "unknown_node"
+}
+```
+
+</details>
+
+---
+
+### `checkUseCaseTestSuggestion`
+
+Checks one draft suggestion with the engine for a running Luna generation (offered, failed, excluded or invalid) without storing anything. Requires the blueprint-test-cases organization feature flag.
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/check`
+
+```ts
+const { data } = await client.checkUseCaseTestSuggestion(
+  {
+    use_case_id: 'example',
+    generation_id: 'example',
+  },
+  {
+    subject_node_id: 'string',
+    suggestion: {
+      shape: 'string',
+      clauses: [
+        {}
+      ]
+    }
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "verdict": "offered",
+  "issues": [
+    {}
+  ],
+  "reason": "string"
+}
+```
+
+</details>
+
+---
+
+### `submitUseCaseTestSuggestions`
+
+Final submission of the Luna suggestions agent. Verifies every draft, stores suggestions and problems and completes the generation. Only once per running Luna generation; while a submission is being s
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/submissions`
+
+```ts
+const { data } = await client.submitUseCaseTestSuggestions(
+  {
+    use_case_id: 'example',
+    generation_id: 'example',
+  },
+  {
+    subjects: [
+      {
+        subject_node_id: 'string',
+        suggestions: [
+          {
+            title: 'string'
+          }
+        ]
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "status": "completed",
+  "total": 0,
+  "problems_total": 0
+}
+```
+
+</details>
+
+---
+
+### `submitUseCaseTestFlowPlan`
+
+The flow plan of a flow-mode Luna generation: groups the blueprint's subjects into business flows. Only the generation's plan session may submit it, once, while the generation is planning (otherwise 4
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/flow-plan`
+
+```ts
+const { data } = await client.submitUseCaseTestFlowPlan(
+  {
+    use_case_id: 'example',
+    generation_id: 'example',
+  },
+  {
+    flows: [
+      {
+        name: 'string',
+        why: 'string',
+        subject_node_ids: ['string']
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "status": "accepted",
+  "used": "plan",
+  "flows": 0
+}
+```
+
+</details>
+
+---
+
+### `submitUseCaseTestSuggestionPart`
+
+Submission of one flow (part) of a flow-mode Luna generation, by that part's own session. Name the part's subjects (from list_subjects) with their suggestions; a subject outside the part is refused (4
+
+`POST /v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/parts/{part_key}/submissions`
+
+```ts
+const { data } = await client.submitUseCaseTestSuggestionPart(
+  {
+    use_case_id: 'example',
+    part_key: 'example',
+  },
+  {
+    subjects: [
+      {
+        subject_node_id: 'string',
+        suggestions: [
+          {
+            title: 'string'
+          }
+        ]
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "status": "submitted",
+  "flow_id": "string"
+}
+```
+
+</details>
+
+---
+
+### `listUseCases`
+
+The use cases of the organization, newest first. A use case is a saved set of resources that is tested like a Blueprint. Requires the blueprint-test-cases organization feature flag.
+
+`GET /v2/blueprint-manifest/use-cases`
+
+```ts
+const { data } = await client.listUseCases()
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "id": "string",
+      "name": "string",
+      "description": "string",
+      "resource_count": 0,
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "updated_at": "1970-01-01T00:00:00.000Z",
+      "created_by": {
+        "name": "manifest@epilot.cloud",
+        "org_id": "911690",
+        "user_id": "11001045",
+        "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `createUseCase`
+
+Create a use case from a selection of resources. Requires the blueprint-test-cases organization feature flag.
+
+`POST /v2/blueprint-manifest/use-cases`
+
+```ts
+const { data } = await client.createUseCase(
+  null,
+  {
+    name: 'string',
+    description: 'string',
+    resources: [
+      {
+        type: 'journey',
+        id: 'string',
+        name: 'string'
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "string",
+  "name": "string",
+  "description": "string",
+  "resource_count": 0,
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "resources": [
+    {
+      "type": "journey",
+      "id": "string",
+      "name": "string"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getUseCase`
+
+Get a use case with its resources.
+
+`GET /v2/blueprint-manifest/use-cases/{use_case_id}`
+
+```ts
+const { data } = await client.getUseCase({
+  use_case_id: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "string",
+  "name": "string",
+  "description": "string",
+  "resource_count": 0,
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "resources": [
+    {
+      "type": "journey",
+      "id": "string",
+      "name": "string"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `updateUseCase`
+
+Replace the name, description and resources of a use case.
+
+`PUT /v2/blueprint-manifest/use-cases/{use_case_id}`
+
+```ts
+const { data } = await client.updateUseCase(
+  {
+    use_case_id: 'example',
+  },
+  {
+    name: 'string',
+    description: 'string',
+    resources: [
+      {
+        type: 'journey',
+        id: 'string',
+        name: 'string'
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "id": "string",
+  "name": "string",
+  "description": "string",
+  "resource_count": 0,
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "updated_at": "1970-01-01T00:00:00.000Z",
+  "created_by": {
+    "name": "manifest@epilot.cloud",
+    "org_id": "911690",
+    "user_id": "11001045",
+    "token_id": "api_5ZugdRXasLfWBypHi93Fk"
+  },
+  "resources": [
+    {
+      "type": "journey",
+      "id": "string",
+      "name": "string"
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `deleteUseCase`
+
+Delete a use case.
+
+`DELETE /v2/blueprint-manifest/use-cases/{use_case_id}`
+
+```ts
+const { data } = await client.deleteUseCase({
+  use_case_id: 'example',
+})
+```
+
+---
+
 ## Schemas
+
+### `UseCaseID`
+
+```ts
+type UseCaseID = string
+```
+
+### `UseCaseResource`
+
+```ts
+type UseCaseResource = {
+  type: string
+  id: string
+  name?: string
+}
+```
+
+### `UseCaseInput`
+
+```ts
+type UseCaseInput = {
+  name: string
+  description?: string
+  resources: Array<{
+    type: string
+    id: string
+    name?: string
+  }>
+}
+```
+
+### `UseCaseSummary`
+
+```ts
+type UseCaseSummary = {
+  id: string
+  name: string
+  description?: string
+  resource_count: number
+  created_at: string // date-time
+  updated_at: string // date-time
+  created_by?: {
+    name?: unknown
+    org_id: string
+    user_id?: string
+    token_id?: string
+  }
+}
+```
+
+### `UseCase`
+
+```ts
+type UseCase = {
+  id: string
+  name: string
+  description?: string
+  resource_count: number
+  created_at: string // date-time
+  updated_at: string // date-time
+  created_by?: {
+    name?: unknown
+    org_id: string
+    user_id?: string
+    token_id?: string
+  }
+  resources: Array<{
+    type: string
+    id: string
+    name?: string
+  }>
+}
+```
 
 ### `BlueprintTestSuiteError`
 
 ```ts
 type BlueprintTestSuiteError = {
   status: number
-  code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "credential_invalid" | "permissions_unavailable" | "permission_denied" | "feature_unavailable" | "session_expiring" | "storage_conflict" | "suite_unavailable" | "v2_case" | "active_generation" | "active_suite_run" | "org_run_limit" | "suggestions_stale" | "unknown_suggestion" | "suggestion_acceptance_changed" | "suggestion_input_too_large" | "generation_not_running" | "generation_submitting" | "session_mismatch" | "session_not_ready" | "plan_not_running" | "part_not_running" | "part_submitted" | "invalid_clauses" | "not_implemented" | "interpretation_input_too_large" | "interpretation_incomplete" | "interpretation_not_ready" | "interpretation_used" | "confirmation_required"
+  code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "credential_invalid" | "permissions_unavailable" | "permission_denied" | "feature_unavailable" | "session_expiring" | "storage_conflict" | "suite_unavailable" | "v2_case" | "active_generation" | "active_suite_run" | "org_run_limit" | "suggestions_stale" | "unknown_suggestion" | "suggestion_acceptance_changed" | "suggestion_input_too_large" | "generation_not_running" | "generation_submitting" | "session_mismatch" | "session_not_ready" | "plan_not_running" | "part_not_running" | "part_submitted" | "invalid_clauses" | "not_implemented" | "interpretation_input_too_large" | "interpretation_incomplete" | "interpretation_not_ready" | "interpretation_used" | "confirmation_required" | "no_subjects_in_focus"
   retriable: boolean
   active_run_id?: string // uuid
   generation_id?: string // uuid
@@ -7742,6 +10629,7 @@ type BlueprintTestSuite = {
     }
     resource_types?: string[]
     resource_count?: number
+    resource_ids?: string[]
   }>
   summary: {
     passed: number
@@ -7799,7 +10687,6 @@ type BlueprintTestSuite = {
     }>
     counts?: {
       passed: { ... }
-      failed: { ... }
   // ...
 }
 ```
@@ -8323,6 +11210,13 @@ type BlueprintTestCaseOrigin = {
   kind: "duplicate"
   source_case_id: string // uuid
   source_revision: number
+} | {
+  kind: "imported"
+  source_org_id: string
+  source_blueprint_id: string
+  source_case_id: string // uuid
+  source_revision: number
+  installation_job_id: string
 }
 ```
 
@@ -8337,6 +11231,7 @@ type BlueprintGraphSuggestionPage = {
     code: string
     retriable: boolean
   }
+  resource_ids?: string[]
   prompt_version?: string
   model?: string
   digest?: string
@@ -8428,7 +11323,6 @@ type BlueprintGraphSuggestionPage = {
       clause_id: { ... }
       verdict: { ... }
       reason?: { ... }
-      sentence: { ... }
   // ...
 }
 ```
@@ -9412,7 +12306,7 @@ type UniquenessCriteria = {
 type LineageEntry = {
   lineage_id?: string
   target_id?: string
-  resource_type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  resource_type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   blueprint_instance_ids?: string[]
   fidelity?: "full" | "partial"
   last_synced_at?: string // date-time
@@ -9435,6 +12329,86 @@ type BlueprintNote = {
     user_id?: string
     token_id?: string
   }
+}
+```
+
+### `BlueprintDeploymentPostSyncChecklist`
+
+What is left to do in the destination after this sync, as a checklist.
+
+```ts
+type BlueprintDeploymentPostSyncChecklist = {
+  summary: string
+  steps: Array<{
+    kind?: string
+    priority?: "required" | "recommended"
+    title: string
+    detail?: string
+    done: boolean
+    resources?: Array<{
+      name: { ... }
+      type: { ... }
+      target_id?: { ... }
+    }>
+  }>
+}
+```
+
+### `BlueprintDeployment`
+
+```ts
+type BlueprintDeployment = {
+  source_org_id?: string
+  source_blueprint_id?: string
+  destination_org_id?: string
+  destination_blueprint_id?: string
+  job_id?: string
+  triggered_at?: string // date-time
+  performed_by?: {
+    name?: unknown
+    org_id: string
+    user_id?: string
+    token_id?: string
+  }
+  note?: string
+  post_sync_checklist?: {
+    summary: string
+    steps: Array<{
+      kind?: { ... }
+      priority?: { ... }
+      title: { ... }
+      detail?: { ... }
+      done: { ... }
+      resources?: { ... }
+    }>
+  }
+  status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
+  merge_plan_id?: string
+  merge_snapshot_id?: string
+  snapshot_restore_available?: boolean
+  merge_plan_state?: "review_required" | "ready" | "approved" | "applying" | "applied" | "partially_applied" | "failed" | "discarded" | "expired" | "superseded" | "reverting" | "reverted" | "revert_partial"
+  revert_until?: string // date-time
+  restore_details?: {
+    has_revertible_changes?: boolean
+    resource_impact_summary?: {
+      create?: { ... }
+      update?: { ... }
+      internal_update?: { ... }
+      delete?: { ... }
+      no_op?: { ... }
+      ignored?: { ... }
+    }
+    last_restore_job_id?: string
+    last_restore_at?: string // date-time
+    last_restored_by?: {
+      name?: { ... }
+      user_id?: { ... }
+    }
+    status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable"
+  }
+  has_revertible_changes?: boolean
+  last_restore_job_id?: string
+  restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable"
 }
 ```
 
@@ -9508,6 +12482,10 @@ type CommonBlueprintFields = {
       token_id?: { ... }
     }
     note?: string
+    post_sync_checklist?: {
+      summary: { ... }
+      steps: { ... }
+    }
     status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
     merge_plan_id?: string
     merge_snapshot_id?: string
@@ -9548,15 +12526,11 @@ type CommonBlueprintFields = {
   ignored_resource_addresses?: string[]
   excluded_source_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
   }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
-  active_restore_started_at?: string // date-time
-  created_at?: string // date-time
-  updated_at?: string // date-time
-  created_by?: {
   // ...
 }
 ```
@@ -9577,13 +12551,13 @@ type SuggestBlueprintResourcesResponse = {
   resources: Array<{
     id: string
     name?: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     address?: string
     is_root?: boolean
     is_ready?: boolean
     is_hidden?: boolean
     is_disabled?: boolean
-    hard_dependencies?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"[]
+    hard_dependencies?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"[]
     parent_resource_ids?: string[]
     depends_on_addresses?: string[]
     impact_on_install?: "create" | "update" | "internal-update" | "no-op" | "delete" | "ignored" | "error"[]
@@ -9612,7 +12586,7 @@ added to the Blueprint. Reasons are stable machine-readable codes.
 ```ts
 type SkippedBlueprintResource = {
   id: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   reason: "not_found" | "source_validation_failed" | "enrichment_failed"
 }
 ```
@@ -9634,7 +12608,7 @@ type BlueprintResourceEnabledChange = {
 ```ts
 type ExcludedSourceResource = {
   id: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   name?: string
 }
 ```
@@ -9645,13 +12619,13 @@ type ExcludedSourceResource = {
 type BlueprintResource = {
   id: string
   name?: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   address?: string
   is_root?: boolean
   is_ready?: boolean
   is_hidden?: boolean
   is_disabled?: boolean
-  hard_dependencies?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"[]
+  hard_dependencies?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"[]
   parent_resource_ids?: string[]
   depends_on_addresses?: string[]
   impact_on_install?: "create" | "update" | "internal-update" | "no-op" | "delete" | "ignored" | "error"[]
@@ -9702,13 +12676,13 @@ type BlueprintPreview = {
   resources: Array<{
     id: string
     name?: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     address?: string
     is_root?: boolean
     is_ready?: boolean
     is_hidden?: boolean
     is_disabled?: boolean
-    hard_dependencies?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"[]
+    hard_dependencies?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"[]
     parent_resource_ids?: string[]
     depends_on_addresses?: string[]
     impact_on_install?: "create" | "update" | "internal-update" | "no-op" | "delete" | "ignored" | "error"[]
@@ -9779,6 +12753,10 @@ type CustomBlueprint = {
       token_id?: { ... }
     }
     note?: string
+    post_sync_checklist?: {
+      summary: { ... }
+      steps: { ... }
+    }
     status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
     merge_plan_id?: string
     merge_snapshot_id?: string
@@ -9819,15 +12797,11 @@ type CustomBlueprint = {
   ignored_resource_addresses?: string[]
   excluded_source_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
   }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
-  active_restore_started_at?: string // date-time
-  created_at?: string // date-time
-  updated_at?: string // date-time
-  created_by?: {
   // ...
 }
 ```
@@ -9886,6 +12860,10 @@ type FileBlueprint = {
       token_id?: { ... }
     }
     note?: string
+    post_sync_checklist?: {
+      summary: { ... }
+      steps: { ... }
+    }
     status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
     merge_plan_id?: string
     merge_snapshot_id?: string
@@ -9926,15 +12904,11 @@ type FileBlueprint = {
   ignored_resource_addresses?: string[]
   excluded_source_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
   }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
-  active_restore_started_at?: string // date-time
-  created_at?: string // date-time
-  updated_at?: string // date-time
-  created_by?: {
   // ...
 }
 ```
@@ -9993,6 +12967,10 @@ type MarketplaceBlueprint = {
       token_id?: { ... }
     }
     note?: string
+    post_sync_checklist?: {
+      summary: { ... }
+      steps: { ... }
+    }
     status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
     merge_plan_id?: string
     merge_snapshot_id?: string
@@ -10033,15 +13011,11 @@ type MarketplaceBlueprint = {
   ignored_resource_addresses?: string[]
   excluded_source_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
   }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
-  active_restore_started_at?: string // date-time
-  created_at?: string // date-time
-  updated_at?: string // date-time
-  created_by?: {
   // ...
 }
 ```
@@ -10129,6 +13103,10 @@ type DeployedBlueprint = {
       token_id?: { ... }
     }
     note?: string
+    post_sync_checklist?: {
+      summary: { ... }
+      steps: { ... }
+    }
     status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
     merge_plan_id?: string
     merge_snapshot_id?: string
@@ -10169,15 +13147,11 @@ type DeployedBlueprint = {
   ignored_resource_addresses?: string[]
   excluded_source_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
   }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
-  active_restore_started_at?: string // date-time
-  created_at?: string // date-time
-  updated_at?: string // date-time
-  created_by?: {
   // ...
 }
 ```
@@ -10236,6 +13210,10 @@ type AppBlueprint = {
       token_id?: { ... }
     }
     note?: string
+    post_sync_checklist?: {
+      summary: { ... }
+      steps: { ... }
+    }
     status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
     merge_plan_id?: string
     merge_snapshot_id?: string
@@ -10276,15 +13254,11 @@ type AppBlueprint = {
   ignored_resource_addresses?: string[]
   excluded_source_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
   }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
-  active_restore_started_at?: string // date-time
-  created_at?: string // date-time
-  updated_at?: string // date-time
-  created_by?: {
   // ...
 }
 ```
@@ -10343,6 +13317,10 @@ type Blueprint = {
       token_id?: { ... }
     }
     note?: string
+    post_sync_checklist?: {
+      summary: { ... }
+      steps: { ... }
+    }
     status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED"
     merge_plan_id?: string
     merge_snapshot_id?: string
@@ -10383,15 +13361,11 @@ type Blueprint = {
   ignored_resource_addresses?: string[]
   excluded_source_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
   }>
   installation_status?: "IN_PROGRESS" | "CANCELED" | "PARTIAL" | "SUCCESS" | "FAILED"
   active_restore_job_id?: string
-  active_restore_started_at?: string // date-time
-  created_at?: string // date-time
-  updated_at?: string // date-time
-  created_by?: {
   // ...
 }
 ```
@@ -10853,7 +13827,7 @@ type RestoreOutcomeItem = {
 type HealthFinding = {
   is_new?: boolean
   check_id: "live_readability" | "referential_integrity" | "install_completeness" | "schema_consistency" | "mapping_integrity" | "execution_readiness" | "catalog_hygiene" | "spec_conformance"
-  code: "missing_in_destination" | "fetch_error" | "no_readback" | "unreplaced_source_reference" | "broken_internal_reference" | "dropped_at_install" | "orphaned_group_reference" | "uuid_group_label" | "unreachable_attribute_purpose" | "duplicate_attribute_name" | "duplicate_headline" | "broken_mapping_reference" | "stale_mapping_version" | "mapping_slot_mismatch" | "mapping_parity_mismatch" | "stale_lineage" | "broken_trigger_reference" | "broken_action_reference" | "broken_workflow_step" | "invalid_mapping_target" | "invalid_mapping_source" | "invalid_mapping_version" | "unknown_mapping_attribute" | "workflow_edge_limit" | "dead_purpose_reference" | "broken_portal_reference" | "orphaned_portal_block" | "broken_closing_reason" | "broken_journey_settings" | "unresolved_assignee" | "current_write_invalid" | "duplicate_live_resource" | "missing_file_content" | "file_etag_mismatch" | "incomplete_webhook" | "broken_template_reference" | "orphaned_price" | "duplicate_price" | "inactive_price_in_use" | "cross_org_reference"
+  code: "missing_in_destination" | "fetch_error" | "no_readback" | "unreplaced_source_reference" | "broken_internal_reference" | "dropped_at_install" | "orphaned_group_reference" | "uuid_group_label" | "unreachable_attribute_purpose" | "duplicate_attribute_name" | "duplicate_headline" | "broken_mapping_reference" | "stale_mapping_version" | "mapping_slot_mismatch" | "mapping_parity_mismatch" | "stale_lineage" | "broken_trigger_reference" | "broken_action_reference" | "broken_workflow_step" | "invalid_mapping_target" | "invalid_mapping_source" | "invalid_mapping_version" | "unknown_mapping_attribute" | "workflow_edge_limit" | "dead_purpose_reference" | "purpose_slug_reference" | "doubled_classification_slug" | "broken_portal_reference" | "orphaned_portal_block" | "broken_closing_reason" | "broken_journey_settings" | "unresolved_assignee" | "current_write_invalid" | "duplicate_live_resource" | "missing_file_content" | "file_etag_mismatch" | "incomplete_webhook" | "broken_template_reference" | "orphaned_price" | "duplicate_price" | "inactive_price_in_use" | "cross_org_reference"
   severity: "error" | "warning" | "info"
   resource_type: string
   lineage_id: string
@@ -10948,7 +13922,7 @@ type DeploymentHealthReport = {
   findings?: Array<{
     is_new?: boolean
     check_id: "live_readability" | "referential_integrity" | "install_completeness" | "schema_consistency" | "mapping_integrity" | "execution_readiness" | "catalog_hygiene" | "spec_conformance"
-    code: "missing_in_destination" | "fetch_error" | "no_readback" | "unreplaced_source_reference" | "broken_internal_reference" | "dropped_at_install" | "orphaned_group_reference" | "uuid_group_label" | "unreachable_attribute_purpose" | "duplicate_attribute_name" | "duplicate_headline" | "broken_mapping_reference" | "stale_mapping_version" | "mapping_slot_mismatch" | "mapping_parity_mismatch" | "stale_lineage" | "broken_trigger_reference" | "broken_action_reference" | "broken_workflow_step" | "invalid_mapping_target" | "invalid_mapping_source" | "invalid_mapping_version" | "unknown_mapping_attribute" | "workflow_edge_limit" | "dead_purpose_reference" | "broken_portal_reference" | "orphaned_portal_block" | "broken_closing_reason" | "broken_journey_settings" | "unresolved_assignee" | "current_write_invalid" | "duplicate_live_resource" | "missing_file_content" | "file_etag_mismatch" | "incomplete_webhook" | "broken_template_reference" | "orphaned_price" | "duplicate_price" | "inactive_price_in_use" | "cross_org_reference"
+    code: "missing_in_destination" | "fetch_error" | "no_readback" | "unreplaced_source_reference" | "broken_internal_reference" | "dropped_at_install" | "orphaned_group_reference" | "uuid_group_label" | "unreachable_attribute_purpose" | "duplicate_attribute_name" | "duplicate_headline" | "broken_mapping_reference" | "stale_mapping_version" | "mapping_slot_mismatch" | "mapping_parity_mismatch" | "stale_lineage" | "broken_trigger_reference" | "broken_action_reference" | "broken_workflow_step" | "invalid_mapping_target" | "invalid_mapping_source" | "invalid_mapping_version" | "unknown_mapping_attribute" | "workflow_edge_limit" | "dead_purpose_reference" | "purpose_slug_reference" | "doubled_classification_slug" | "broken_portal_reference" | "orphaned_portal_block" | "broken_closing_reason" | "broken_journey_settings" | "unresolved_assignee" | "current_write_invalid" | "duplicate_live_resource" | "missing_file_content" | "file_etag_mismatch" | "incomplete_webhook" | "broken_template_reference" | "orphaned_price" | "duplicate_price" | "inactive_price_in_use" | "cross_org_reference"
     severity: "error" | "warning" | "info"
     resource_type: string
     lineage_id: string
@@ -11261,7 +14235,7 @@ type BlueprintVerificationJob = {
     fetch_errors?: number
   }
   resource_results?: Array<{
-    resource_type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    resource_type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     resource_name?: string
     source_resource_id?: string
     source_resource_address?: string
@@ -11323,7 +14297,7 @@ type VerificationSummary = {
 
 ```ts
 type ResourceVerificationResult = {
-  resource_type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  resource_type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   resource_name?: string
   source_resource_id?: string
   source_resource_address?: string
@@ -11603,7 +14577,7 @@ type JobStatus = "PENDING" | "STARTED" | "WAITING_USER_ACTION" | "REAUTH_REQUIRE
 Type of the resource
 
 ```ts
-type ResourceNodeType = "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+type ResourceNodeType = "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
 ```
 
 ### `PlanChanges`
@@ -11617,7 +14591,7 @@ type PlanChanges = "create" | "update" | "internal-update" | "no-op" | "delete" 
 ```ts
 type CommonResourceNode = {
   id: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   name?: string
   source_id?: string
   is_virtual?: boolean
@@ -11629,14 +14603,14 @@ type CommonResourceNode = {
 ```ts
 type RootResourceNode = {
   id: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   name?: string
   source_id?: string
   is_virtual?: boolean
   address?: string
   dependencies?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: true
@@ -11663,13 +14637,13 @@ type RootResourceNode = {
 ```ts
 type VirtualResourceNodeGroup = {
   id: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   name?: string
   source_id?: string
   is_virtual?: true
   dependencies?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: boolean
@@ -11690,7 +14664,7 @@ type VirtualResourceNodeGroup = {
 ```ts
 type ResourceNode = {
   id: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   name?: string
   source_id?: string
   is_virtual?: boolean
@@ -11698,7 +14672,7 @@ type ResourceNode = {
   dependencies?: { ... }[]
   parents?: Array<{
     id?: string
-    type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type?: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   }>
   changes?: "create" | "update" | "internal-update" | "no-op" | "delete" | "ignored"[]
   changes_reason?: string[]
@@ -11717,7 +14691,7 @@ type Job = {
   plan_file_content?: string
   resources_to_export?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: boolean
@@ -11734,7 +14708,7 @@ type Job = {
     changes_reason?: string[]
   }> | {
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: boolean
@@ -11753,7 +14727,7 @@ type Job = {
   large_resources_to_export_url?: string
   resources_to_import?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: boolean
@@ -11770,7 +14744,7 @@ type Job = {
     changes_reason?: string[]
   }> | {
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: boolean
@@ -11894,7 +14868,7 @@ type CommonImportFields = {
   source_type?: "file" | "marketplace" | "sandbox"
   imported_resources?: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: boolean
@@ -11911,7 +14885,7 @@ type CommonImportFields = {
     changes_reason?: string[]
   }> | {
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name?: string
     source_id?: string
     is_virtual?: boolean
@@ -11968,7 +14942,7 @@ type FormattedErrorCodes = "dependency_extraction" | "resource_not_found" | "res
 ```ts
 type V3SourceResource = {
   address: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   name: string
   id: string
 }
@@ -11979,7 +14953,7 @@ type V3SourceResource = {
 ```ts
 type V3MissingSourceResource = {
   address: string
-  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+  type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
   name: string
   id: string
   referenced_by: string[]
@@ -11997,13 +14971,13 @@ Complete details are hydrated from durable stora
 type V3SourceDrift = {
   removed: Array<{
     address: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name: string
     id: string
   }>
   missing?: Array<{
     address: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     name: string
     id: string
     referenced_by: string[]
@@ -12073,7 +15047,7 @@ type CallerIdentity = {
 type SelectedResources = {
   exported_root_resources: Array<{
     id: string
-    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
+    type: "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event"
     address?: string
   }>
   selected_resources: string[]
@@ -12107,6 +15081,53 @@ type PutManifestPayload = {
 }
 ```
 
+### `MarketplaceWebflowOption`
+
+```ts
+type MarketplaceWebflowOption = {
+  id: string
+  name: string
+  slug: string
+}
+```
+
+### `MarketplaceWebflowOptions`
+
+```ts
+type MarketplaceWebflowOptions = {
+  categories: Array<{
+    id: string
+    name: string
+    slug: string
+  }>
+  main_categories: Array<{
+    id: string
+    name: string
+    slug: string
+  }>
+  resource_cards: Array<{
+    id: string
+    name: string
+    slug: string
+  }>
+  journeys: Array<{
+    id: string
+    name: string
+    slug: string
+  }>
+  testimonials: Array<{
+    id: string
+    name: string
+    slug: string
+  }>
+  compatible_apps: Array<{
+    id: string
+    name: string
+    slug: string
+  }>
+}
+```
+
 ### `MarketplaceListing`
 
 ```ts
@@ -12115,25 +15136,20 @@ type MarketplaceListing = {
   blueprint_id: string
   name: string
   slug: string
-  logo?: string
   documentation_url?: string
-  pricing_type?: "free" | "paid" | "freemium" | "contact_us"
-  support_email?: string
-  portal_description?: string
-  teaser_name?: string
   teaser_short_description?: string
-  teaser_thumbnail?: string
+  teaser_thumbnail?: string // uri
   details_page_title?: string
   details_page_description?: string
-  details_page_hero_image?: string
-  details_page_carousel?: string[]
+  details_page_hero_image?: string // uri
+  details_page_carousel?: string // uri[]
   resources_section_description?: string
   resources_section_benefits_title?: string
   resources_section_benefits_list?: string
   resources_section_process_details?: string
   partner?: string
   partner_subtext?: string
-  partner_logo?: string
+  partner_logo?: string // uri
   partner_website_link?: string
   last_updated_on?: string
   requires_customer_portal?: boolean
@@ -12147,6 +15163,13 @@ type MarketplaceListing = {
   order?: number
   categories?: string[]
   main_category?: string[]
+  background_color?: string
+  is_paid?: boolean
+  is_internal?: boolean
+  resource_cards?: string[]
+  journeys?: string[]
+  compatible_apps?: string[]
+  release_notes?: string
   status: "draft" | "live" | "archived"
   created_at?: string // date-time
   updated_at?: string // date-time
@@ -12158,12 +15181,7 @@ type MarketplaceListing = {
     content?: {
       name?: { ... }
       slug?: { ... }
-      logo?: { ... }
       documentation_url?: { ... }
-      pricing_type?: { ... }
-      support_email?: { ... }
-      portal_description?: { ... }
-      teaser_name?: { ... }
       teaser_short_description?: { ... }
       teaser_thumbnail?: { ... }
       details_page_title?: { ... }
@@ -12190,8 +15208,17 @@ type MarketplaceListing = {
       order?: { ... }
       categories?: { ... }
       main_category?: { ... }
+      background_color?: { ... }
+      is_paid?: { ... }
+      is_internal?: { ... }
+      resource_cards?: { ... }
+      journeys?: { ... }
+      compatible_apps?: { ... }
+      release_notes?: { ... }
     }
   }
+  base_tag_id?: string
+  has_unsaved_changes?: boolean
   webflow_item_id?: string
   webflow_sync?: {
     status?: "ok" | "failed" | "skipped"
@@ -12208,25 +15235,20 @@ type MarketplaceListing = {
 type MarketplaceListingUpdate = {
   name?: string
   slug?: string
-  logo?: string
   documentation_url?: string
-  pricing_type?: "free" | "paid" | "freemium" | "contact_us"
-  support_email?: string
-  portal_description?: string
-  teaser_name?: string
   teaser_short_description?: string
-  teaser_thumbnail?: string
+  teaser_thumbnail?: string // uri
   details_page_title?: string
   details_page_description?: string
-  details_page_hero_image?: string
-  details_page_carousel?: string[]
+  details_page_hero_image?: string // uri
+  details_page_carousel?: string // uri[]
   resources_section_description?: string
   resources_section_benefits_title?: string
   resources_section_benefits_list?: string
   resources_section_process_details?: string
   partner?: string
   partner_subtext?: string
-  partner_logo?: string
+  partner_logo?: string // uri
   partner_website_link?: string
   last_updated_on?: string
   requires_customer_portal?: boolean
@@ -12240,6 +15262,13 @@ type MarketplaceListingUpdate = {
   order?: number
   categories?: string[]
   main_category?: string[]
+  background_color?: string
+  is_paid?: boolean
+  is_internal?: boolean
+  resource_cards?: string[]
+  journeys?: string[]
+  compatible_apps?: string[]
+  release_notes?: string
 }
 ```
 
@@ -12283,25 +15312,20 @@ type MarketplaceListingVersion = {
   content?: {
     name?: string
     slug?: string
-    logo?: string
     documentation_url?: string
-    pricing_type?: "free" | "paid" | "freemium" | "contact_us"
-    support_email?: string
-    portal_description?: string
-    teaser_name?: string
     teaser_short_description?: string
-    teaser_thumbnail?: string
+    teaser_thumbnail?: string // uri
     details_page_title?: string
     details_page_description?: string
-    details_page_hero_image?: string
-    details_page_carousel?: string[]
+    details_page_hero_image?: string // uri
+    details_page_carousel?: string // uri[]
     resources_section_description?: string
     resources_section_benefits_title?: string
     resources_section_benefits_list?: string
     resources_section_process_details?: string
     partner?: string
     partner_subtext?: string
-    partner_logo?: string
+    partner_logo?: string // uri
     partner_website_link?: string
     last_updated_on?: string
     requires_customer_portal?: boolean
@@ -12315,6 +15339,13 @@ type MarketplaceListingVersion = {
     order?: number
     categories?: string[]
     main_category?: string[]
+    background_color?: string
+    is_paid?: boolean
+    is_internal?: boolean
+    resource_cards?: string[]
+    journeys?: string[]
+    compatible_apps?: string[]
+    release_notes?: string
   }
   content_published_at?: string // date-time
   content_published_by?: {
@@ -12327,12 +15358,7 @@ type MarketplaceListingVersion = {
     content?: {
       name?: { ... }
       slug?: { ... }
-      logo?: { ... }
       documentation_url?: { ... }
-      pricing_type?: { ... }
-      support_email?: { ... }
-      portal_description?: { ... }
-      teaser_name?: { ... }
       teaser_short_description?: { ... }
       teaser_thumbnail?: { ... }
       details_page_title?: { ... }
@@ -12346,6 +15372,9 @@ type MarketplaceListingVersion = {
       partner?: { ... }
       partner_subtext?: { ... }
       partner_logo?: { ... }
+      partner_website_link?: { ... }
+      last_updated_on?: { ... }
+      requires_customer_portal?: { ... }
   // ...
 }
 ```
@@ -12366,10 +15395,10 @@ type MarketplaceListingVersionPackage = {
 
 ### `BlueprintTagKind`
 
-`release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging.
+`release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. `draft`: a saved checkpoint of the resources and the listing text, never published directly.
 
 ```ts
-type BlueprintTagKind = "release" | "sync"
+type BlueprintTagKind = "release" | "sync" | "draft"
 ```
 
 ### `BlueprintTag`
@@ -12379,7 +15408,7 @@ type BlueprintTag = {
   id: string
   blueprint_id: string
   name: string
-  kind: "release" | "sync"
+  kind: "release" | "sync" | "draft"
   note?: string
   status: "building" | "ready" | "failed"
   created_at: string // date-time
@@ -12405,6 +15434,120 @@ type BlueprintTag = {
     destination_blueprint_id?: string
     status?: string
   }
+  listing?: {
+    name?: string
+    slug?: string
+    documentation_url?: string
+    teaser_short_description?: string
+    teaser_thumbnail?: string // uri
+    details_page_title?: string
+    details_page_description?: string
+    details_page_hero_image?: string // uri
+    details_page_carousel?: string // uri[]
+    resources_section_description?: string
+    resources_section_benefits_title?: string
+    resources_section_benefits_list?: string
+    resources_section_process_details?: string
+    partner?: string
+    partner_subtext?: string
+    partner_logo?: string // uri
+    partner_website_link?: string
+    last_updated_on?: string
+    requires_customer_portal?: boolean
+    process_details_section_title?: string
+    is_new_blueprint?: boolean
+    available_in?: string
+    testimonials?: string[]
+    installation_link?: string
+    installation_slug?: string
+    demo_form_link?: string
+    order?: number
+    categories?: string[]
+    main_category?: string[]
+    background_color?: string
+    is_paid?: boolean
+    is_internal?: boolean
+    resource_cards?: string[]
+    journeys?: string[]
+    compatible_apps?: string[]
+    release_notes?: string
+  }
+  marketplace_state?: "live" | "past" | null
+  is_base?: boolean
+  publish?: {
+    update_note?: string
+  }
+  publish_result?: {
+    status: "published" | "failed"
+    at: string // date-time
+    version_id?: string
+    error?: string
+    detail?: string
+  }
+}
+```
+
+### `BlueprintTagChangeBump`
+
+`major`: an update is not 1:1 for installed organizations (a schema attribute removed, or its technical
+name or type changed: installs match attributes by name, so the old one stays next to the new one).
+`minor`: resources added or removed. `patch`: existing resources changed. `none`: nothing change
+
+```ts
+type BlueprintTagChangeBump = "major" | "minor" | "patch" | "none"
+```
+
+### `BlueprintTagResourceChange`
+
+```ts
+type BlueprintTagResourceChange = {
+  type: string
+  id: string
+  name: string
+  change: "added" | "removed" | "changed"
+  previous_name?: string
+  paths?: string[]
+  paths_truncated?: boolean
+}
+```
+
+### `BlueprintTagChanges`
+
+```ts
+type BlueprintTagChanges = {
+  tag_id: string
+  since: {
+    tag_id: string
+    name: string
+    kind: "release" | "sync" | "draft"
+    live: boolean
+  }
+  counts: {
+    added: number
+    removed: number
+    changed: number
+    unchanged: number
+  }
+  bump: "major" | "minor" | "patch" | "none"
+  suggested_version: string
+  reasons: Array<{
+    bump: "major" | "minor" | "patch" | "none"
+    message: string
+    resource?: {
+      type: { ... }
+      id: { ... }
+      name: { ... }
+    }
+  }>
+  resources: Array<{
+    type: string
+    id: string
+    name: string
+    change: "added" | "removed" | "changed"
+    previous_name?: string
+    paths?: string[]
+    paths_truncated?: boolean
+  }>
 }
 ```
 

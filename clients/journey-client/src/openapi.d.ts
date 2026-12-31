@@ -678,6 +678,11 @@ declare namespace Components {
                  */
                 JourneyConsentDefinition;
             };
+            /**
+             * Every consent definition the organization has published, in the order a Consents block that shows them all shows them (by topic, then channel, then name); each also has an entry in `consentDefinitions`. Present when a Consents block for the signed-in customer has `showAllPublished`, and left out when they could not be loaded. Read-only like `consentDefinitions`.
+             *
+             */
+            publishedConsentDefinitionIds?: string[];
         }
         /**
          * Journeys read from the API always carry an explicit `settings.isActive`. The flag remains optional in request bodies.
@@ -790,6 +795,11 @@ declare namespace Components {
                  */
                 JourneyConsentDefinition;
             };
+            /**
+             * Every consent definition the organization has published, in the order a Consents block that shows them all shows them (by topic, then channel, then name); each also has an entry in `consentDefinitions`. Present when a Consents block for the signed-in customer has `showAllPublished`, and left out when they could not be loaded. Read-only like `consentDefinitions`.
+             *
+             */
+            publishedConsentDefinitionIds?: string[];
         }
         export interface JourneyContextParameterV4 {
             [name: string]: any;
@@ -1473,7 +1483,7 @@ declare namespace Components {
             _manifest?: string /* uuid */[];
         }
         /**
-         * What a save would report, from a dry run (`dryRun=true`). Nothing was written. The checks that reject a save before writing (permissions, id rules, context parameters, partials) still answer with their error. Not checked: the write itself (e.g. a concurrent save), creating or updating the journey entity, storing the generated mappings and the automation, and datasources created after the dry run.
+         * What a save would report, from a dry run (`dryRun=true`). Nothing was written. Where the id rules or the context parameter rules answer a save with `400`, the dry run answers `200` and lists that `400` in `rejections`. Permissions (`403`), an update of a journey that is not stored (`404`) and partials still answer with their error. Not checked: the write itself (e.g. a concurrent save), creating or updating the journey entity, storing the generated mappings and the automation, and datasources created after the dry run.
          *
          */
         export interface JourneyDryRunResult {
@@ -1483,10 +1493,33 @@ declare namespace Components {
              */
             journeyId?: string;
             /**
-             * False when validation in STRICT mode would reject the save with `errors`. In the default WARN mode the save still succeeds and only logs them.
+             * False when the save is rejected with one of `rejections`, or when validation in STRICT mode would reject it with `errors`. In the default WARN mode a save with `errors` still succeeds and only logs them; a save with `rejections` never does.
              *
              */
             valid: boolean;
+            /**
+             * The `400` answers the save is rejected with, from the id rules (steps, blocks, groups or context parameters without an id; v3 `logics`) and the context parameter rules (`paramKey`). A save stops at the first one; the dry run lists them all. Empty when the save is not rejected. Fix them before saving.
+             *
+             */
+            rejections: {
+                /**
+                 * The message of the `400`, word for word.
+                 * example:
+                 * steps[0] "Kontakt": block has no id. Send an id (uuid) for every step, block, group and context parameter; keep the stored ids on update.
+                 */
+                message: string;
+                /**
+                 * The `details` of the `400`: `errors` (one entry per problem) and, for v3 `logics`, `logicsV4` with the same rules converted, ready to resend next to `logics: []`.
+                 *
+                 */
+                details?: {
+                    [name: string]: any;
+                    errors?: string[];
+                    logicsV4?: {
+                        [name: string]: any;
+                    };
+                };
+            }[];
             /**
              * The details a STRICT mode save is rejected with (see `JourneyValidationError`).
              */
@@ -1712,6 +1745,7 @@ declare namespace Components {
              *
              * - `DEPRECATED_BLOCK`: the journey uses a block of a deprecated type. The block still saves and runs; `replacedBy` and `hint` say what to use instead.
              * - `DATASOURCE_NOT_FOUND`: a block references a datasource (`datasourceId`) that the journey does not have when it is saved, so the block gets no data. Datasources are not part of the journey: create it with the datasources API, as `hint` says, or remove the reference. A client that creates the datasource after saving the journey gets this finding too.
+             * - `DATASOURCE_FIELD_NOT_FETCHED`: a logic (`logicId`) or a block prefill reads an attribute (`datasourcePath`, e.g. `anlage.title`) from a datasource (`datasourceId`) whose `fields` do not include it, so the value is always empty. Add the path to the datasource's `fields` with the datasources API, as `hint` says, or read an attribute it already fetches.
              * - `VALIDATION_RULE_NOT_FOUND`: the journey references a validation rule (`validationRuleId`) that does not exist in the organization, so the input is not validated. The reference is an entry of `validationRules` (keyed by block id; `blockId` is that key) or a `validation-rule` reference on the block. Reuse an existing rule or create one with the validation rules API, as `hint` says, or remove the reference.
              * example:
              * DEPRECATED_BLOCK
@@ -1719,7 +1753,7 @@ declare namespace Components {
             code: string;
             severity: "warning";
             /**
-             * The finding as text. It names the block it is about and ends with the hint.
+             * The finding as text. It names the block or logic it is about and ends with the hint.
              */
             message: string;
             /**
@@ -1745,9 +1779,19 @@ declare namespace Components {
              */
             stepName?: string;
             /**
-             * Id of the datasource the block references. Only with `DATASOURCE_NOT_FOUND`.
+             * Id of the datasource the block or logic references. Only with `DATASOURCE_NOT_FOUND` and `DATASOURCE_FIELD_NOT_FETCHED`.
              */
             datasourceId?: string;
+            /**
+             * The datasource attribute read, without runtime tokens. Only with `DATASOURCE_FIELD_NOT_FETCHED`.
+             * example:
+             * anlage.title
+             */
+            datasourcePath?: string;
+            /**
+             * Id of the logic the finding is about. Only with `DATASOURCE_FIELD_NOT_FETCHED` when a logic reads the attribute.
+             */
+            logicId?: string;
             /**
              * Id of the validation rule the block references. Only with `VALIDATION_RULE_NOT_FOUND`.
              */
@@ -1839,6 +1883,11 @@ declare namespace Components {
              *
              */
             legal_text: string;
+            /**
+             * Whether giving this consent asks the customer to confirm it by email first: the contact's consent is stored as `pending` and consent-api sends the confirmation email. The journey app tells the customer so.
+             *
+             */
+            double_opt_in: boolean;
         }
         export interface JourneyResponse {
             createdJourney?: /**
@@ -2283,6 +2332,11 @@ declare namespace Components {
                      */
                     JourneyConsentDefinition;
                 };
+                /**
+                 * Every consent definition the organization has published, in the order a Consents block that shows them all shows them (by topic, then channel, then name); each also has an entry in `consentDefinitions`. Present when a Consents block for the signed-in customer has `showAllPublished`, and left out when they could not be loaded. Read-only like `consentDefinitions`.
+                 *
+                 */
+                publishedConsentDefinitionIds?: string[];
             };
         }
         export interface JourneyRevisionConflict {
@@ -2979,8 +3033,20 @@ declare namespace Components {
             }[];
         }
         export interface PartialBlockException {
+            /**
+             * The control the partial block binds.
+             */
             controlName: string;
+            /**
+             * The overridden settings of the partial block, keyed by setting. They cover the block's text, its layout (for example showing the block on a card, half width and sticking to the screen bottom on mobile) and its prefill. Settings that are not listed follow the partial.
+             */
             values: {
+                [name: string]: any;
+            };
+            /**
+             * The partial's values of the overridden settings when the override was made or last kept. When the partial's values differ from these, the journey's author is told that the partial changed a setting the journey overrides.
+             */
+            bases?: {
                 [name: string]: any;
             };
         }
@@ -2995,6 +3061,31 @@ declare namespace Components {
             };
             requiresLogin: boolean;
             description?: string;
+            /**
+             * Values the partial reads from the journey that uses it. Each journey connects every input to one of its own blocks on an earlier step, in the instance's `wires`.
+             */
+            inputs?: PartialInput[];
+        }
+        export interface PartialInput {
+            id: string;
+            /**
+             * Name of the input, shown where a journey connects it.
+             */
+            name: string;
+            /**
+             * The kind of block the input accepts, such as `PersonalInformationControl`, or `text` for a Text input. A journey gives a Text input a value instead of connecting a block, and the partial uses that value in `{{ }}` templates.
+             */
+            expects: string;
+            /**
+             * Guidance shown where a journey connects the input.
+             */
+            hint?: string;
+            /**
+             * Text inputs only. The value used when a journey gives the input no value, as a string or as an object of language code to string. It cannot read blocks or other inputs.
+             */
+            defaultValue?: /* Text inputs only. The value used when a journey gives the input no value, as a string or as an object of language code to string. It cannot read blocks or other inputs. */ string | {
+                [name: string]: string;
+            };
         }
         export interface PartialInstance {
             partialId: string;
@@ -3011,7 +3102,7 @@ declare namespace Components {
             };
             produced?: PartialProduced;
             /**
-             * Journey-owned overrides of partial block prefill, keyed by the partial's block id.
+             * Journey-owned overrides of a partial block's text, layout and prefill settings, keyed by the partial's block id. The partial's other settings stay as the partial defines them.
              */
             exceptions?: {
                 [name: string]: PartialBlockException;
@@ -3026,6 +3117,33 @@ declare namespace Components {
                  * When the version was kept.
                  */
                 keptAt?: string; // date-time
+            };
+            /**
+             * The journey block connected to each input of the partial, keyed by input ID. An input without a fitting connected block is reported as `PARTIAL_INPUT_NOT_CONNECTED` and blocks publishing. A connection to a block that was deleted, moved after the instance or no longer fits is kept, and reported the same way. When a later partial version expects a different kind of block for an input, its connection is replaced by a fitting block on an earlier step and reported as `PARTIAL_INPUT_RECONNECTED`; if no block fits, the input is reported as `PARTIAL_INPUT_NOT_CONNECTED`.
+             */
+            wires?: {
+                [name: string]: {
+                    /**
+                     * The journey block the input reads.
+                     */
+                    blockId: string;
+                    /**
+                     * The step that holds the block.
+                     */
+                    stepId: string;
+                    /**
+                     * The kind of block the input expected when this connection was saved.
+                     */
+                    expects?: string;
+                };
+            };
+            /**
+             * The value of each Text input of the partial, keyed by input ID, used when the journey is assembled. A value is a string or an object of language code to string, and is a template text that may read blocks on steps before the partial. An input without a value uses its default value; one with neither is reported as `PARTIAL_INPUT_NOT_CONNECTED`.
+             */
+            values?: {
+                [name: string]: string | {
+                    [name: string]: string;
+                };
             };
             /**
              * References in this journey that the instance's partial version broke, by removing or renaming the block they point to. Publishing is refused while any are listed. An entry clears once the journey no longer refers to the block, or a later partial version has it again.
@@ -3082,7 +3200,7 @@ declare namespace Components {
             }[];
         }
         export interface PartialIssue {
-            severity: "error" | "warning";
+            severity: "error" | "warning" | "info";
             /**
              * What the issue is about. Besides the codes that report a partial that cannot be used in the journey, these report journey references that a partial version breaks:
              *
@@ -3090,10 +3208,19 @@ declare namespace Components {
              * - `PARTIAL_BLOCK_OPTION_REMOVED` (severity `warning`): the journey refers to an option or field the version removed.
              * - `PARTIAL_CONTEXT_PARAMETER_REQUIRED` (severity `warning`): the version now requires a context parameter the journey does not pass.
              * - `PARTIAL_CONTEXT_PARAMETER_REMOVED` (severity `warning`): the version dropped a context parameter the journey uses.
+             * - `PARTIAL_INPUT_NOT_CONNECTED` (severity `error`): an input of the partial, given in `inputId`, is connected to no fitting block on an earlier step of the journey, or is a Text input without a valid value. `detail.reason` says which: `no_value` (a Text input has no value and no default value), `value_reads_later_block` (the value reads blocks that are not on a step before the partial; `detail.blockIds` lists them), or a reason for a block input such as `unwired`. The journey saves, but the revision cannot be published until the input is connected or given a value.
+             * - `PARTIAL_INPUT_RECONNECTED` (severity `warning`): the partial version expects a different kind of block for an input, given in `inputId`, so it is now connected to the journey block in `stepId` and `blockId`. Check the connection. Publishing is not blocked.
+             * - `PARTIAL_LANGUAGES_MISSING` (severity `warning`): the partial does not offer some languages the journey offers; visitors who pick them see the partial in its default language. Publishing is not blocked.
+             *
+             * These report journey overrides of a partial block:
+             *
+             * - `OVERRIDE_PARTIAL_CHANGED` (severity `info`): the partial changed a setting the journey overrides. The override stays in effect. Publishing is not blocked.
+             * - `OVERRIDE_TARGET_MISSING` (severity `warning`): the journey overrides a setting of a partial block that the partial version no longer has, so the override has no effect.
              *
              * These report a partial that refers to content outside itself:
              *
              * - `PARTIAL_LINKS_OUTSIDE` and `PARTIAL_REFERENCES_OUTSIDE` (severity `error`): a block or logic of the partial leads to a step, or refers to a block, the partial does not contain. A revision of the partial saves, but cannot be published until the reference is removed. Creating or updating the journey directly rejects such a partial with `400`.
+             * - `PARTIAL_TEXT_INPUT_UNSUPPORTED_USE` (severity `error`, on the partial): a Text input is used in a form that cannot be filled in, or the input's default value reads a block. Only plain `{{block.<inputId>}}` placeholders work. The partial cannot be published until the use is fixed.
              */
             code: string;
             message: string;
@@ -3101,7 +3228,7 @@ declare namespace Components {
             partialId?: string;
             stepId?: string;
             /**
-             * The partial block the issue is about.
+             * The block the issue is about.
              */
             blockId?: string;
             /**
@@ -3111,6 +3238,41 @@ declare namespace Components {
             logicId?: string;
             paramKey?: string;
             targetStepId?: string;
+            /**
+             * The partial input the issue is about.
+             */
+            inputId?: string;
+            /**
+             * Machine-readable details of the issue. For issues about a partial input, `kind` is `input`; for `PARTIAL_LANGUAGES_MISSING`, it is `languages`.
+             */
+            detail?: {
+                [name: string]: any;
+                /**
+                 * What the details describe, such as `input` or `languages`.
+                 */
+                kind?: string;
+                inputId?: string;
+                /**
+                 * Why an input is reported, such as `unwired`, `no_value`, `value_reads_later_block` or `unsupported_use`.
+                 */
+                reason?: string;
+                /**
+                 * The blocks a Text input's value reads that are not on a step before the partial. For `PARTIAL_TEXT_INPUT_UNSUPPORTED_USE` on a default value, the blocks and inputs the default reads.
+                 */
+                blockIds?: string[];
+                /**
+                 * Where a Text input is used in a form that cannot be filled in, or `defaultValue` for the input's own default value.
+                 */
+                site?: string;
+                /**
+                 * For `PARTIAL_LANGUAGES_MISSING`, the journey languages the partial does not offer.
+                 */
+                missing?: string[];
+                /**
+                 * For `PARTIAL_LANGUAGES_MISSING`, the languages from `missing` that the previously used version of the partial still offered. All of `missing` when there is no previous version.
+                 */
+                newlyMissing?: string[];
+            };
         }
         export interface PartialOrigin {
             instanceId: string;
@@ -4187,6 +4349,11 @@ declare namespace Paths {
                     Components.Schemas.JourneyConsentDefinition;
                 };
                 /**
+                 * Every consent definition the organization has published, in the order a Consents block that shows them all shows them (by topic, then channel, then name); each also has an entry in `consentDefinitions`. Present when a Consents block for the signed-in customer has `showAllPublished`, and left out when they could not be loaded. Read-only like `consentDefinitions`.
+                 *
+                 */
+                publishedConsentDefinitionIds?: string[];
+                /**
                  * Advisory findings this save introduced: on create every finding of the journey, on update only those the stored journey did not already have. Never blocks the save. Absent when the save introduced none. Not a journey field: it is not stored, and it is ignored when sent back in a save.
                  *
                  */
@@ -4621,6 +4788,17 @@ declare namespace Paths {
              * Description of the new partial, shown to the journeys that use it.
              */
             description?: string;
+            /**
+             * Names for the partial's inputs: the values the copied steps read from earlier steps of the journey, which each journey using the partial connects to one of its own blocks. Keyed by input ID, as the created partial lists its inputs in `partialContract.inputs`. An input left out, or given a blank name, keeps the name derived from the block it reads. Names for IDs that are not inputs of the partial are ignored.
+             *
+             * example:
+             * {
+             *   "5f0c2a8e-8a5e-4d2b-9a0e-3f1b6c7d8e9f": "Customer"
+             * }
+             */
+            inputNames?: {
+                [name: string]: string;
+            };
             /**
              * For a journey with saved revisions: the revision the steps were picked in. When the journey has been saved since, the request is answered with `409` and nothing is created. Leave it out for a journey without saved revisions.
              *
@@ -5105,6 +5283,11 @@ declare namespace Paths {
                      */
                     Components.Schemas.JourneyConsentDefinition;
                 };
+                /**
+                 * Every consent definition the organization has published, in the order a Consents block that shows them all shows them (by topic, then channel, then name); each also has an entry in `consentDefinitions`. Present when a Consents block for the signed-in customer has `showAllPublished`, and left out when they could not be loaded. Read-only like `consentDefinitions`.
+                 *
+                 */
+                publishedConsentDefinitionIds?: string[];
                 /**
                  * example:
                  * 42
@@ -6958,7 +7141,7 @@ export interface OperationMethods {
   /**
    * extractPartial - extractPartial
    * 
-   * Creates a partial journey from consecutive steps of a journey, as the journey is saved, including changes not published yet. The partial gets copies of the selected steps with new IDs, together with the logic, data sources and context parameters those steps use. The source journey is not changed. Mapping rules of a journey on new mappings that read only the selected blocks are stored with the partial as suggested mappings; a journey on legacy mappings gives none. When the partial has no errors, it is published as version 1. Otherwise its first revision is saved, not published, and `issues` says why. Requires the permission to create journeys and to edit the source journey. Only available for organizations with journey partials enabled; returns `404` otherwise.
+   * Creates a partial journey from consecutive steps of a journey, as the journey is saved, including changes not published yet. The partial gets copies of the selected steps with new IDs, together with the logic, data sources and context parameters those steps use. Blocks on earlier steps that the selected steps read become inputs of the partial, which each journey using it connects to one of its own blocks. The source journey is not changed. Mapping rules of a journey on new mappings that read only the selected blocks are stored with the partial as suggested mappings; a journey on legacy mappings gives none. When the partial has no errors, it is published as version 1. Otherwise its first revision is saved, not published, and `issues` says why. Requires the permission to create journeys and to edit the source journey. Only available for organizations with journey partials enabled; returns `404` otherwise.
    * 
    */
   'extractPartial'(
@@ -7168,9 +7351,13 @@ export interface OperationMethods {
    * id declared by the saved journey config; the app and hook it resolves are read from that
    * config, so a visitor cannot aim an installed app's integration at an arbitrary hook.
    * 
-   * Requires a portal token, or the contact identification token of a contact identified by
-   * registration identifiers: a hook call reaches the organization's third-party system, so it
-   * stays behind the identified-customer boundary. Anonymous visitors skip these conditions.
+   * Requires a portal token, the contact identification token of a contact identified by
+   * registration identifiers, or the token of a 360 user, an API token or an epilot service of
+   * the journey's organization. The organization is read from the verified token; only an
+   * internal-auth service token that names none may name it in `x-epilot-org-id`. A hook call
+   * reaches the organization's third-party system, so a public journey's visitor is refused. A
+   * PRIVATE journey is served only to a token permitted to view it, the same rule getJourney
+   * applies.
    * 
    * Answers 200 whenever the request itself was valid, including when a hook failed — per
    * datasource, so one unreachable system never fails the rules that did resolve.
@@ -7430,7 +7617,7 @@ export interface PathsDictionary {
     /**
      * extractPartial - extractPartial
      * 
-     * Creates a partial journey from consecutive steps of a journey, as the journey is saved, including changes not published yet. The partial gets copies of the selected steps with new IDs, together with the logic, data sources and context parameters those steps use. The source journey is not changed. Mapping rules of a journey on new mappings that read only the selected blocks are stored with the partial as suggested mappings; a journey on legacy mappings gives none. When the partial has no errors, it is published as version 1. Otherwise its first revision is saved, not published, and `issues` says why. Requires the permission to create journeys and to edit the source journey. Only available for organizations with journey partials enabled; returns `404` otherwise.
+     * Creates a partial journey from consecutive steps of a journey, as the journey is saved, including changes not published yet. The partial gets copies of the selected steps with new IDs, together with the logic, data sources and context parameters those steps use. Blocks on earlier steps that the selected steps read become inputs of the partial, which each journey using it connects to one of its own blocks. The source journey is not changed. Mapping rules of a journey on new mappings that read only the selected blocks are stored with the partial as suggested mappings; a journey on legacy mappings gives none. When the partial has no errors, it is published as version 1. Otherwise its first revision is saved, not published, and `issues` says why. Requires the permission to create journeys and to edit the source journey. Only available for organizations with journey partials enabled; returns `404` otherwise.
      * 
      */
     'post'(
@@ -7670,9 +7857,13 @@ export interface PathsDictionary {
      * id declared by the saved journey config; the app and hook it resolves are read from that
      * config, so a visitor cannot aim an installed app's integration at an arbitrary hook.
      * 
-     * Requires a portal token, or the contact identification token of a contact identified by
-     * registration identifiers: a hook call reaches the organization's third-party system, so it
-     * stays behind the identified-customer boundary. Anonymous visitors skip these conditions.
+     * Requires a portal token, the contact identification token of a contact identified by
+     * registration identifiers, or the token of a 360 user, an API token or an epilot service of
+     * the journey's organization. The organization is read from the verified token; only an
+     * internal-auth service token that names none may name it in `x-epilot-org-id`. A hook call
+     * reaches the organization's third-party system, so a public journey's visitor is refused. A
+     * PRIVATE journey is served only to a token permitted to view it, the same rule getJourney
+     * applies.
      * 
      * Answers 200 whenever the request itself was valid, including when a hook failed — per
      * datasource, so one unreachable system never fails the rules that did resolve.
@@ -7974,6 +8165,7 @@ export type JourneyValidationError = Components.Schemas.JourneyValidationError;
 export type JourneyValidationResponse = Components.Schemas.JourneyValidationResponse;
 export type PartialBlockException = Components.Schemas.PartialBlockException;
 export type PartialContract = Components.Schemas.PartialContract;
+export type PartialInput = Components.Schemas.PartialInput;
 export type PartialInstance = Components.Schemas.PartialInstance;
 export type PartialIssue = Components.Schemas.PartialIssue;
 export type PartialOrigin = Components.Schemas.PartialOrigin;

@@ -398,6 +398,54 @@
         "responses": {}
       }
     },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/note": {
+      "patch": {
+        "operationId": "updateBlueprintDeploymentNote",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id"
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "job_id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/post-sync-checklist": {
+      "put": {
+        "operationId": "setBlueprintDeploymentPostSyncChecklist",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id"
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "job_id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
     "/v2/blueprint-manifest/blueprints/{blueprint_id}:verify": {
       "post": {
         "operationId": "verifyBlueprint",
@@ -831,17 +879,18 @@
         "responses": {}
       }
     },
-    "/v1/marketplace-listings/{listing_id}/versions/{version_id}/rollback": {
+    "/v1/marketplace-listings:webflow-options": {
+      "get": {
+        "operationId": "getMarketplaceListingWebflowOptions",
+        "responses": {}
+      }
+    },
+    "/v1/marketplace-listings/{listing_id}/sync": {
       "post": {
-        "operationId": "rollbackMarketplaceListingVersion",
+        "operationId": "syncMarketplaceListing",
         "parameters": [
           {
             "name": "listing_id",
-            "in": "path",
-            "required": true
-          },
-          {
-            "name": "version_id",
             "in": "path",
             "required": true
           }
@@ -849,9 +898,9 @@
         "responses": {}
       }
     },
-    "/v1/marketplace-listings/{listing_id}/sync": {
+    "/v1/marketplace-listings/{listing_id}/unpublish": {
       "post": {
-        "operationId": "syncMarketplaceListing",
+        "operationId": "unpublishMarketplaceListing",
         "parameters": [
           {
             "name": "listing_id",
@@ -872,6 +921,25 @@
             "required": true
           }
         ],
+        "responses": {}
+      }
+    },
+    "/v1/marketplace-listings/{listing_id}/restore-content": {
+      "post": {
+        "operationId": "restoreMarketplaceListingContent",
+        "parameters": [
+          {
+            "name": "listing_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
         "responses": {}
       }
     },
@@ -957,6 +1025,29 @@
             "in": "path",
             "required": true,
             "name": "tag_id"
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v3/blueprint-manifest/blueprints/{blueprint_id}/tags/{tag_id}/changes": {
+      "get": {
+        "operationId": "getBlueprintTagChanges",
+        "parameters": [
+          {
+            "in": "path",
+            "required": true,
+            "name": "blueprint_id"
+          },
+          {
+            "in": "path",
+            "required": true,
+            "name": "tag_id"
+          },
+          {
+            "in": "query",
+            "required": false,
+            "name": "since_tag_id"
           }
         ],
         "responses": {}
@@ -1795,6 +1886,24 @@
         "responses": {}
       }
     },
+    "/v2/blueprint-manifest/blueprints/{blueprint_id}/test-suite/suggestions/{generation_id}/cancel": {
+      "post": {
+        "operationId": "cancelBlueprintGraphSuggestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "blueprint_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
     "/v2/blueprint-manifest/blueprints/{blueprint_id}/test-suite:migrate-v1": {
       "post": {
         "operationId": "migrateBlueprintV1TestCases",
@@ -1992,6 +2101,665 @@
             "application/json": {}
           }
         },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases": {
+      "get": {
+        "operationId": "listUseCaseTestCases",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {}
+      },
+      "post": {
+        "operationId": "createUseCaseTestCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}": {
+      "get": {
+        "operationId": "getUseCaseTestCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "revision",
+            "required": false
+          }
+        ],
+        "responses": {}
+      },
+      "put": {
+        "operationId": "updateUseCaseTestCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "deleteUseCaseTestCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "expected_revision",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases:batchDelete": {
+      "post": {
+        "operationId": "batchDeleteUseCaseTestCases",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/duplicate": {
+      "post": {
+        "operationId": "duplicateUseCaseTestCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-operations/{run_id}": {
+      "get": {
+        "operationId": "getSourceTestOperationForUseCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-confirmed-runs": {
+      "post": {
+        "operationId": "createSourceConfirmedRunForUseCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs": {
+      "post": {
+        "operationId": "createUseCaseTestRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "get": {
+        "operationId": "listUseCaseTestRuns",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit"
+          },
+          {
+            "in": "query",
+            "name": "cursor"
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs/{run_id}": {
+      "get": {
+        "operationId": "getUseCaseTestRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "test_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite": {
+      "get": {
+        "operationId": "getUseCaseTestSuite",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs": {
+      "post": {
+        "operationId": "createUseCaseTestSuiteRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs/{run_id}": {
+      "get": {
+        "operationId": "getUseCaseTestSuiteRun",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions": {
+      "post": {
+        "operationId": "createUseCaseGraphSuggestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}": {
+      "get": {
+        "operationId": "getUseCaseGraphSuggestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "shape",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/accept": {
+      "post": {
+        "operationId": "acceptUseCaseGraphSuggestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/cancel": {
+      "post": {
+        "operationId": "cancelUseCaseGraphSuggestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations": {
+      "post": {
+        "operationId": "createUseCaseTestInterpretation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}": {
+      "get": {
+        "operationId": "getUseCaseTestInterpretation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "interpretation_id",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}/confirm": {
+      "post": {
+        "operationId": "confirmUseCaseTestInterpretationV2",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "interpretation_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/graph-query": {
+      "post": {
+        "operationId": "queryUseCaseSuggestionGraph",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/check": {
+      "post": {
+        "operationId": "checkUseCaseTestSuggestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/submissions": {
+      "post": {
+        "operationId": "submitUseCaseTestSuggestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/flow-plan": {
+      "post": {
+        "operationId": "submitUseCaseTestFlowPlan",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "generation_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/parts/{part_key}/submissions": {
+      "post": {
+        "operationId": "submitUseCaseTestSuggestionPart",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "part_key",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases": {
+      "get": {
+        "operationId": "listUseCases",
+        "responses": {}
+      },
+      "post": {
+        "operationId": "createUseCase",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v2/blueprint-manifest/use-cases/{use_case_id}": {
+      "get": {
+        "operationId": "getUseCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
+        "responses": {}
+      },
+      "put": {
+        "operationId": "updateUseCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      },
+      "delete": {
+        "operationId": "deleteUseCase",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "use_case_id",
+            "required": true
+          }
+        ],
         "responses": {}
       }
     }

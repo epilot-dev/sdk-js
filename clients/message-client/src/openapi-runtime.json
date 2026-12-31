@@ -307,6 +307,45 @@
         "responses": {}
       }
     },
+    "/v1/message/threads/{id}/ai-agent:take-over": {
+      "post": {
+        "operationId": "takeOverThreadFromAi",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/message/threads/{id}/chat:accept": {
+      "post": {
+        "operationId": "acceptChat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v1/message/threads/{id}/chat:end": {
+      "post": {
+        "operationId": "endChat",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
     "/v1/message/threads/{id}/timeline": {
       "get": {
         "operationId": "getThreadTimeline",
@@ -580,6 +619,19 @@
         "responses": {}
       }
     },
+    "/v2/message/threads/{id}/viewed": {
+      "post": {
+        "operationId": "recordThreadView",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
     "/v1/message/threads/{id}/unread": {
       "post": {
         "operationId": "markUnreadThread",
@@ -784,6 +836,32 @@
           {
             "name": "id",
             "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/message/whatsapp/usage": {
+      "get": {
+        "operationId": "getWhatsAppUsage",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": true
+          }
+        ],
+        "responses": {}
+      }
+    },
+    "/v2/message/whatsapp/usage/people": {
+      "get": {
+        "operationId": "getWhatsAppUsagePerPerson",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
             "required": true
           }
         ],

@@ -49,7 +49,8 @@ declare namespace Components {
             old_identifier?: string;
             /**
              * Where the answer came from, as stored on the consent value, e.g. `journey`, `epilot`, `api`, `erp` or
-             * `import`; `double_opt_in` for entries with `event`
+             * `import`; `double_opt_in` for entries with `event`; `unsubscribe` when the contact withdrew it with the link
+             * in a marketing campaign's email (`source_id` is the campaign)
              *
              * example:
              * journey
@@ -93,6 +94,53 @@ declare namespace Components {
              * Privacy policy (https://www.acme-energy.example/privacy)
              */
             shown_text?: string;
+            /**
+             * The language of the journey the text in `shown_text` was shown in, as the submission names it; missing when
+             * it names none
+             *
+             * example:
+             * de
+             */
+            language?: string;
+            /**
+             * The version of the consent definition the answer was given under. Missing when none was found, see
+             * `version_match`, and on entries recorded before versions were
+             *
+             * example:
+             * 3
+             */
+            definition_version?: number;
+            /**
+             * The contact this entry was recorded on, when that contact was a duplicate that was merged into this one.
+             * The entry is history: it does not tell this contact's current answer
+             *
+             * example:
+             * 3fa85f64-5717-4562-b3fc-2c963f66afa6
+             */
+            copied_from?: string;
+            /**
+             * The activity of the merge that copied this entry to this contact. Only on entries with `copied_from`;
+             * `activity_id` stays that of the original change
+             *
+             * example:
+             * 01F130Q52Q6MWSNS8N2AVXV4JN
+             */
+            merge_activity_id?: string;
+            /**
+             * How `definition_version` was found, or why it is missing:
+             *
+             * - `matched`: the text the customer saw in the journey (`shown_text`) is the text of this version
+             * - `unmatched`: the text the customer saw fits no version of the definition
+             * - `no_text`: the answer came from a journey, but the text the customer saw could not be read
+             * - `confirmed`: a double opt-in confirmation has the version of the pending answer it confirms, if that had one
+             * - `active`: any other answer has the version that was active when it was given, if there was one
+             *
+             * Missing on entries with `event`, on cleared consents and on entries recorded before versions were.
+             *
+             * example:
+             * matched
+             */
+            version_match?: "matched" | "unmatched" | "no_text" | "confirmed" | "active";
             /**
              * Who made the write, from the entity event
              */
@@ -198,6 +246,26 @@ declare namespace Components {
              */
             ConsentDefinitionEmailTemplateId;
             /**
+             * Number of the version customers see, the one published last. `null` when there is none.
+             * example:
+             * 3
+             */
+            active_version?: number | null;
+            /**
+             * The active version's own name, not the consent's
+             * example:
+             * Legal review Q1
+             */
+            active_version_name?: string | null;
+            /**
+             * When the active version was published
+             */
+            active_version_published_at?: string | null; // date-time
+            /**
+             * Whether the name or legal text was changed since the active version was published. `false` for a definition that was never published.
+             */
+            has_unpublished_changes?: boolean;
+            /**
              * Name of the contact attribute that holds this consent, generated as `consent_<topic>_<channel>`
              * on creation. Unique in the organization and fixed after creation.
              *
@@ -237,8 +305,9 @@ declare namespace Components {
              */
             published_at?: string | null; // date-time
             /**
-             * When the legal text was last changed, on creation or by an update that changed it. `null` when it was
-             * never set, and for definitions whose text was last changed before this field existed.
+             * When the draft's legal text was last changed, on creation or by an update that changed it. `null` when it
+             * was never set, and for definitions whose text was last changed before this field existed. Customers got to
+             * see a text when its version was published (`active_version_published_at`).
              *
              */
             legal_text_updated_at?: string | null; // date-time
@@ -387,7 +456,19 @@ declare namespace Components {
              */
             error: string;
             /**
-             * The fields that keep the definition from being published, or that a published definition must keep valid. With double opt-in, `confirmation_email_template_id` is listed when the template is not set or does not exist, and `reminder_email_template_id` when it is set but does not exist.
+             * Set when the request is refused for a reason other than a missing field. `marketing_template_not_allowed_for_confirmation`: a double opt-in email is a marketing template, one that names a consent definition (not a partial or a system template). Its fields are in `invalid_fields`.
+             */
+            code?: "marketing_template_not_allowed_for_confirmation";
+            /**
+             * The email template fields that hold a marketing template
+             * example:
+             * [
+             *   "confirmation_email_template_id"
+             * ]
+             */
+            invalid_fields?: ("confirmation_email_template_id" | "reminder_email_template_id")[];
+            /**
+             * The fields that keep the definition from being published, or that an update must keep valid. With double opt-in, `confirmation_email_template_id` is listed when the template is not set or does not exist, and `reminder_email_template_id` when it is set but does not exist.
              * example:
              * [
              *   "legal_text"
@@ -395,6 +476,24 @@ declare namespace Components {
              */
             missing_fields?: ("name" | "legal_text" | "confirmation_email_template_id" | "reminder_email_template_id")[];
         }
+        export type ConsentDefinitionPublishRequest = {
+            /**
+             * The version's own name, not the consent's. Defaults to "Version n".
+             * example:
+             * Legal review Q1
+             */
+            name?: string;
+            /**
+             * What changed or why, for the version history
+             */
+            description?: string;
+            /**
+             * Publish the wording of this earlier version again instead of the current one
+             * example:
+             * 1
+             */
+            from_version?: number;
+        } | null;
         /**
          * Not an HTTP request body: the payload a service sends when it invokes the consent definition resolver
          * Lambda directly. There is no token: only services allowed by IAM to invoke the function can call it, and
@@ -409,24 +508,31 @@ declare namespace Components {
              */
             orgId: string; // ^[A-Za-z0-9_-]+$
             /**
-             * Ids of consent definitions, at most 50 once duplicates are removed (more answers `400`). Duplicates are answered once.
+             * Ids of consent definitions, at most 50 once duplicates are removed (more answers `400`). Duplicates are answered once. Required unless `all_published` is sent; never both.
              * example:
              * [
              *   "5c1f0a46-4fb4-4e0e-9e9f-3b3f2c1d7a10"
              * ]
              */
-            ids: string[];
+            ids?: string[];
             /**
-             * The language the texts are wanted in, e.g. `de`. Accepted and ignored for now: a definition has one text. Callers send it already so they do not change once texts per language arrive (ER-5685).
+             * The language the texts are wanted in, e.g. `de`. A version without a text in it answers its fallback language. For now every version holds one language (texts per language: ER-5685).
              * example:
              * de
              */
             language?: string;
+            /**
+             * Instead of `ids`: every published definition of the organization, for a Consents block that shows them
+             * all (ER-5694). `items` is then ordered by topic, then channel (email, sms, phone, print), then name, and
+             * holds at most 200; `errors` is empty.
+             *
+             */
+            all_published?: true;
         }
         /**
          * Not an HTTP response: what the consent definition resolver Lambda returns as its payload. `200` with `body`;
          * `400` when the event is invalid (no `orgId` or one that is not an org id, `ids` not a list of strings, more
-         * than 50 ids); `500` when the definitions could not be read. On `400` and `500`, `error` says why; it never
+         * than 50 ids, neither `ids` nor `all_published`, or both); `500` when the definitions could not be read. On `400` and `500`, `error` says why; it never
          * contains a definition's content. An invoke can still fail without a payload (`FunctionError`), e.g. when
          * the function times out, and callers must handle that too.
          *
@@ -440,7 +546,7 @@ declare namespace Components {
          * The resolved definitions and the ids that did not resolve, each id in one of the two lists
          */
         export interface ConsentDefinitionResolveResult {
-            items: /* A published definition with its current text. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors. */ ResolvedConsentDefinition[];
+            items: /* A published definition with the wording of its active version. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors. */ ResolvedConsentDefinition[];
             errors: /* An id that does not resolve. Nothing else about the definition is given. */ UnresolvedConsentDefinition[];
         }
         /**
@@ -550,6 +656,102 @@ declare namespace Components {
              * Ignored
              */
             legal_text_updated_by?: string | null;
+            /**
+             * Ignored
+             */
+            active_version?: number | null;
+            /**
+             * Ignored
+             */
+            active_version_name?: string | null;
+            /**
+             * Ignored
+             */
+            active_version_published_at?: string | null;
+            /**
+             * Ignored
+             */
+            has_unpublished_changes?: boolean;
+        }
+        /**
+         * A published wording of a consent definition. Never changed or deleted.
+         */
+        export interface ConsentDefinitionVersion {
+            /**
+             * The publish sequence number, 1 for the first publish. The version's only id.
+             * example:
+             * 4
+             */
+            version: number;
+            /**
+             * The version's own name; the consent's name is in `content`
+             * example:
+             * Back to launch wording
+             */
+            name: string;
+            description: string | null;
+            published_at: string; // date-time
+            /**
+             * Id of the user who published it. `null` for a service token without a user.
+             * example:
+             * 10010729
+             */
+            published_by: string | null;
+            /**
+             * The earlier version whose wording was published again
+             * example:
+             * 1
+             */
+            republished_from: number | null;
+            /**
+             * Whether customers see this version, the one with the highest number
+             */
+            is_active: boolean;
+            content?: /* The wording of a version, filed by language. Holds one language for now, `de`. */ ConsentDefinitionVersionContent;
+        }
+        /**
+         * The wording of a version, filed by language. Holds one language for now, `de`.
+         */
+        export interface ConsentDefinitionVersionContent {
+            /**
+             * The language shown when a customer's language has no text. Always a key of `texts`.
+             * example:
+             * de
+             */
+            fallback_language: string;
+            /**
+             * example:
+             * {
+             *   "de": {
+             *     "name": "PV newsletter",
+             *     "legal_text": "<p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>"
+             *   }
+             * }
+             */
+            texts: {
+                [name: string]: ConsentDefinitionWording;
+            };
+        }
+        export interface ConsentDefinitionVersionListResponse {
+            results: /* A published wording of a consent definition. Never changed or deleted. */ ConsentDefinitionVersion[];
+        }
+        export interface ConsentDefinitionWording {
+            name: /**
+             * The label customers see. Defaults to the topic, also when created blank. An update cannot make it blank (`400` with `missing_fields`).
+             * example:
+             * PV newsletter
+             */
+            ConsentDefinitionName;
+            legal_text: /**
+             * The consent text customers agree to, as rich text (HTML). May contain environment variables such as
+             * `{{env.company_name}}`, which are filled in when the text is shown. Scripts, other active elements (`<iframe>`,
+             * `<svg>`, ...), event handler attributes (`onclick`, ...) and addresses (`href`, `src`, ...) that are not http(s),
+             * mailto, tel, relative or an environment variable (`{{env.agb.url}}`) answer 400.
+             *
+             * example:
+             * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
+             */
+            ConsentDefinitionLegalText;
         }
         /**
          * A recorded consent event representing a change in customer consent status.
@@ -823,7 +1025,31 @@ declare namespace Components {
          */
         export type OrganizationId = string;
         /**
-         * A published definition with its current text. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.
+         * The answer to a published consent event
+         */
+        export interface PublishedConsentEvent {
+            /**
+             * The id of the event on the event bus
+             */
+            eventId?: string;
+            consent?: /**
+             * A recorded consent event representing a change in customer consent status.
+             * Events are immutable once created and form an audit trail of all consent changes.
+             *
+             */
+            ConsentEvent;
+            /**
+             * How many contacts have the address of the event now. With `0`, the event is recorded but no contact's
+             * consent changes. Only for a topic that belongs to a consent definition, and missing when the contacts
+             * could not be counted or the event is not applied to contacts (sent with a journey or portal token).
+             *
+             * example:
+             * 1
+             */
+            contacts_found?: number;
+        }
+        /**
+         * A published definition with the wording of its active version. Holds only what a journey needs to show and store the consent, since journeys are served to anonymous visitors.
          */
         export interface ResolvedConsentDefinition {
             /**
@@ -854,7 +1080,7 @@ declare namespace Components {
              */
             ConsentChannel;
             /**
-             * The current consent text as rich text (HTML), as stored. Environment variables such as `{{env.company_name}}` are left in place for the caller's templating to fill in.
+             * The active version's consent text as rich text (HTML), as stored. Environment variables such as `{{env.company_name}}` are left in place for the caller's templating to fill in.
              * example:
              * <p>I agree that {{env.company_name}} may send me the PV newsletter by email.</p>
              */
@@ -873,6 +1099,18 @@ declare namespace Components {
              * Always `published`, since only published definitions resolve
              */
             status: "published";
+            /**
+             * The active version, which `name` and `legal_text` come from
+             * example:
+             * 3
+             */
+            version: number;
+            /**
+             * The language `name` and `legal_text` are in
+             * example:
+             * de
+             */
+            language: string;
         }
         /**
          * An id that does not resolve. Nothing else about the definition is given.
@@ -907,7 +1145,7 @@ declare namespace Paths {
         export type RequestBody = Components.Schemas.ConsentDefinitionCreateRequest;
         namespace Responses {
             export type $201 = /* A consent the organization collects, for one topic on one channel */ Components.Schemas.ConsentDefinition;
-            export type $400 = Components.Responses.BadRequest;
+            export type $400 = /* Error returned by the consent definition operations */ Components.Schemas.ConsentDefinitionNotPublishableError;
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
             export type $404 = Components.Responses.NotFound;
@@ -931,7 +1169,28 @@ declare namespace Paths {
             export type $404 = Components.Responses.NotFound;
         }
     }
+    namespace GetConsentDefinitionVersion {
+        namespace Responses {
+            export type $200 = /* A published wording of a consent definition. Never changed or deleted. */ Components.Schemas.ConsentDefinitionVersion;
+            export type $400 = Components.Responses.BadRequest;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $404 = Components.Responses.NotFound;
+        }
+    }
     namespace HandleOptInWithToken {
+        namespace Parameters {
+            export type Lang = string;
+            export type Token = string;
+        }
+        export interface PathParameters {
+            token: Parameters.Token;
+        }
+        export interface QueryParameters {
+            lang?: Parameters.Lang;
+        }
+    }
+    namespace HandleOptInWithTokenConfirmation {
         namespace Parameters {
             export type Lang = string;
             export type Token = string;
@@ -967,8 +1226,17 @@ declare namespace Paths {
             lang?: Parameters.Lang;
         }
     }
+    namespace ListConsentDefinitionVersions {
+        namespace Responses {
+            export type $200 = Components.Schemas.ConsentDefinitionVersionListResponse;
+            export type $401 = Components.Responses.Unauthorized;
+            export type $403 = Components.Responses.Forbidden;
+            export type $404 = Components.Responses.NotFound;
+        }
+    }
     namespace ListConsentDefinitions {
         namespace Parameters {
+            export type Content = "draft" | "active";
             export type From = number;
             export type IncludeArchived = boolean;
             export type Size = number;
@@ -991,6 +1259,7 @@ declare namespace Paths {
             include_archived?: Parameters.IncludeArchived;
             from?: Parameters.From;
             size?: Parameters.Size;
+            content?: Parameters.Content;
         }
         namespace Responses {
             export type $200 = Components.Schemas.ConsentDefinitionListResponse;
@@ -1062,6 +1331,7 @@ declare namespace Paths {
         }
     }
     namespace PublishConsentDefinition {
+        export type RequestBody = Components.Schemas.ConsentDefinitionPublishRequest;
         namespace Responses {
             export type $200 = /* A consent the organization collects, for one topic on one channel */ Components.Schemas.ConsentDefinition;
             export type $400 = /* Error returned by the consent definition operations */ Components.Schemas.ConsentDefinitionNotPublishableError;
@@ -1074,12 +1344,7 @@ declare namespace Paths {
     namespace PublishConsentEvent {
         export type RequestBody = /* Request body for publishing a new consent event */ Components.Schemas.ConsentEventRequestBody;
         namespace Responses {
-            export type $201 = /**
-             * A recorded consent event representing a change in customer consent status.
-             * Events are immutable once created and form an audit trail of all consent changes.
-             *
-             */
-            Components.Schemas.ConsentEvent;
+            export type $201 = /* The answer to a published consent event */ Components.Schemas.PublishedConsentEvent;
             export type $400 = /* Standard error response returned when a request fails */ Components.Schemas.ErrorResponse;
             export type $401 = /* Standard error response returned when a request fails */ Components.Schemas.ErrorResponse;
             export type $500 = /* Standard error response returned when a request fails */ Components.Schemas.ErrorResponse;
@@ -1146,12 +1411,38 @@ declare namespace Paths {
             definition_id: Parameters.DefinitionId /* uuid */;
         }
     }
+    namespace V1ConsentDefinitions$DefinitionIdVersions {
+        namespace Parameters {
+            export type DefinitionId = string; // uuid
+        }
+        export interface PathParameters {
+            definition_id: Parameters.DefinitionId /* uuid */;
+        }
+    }
+    namespace V1ConsentDefinitions$DefinitionIdVersions$Version {
+        namespace Parameters {
+            export type DefinitionId = string; // uuid
+            export type Version = number;
+        }
+        export interface PathParameters {
+            definition_id: Parameters.DefinitionId /* uuid */;
+            version: Parameters.Version;
+        }
+    }
 }
 
 
 export interface OperationMethods {
   /**
    * publishConsentEvent - publishConsentEvent
+   * 
+   * **Deprecated.** Where the consent attribute of the contact has a `definition_id` in the contact schema, write
+   * the consent with the Entity API instead: `PATCH /v1/entity/contact/{id}` with the attribute, e.g.
+   * `{ "consent_email_marketing": { "status": "declined", "source": "api" } }`. It needs the contact's id, not an
+   * address.
+   * 
+   * For an attribute without a `definition_id`, keep using this endpoint: its value is calculated from the consent
+   * events, so a value written with the Entity API is overwritten.
    * 
    * Publishes a consent event (opt-in or opt-out) to the event bus, which appends
    * the event to the immutable consent store. This endpoint is used to record
@@ -1161,6 +1452,14 @@ export interface OperationMethods {
    * When `meta.double_opt_in: true` is set, a double opt-in email will be sent
    * to the customer to verify their consent. The consent will only be fully
    * activated after the customer clicks the verification link.
+   * 
+   * **Topics that belong to a consent definition:** where the contact attribute of the topic has a
+   * `definition_id`, the event is applied once, to every contact that has the address at that moment. Contacts
+   * created later don't get it. `contacts_found` in the answer says how many there are; with `0`, no consent was
+   * changed. An opt-out is always applied, an opt-in only while the definition is published. An opt-in is saved
+   * as stated (`active`); with `meta.double_opt_in: true` it is saved as `pending`, and the definition's email is
+   * sent, if the definition requires double opt-in. Events sent with a journey or portal token are recorded, but
+   * change no contact.
    * 
    * **Use Cases:**
    * - Recording consent from journey submissions
@@ -1217,6 +1516,10 @@ export interface OperationMethods {
    * the same topic and channel is rejected with `409`. `topic`, `channel` and `attribute` cannot change
    * after creation.
    * 
+   * A confirmation or reminder email template that is a marketing template (one that names a consent
+   * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: those emails
+   * go to contacts who have not confirmed yet.
+   * 
    * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
    * 
    */
@@ -1228,7 +1531,8 @@ export interface OperationMethods {
   /**
    * getConsentDefinition - getConsentDefinition
    * 
-   * Reads one consent definition by id.
+   * Reads one consent definition by id. `name` and `legal_text` are the draft being edited; what customers see is the
+   * active version (`active_version`), read with `getConsentDefinitionVersion`.
    * 
    * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
    * 
@@ -1250,12 +1554,18 @@ export interface OperationMethods {
    * 
    * A blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.
    * 
-   * A published definition's changes take effect at once: the next journey that loads shows the new text.
-   * A new name also becomes the label of its contact attribute, within seconds.
-   * It must stay publishable, with the same checks as publishing: a change that leaves it without a legal
-   * text, or with double opt-in and a confirmation or reminder email template that does not exist, is
-   * rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can
-   * be deleted after publishing. A draft may be saved incomplete.
+   * A new `name` or `legal_text` of a published definition is a draft: customers keep seeing the active version
+   * until the definition is published again, and `has_unpublished_changes` says so. A draft may be saved
+   * incomplete.
+   * 
+   * The double opt-in settings are not part of a version: on a published definition they take effect at once. A
+   * change that leaves it with double opt-in and a confirmation or reminder email template that does not exist
+   * is rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can be
+   * deleted after publishing.
+   * 
+   * A confirmation or reminder email template that is a marketing template (one that names a consent
+   * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: when the
+   * request sets it, and for published definitions with double opt-in on every change.
    * 
    * An archived definition keeps its name, legal text and double opt-in setting until it is unarchived:
    * changing them answers `409`. Only its email templates can be changed, without the publish checks, so a
@@ -1292,18 +1602,25 @@ export interface OperationMethods {
   /**
    * publishConsentDefinition - publishConsentDefinition
    * 
-   * Publishes a draft consent definition, so journeys can use it. Its current name, legal text and
-   * double opt-in settings are what customers see from then on.
+   * Publishes the definition's current name and legal text as a new version. Customers see it from then on: the
+   * next journey that loads shows it, and its name becomes the label of the contact attribute within seconds.
+   * Versions are numbered 1, 2, 3, … per definition and never change; the last one published is the active one.
+   * 
+   * With `from_version`, the wording of that earlier version is published again, as a new version with the next
+   * number, and replaces the definition's current name and legal text.
+   * 
+   * When the wording equals the active version's, no new version is stored and the request answers `200`, so it
+   * can be repeated safely. `from_version` with the active version discards the unpublished changes.
    * 
    * A definition is published only when it has a name and a legal text, and, with double opt-in, a
    * confirmation email template that exists and, when one is set, a reminder email template that exists.
-   * Otherwise the request is rejected with `400` and `missing_fields`.
+   * Otherwise the request is rejected with `400` and `missing_fields`. Neither may be a marketing template (one
+   * that names a consent definition): `400` with `code: marketing_template_not_allowed_for_confirmation`.
    * 
-   * Publishing is one-way: a published definition never goes back to `draft`. Its name, text and
-   * double opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect
-   * at once. Publishing a definition that is already published changes nothing and answers `200`.
+   * Publishing is one-way: a published definition never goes back to `draft`. It stays editable through
+   * `updateConsentDefinition`.
    * 
-   * Publishing also sets up the contact attribute that holds the definition's consents (`attribute`,
+   * The first publish also sets up the contact attribute that holds the definition's consents (`attribute`,
    * labelled with the name and channel). This happens in the background within seconds, so the response
    * usually says `attribute_status: setting_up`; read the definition again until it is `ready`. An
    * existing consent attribute of that name that belongs to no definition is adopted. A name taken by an
@@ -1315,9 +1632,36 @@ export interface OperationMethods {
    */
   'publishConsentDefinition'(
     parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdPublish.PathParameters> | null,
-    data?: any,
+    data?: Paths.PublishConsentDefinition.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PublishConsentDefinition.Responses.$200>
+  /**
+   * listConsentDefinitionVersions - listConsentDefinitionVersions
+   * 
+   * Lists the published versions of a consent definition, newest first, without their `content`. Empty for a
+   * definition that was never published.
+   * 
+   * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+   * 
+   */
+  'listConsentDefinitionVersions'(
+    parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListConsentDefinitionVersions.Responses.$200>
+  /**
+   * getConsentDefinitionVersion - getConsentDefinitionVersion
+   * 
+   * Reads one published version of a consent definition with its `content`.
+   * 
+   * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+   * 
+   */
+  'getConsentDefinitionVersion'(
+    parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions$Version.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetConsentDefinitionVersion.Responses.$200>
   /**
    * archiveConsentDefinition - archiveConsentDefinition
    * 
@@ -1343,7 +1687,8 @@ export interface OperationMethods {
    * Brings an archived consent definition back into use: its status becomes `published` again.
    * 
    * It must still be publishable, with the same checks as publishing, since its email templates may have
-   * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.
+   * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`, or
+   * with `code: marketing_template_not_allowed_for_confirmation` when one has become a marketing template.
    * Its attribute name must also still be its own, as when publishing; otherwise `409`.
    * Unarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived
    * (`409`). Like publishing, it sets up the contact attribute in the background if it is missing.
@@ -1391,17 +1736,37 @@ export interface OperationMethods {
    * 
    * This endpoint returns an HTML page to provide visual feedback to the customer.
    * 
-   * **Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)
-   * sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and
-   * the request as `source_id`, and closes the request. The consent ledger records the change like any other. The
-   * page is in the org's branding (the confirmation template's design, else the org's default design) and the
-   * email's language. Opening the link again shows the confirmation while the consent still stands, and changes
-   * nothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed
-   * since, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.
+   * **Consent definitions:** opening a link of a definition consent's double opt-in request (a token of the other
+   * format) changes nothing, so a mail scanner or a link preview can't confirm. While the request is open and the
+   * consent `pending`, the page names the consent and the address and has one button, a form that POSTs to the
+   * same link (`handleOptInWithTokenConfirmation`), which confirms. Once confirmed, the page shows the confirmation
+   * without a button. The page is in the org's branding (the confirmation template's design, else the org's
+   * default design) and the email's language. A link that doesn't hold, or no longer does (tampered, replaced by a
+   * newer email, consent changed since, contact deleted), gets one neutral page with status 404, which tells
+   * nothing about the contact. Today's links (UUID tokens) still confirm on opening.
    * 
    */
   'handleOptInWithToken'(
     parameters?: Parameters<Paths.HandleOptInWithToken.QueryParameters & Paths.HandleOptInWithToken.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<any>
+  /**
+   * handleOptInWithTokenConfirmation - handleOptInWithTokenConfirmation
+   * 
+   * Public endpoint behind the button on the page of a definition consent's double opt-in link (ER-5882). The
+   * customer opens the link (`handleOptInWithToken`), which only shows the page, and presses the button, a plain
+   * form that POSTs to the same link. Any body is accepted and ignored.
+   * 
+   * Sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in`
+   * and the request as `source_id`, and closes the request. The consent ledger records the change like any other.
+   * Pressing again changes nothing and shows the confirmation while the consent still stands. A link that doesn't
+   * hold, or no longer does, gets the same neutral page with status 404 as opening it does. Tokens of today's
+   * links (UUIDs) are not looked up here: they get the neutral page too.
+   * 
+   */
+  'handleOptInWithTokenConfirmation'(
+    parameters?: Parameters<Paths.HandleOptInWithTokenConfirmation.QueryParameters & Paths.HandleOptInWithTokenConfirmation.PathParameters> | null,
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<any>
@@ -1421,6 +1786,9 @@ export interface OperationMethods {
    * 3. Customer clicks "Unsubscribe" button
    * 4. POST request processes the opt-out and shows success message
    * 
+   * For a consent unsubscribe link (token claim `v: 2`, ER-5684), the page names the consent and its button POSTs
+   * to the same link; when the consent is already `declined`, the page says so instead.
+   * 
    */
   'handleOptOutWithToken'(
     parameters?: Parameters<Paths.HandleOptOutWithToken.QueryParameters & Paths.HandleOptOutWithToken.PathParameters> | null,
@@ -1439,6 +1807,13 @@ export interface OperationMethods {
    * 
    * Records an `OPT_OUT` event for the customer and topic specified in the token.
    * 
+   * **Consent unsubscribe link (ER-5684):** a token with the claim `v: 2` comes from an email that a marketing
+   * campaign sent under an email consent definition, and names the contact and the definition. Confirming it sets
+   * only that consent on the contact to `declined` (source `unsubscribe`, `source_id` the campaign) and records no
+   * `OPT_OUT` event; the address keeps its other consents. Already `declined`: nothing is written. Any body is
+   * accepted, so the button's form and a mail client's one-click `List-Unsubscribe=One-Click` both confirm.
+   * The page is in the token's language, else `lang`, else German.
+   * 
    */
   'handleOptOutWithTokenConfirmation'(
     parameters?: Parameters<Paths.HandleOptOutWithTokenConfirmation.QueryParameters & Paths.HandleOptOutWithTokenConfirmation.PathParameters> | null,
@@ -1452,6 +1827,14 @@ export interface PathsDictionary {
     /**
      * publishConsentEvent - publishConsentEvent
      * 
+     * **Deprecated.** Where the consent attribute of the contact has a `definition_id` in the contact schema, write
+     * the consent with the Entity API instead: `PATCH /v1/entity/contact/{id}` with the attribute, e.g.
+     * `{ "consent_email_marketing": { "status": "declined", "source": "api" } }`. It needs the contact's id, not an
+     * address.
+     * 
+     * For an attribute without a `definition_id`, keep using this endpoint: its value is calculated from the consent
+     * events, so a value written with the Entity API is overwritten.
+     * 
      * Publishes a consent event (opt-in or opt-out) to the event bus, which appends
      * the event to the immutable consent store. This endpoint is used to record
      * customer consent decisions from various sources such as journeys, portals,
@@ -1460,6 +1843,14 @@ export interface PathsDictionary {
      * When `meta.double_opt_in: true` is set, a double opt-in email will be sent
      * to the customer to verify their consent. The consent will only be fully
      * activated after the customer clicks the verification link.
+     * 
+     * **Topics that belong to a consent definition:** where the contact attribute of the topic has a
+     * `definition_id`, the event is applied once, to every contact that has the address at that moment. Contacts
+     * created later don't get it. `contacts_found` in the answer says how many there are; with `0`, no consent was
+     * changed. An opt-out is always applied, an opt-in only while the definition is published. An opt-in is saved
+     * as stated (`active`); with `meta.double_opt_in: true` it is saved as `pending`, and the definition's email is
+     * sent, if the definition requires double opt-in. Events sent with a journey or portal token are recorded, but
+     * change no contact.
      * 
      * **Use Cases:**
      * - Recording consent from journey submissions
@@ -1504,6 +1895,10 @@ export interface PathsDictionary {
      * the same topic and channel is rejected with `409`. `topic`, `channel` and `attribute` cannot change
      * after creation.
      * 
+     * A confirmation or reminder email template that is a marketing template (one that names a consent
+     * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: those emails
+     * go to contacts who have not confirmed yet.
+     * 
      * Requires the `consent:definition:edit` grant. Not available until the consent definitions release.
      * 
      */
@@ -1533,7 +1928,8 @@ export interface PathsDictionary {
     /**
      * getConsentDefinition - getConsentDefinition
      * 
-     * Reads one consent definition by id.
+     * Reads one consent definition by id. `name` and `legal_text` are the draft being edited; what customers see is the
+     * active version (`active_version`), read with `getConsentDefinitionVersion`.
      * 
      * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
      * 
@@ -1555,12 +1951,18 @@ export interface PathsDictionary {
      * 
      * A blank `name` is rejected with `400` and `missing_fields`, for drafts and published definitions alike.
      * 
-     * A published definition's changes take effect at once: the next journey that loads shows the new text.
-     * A new name also becomes the label of its contact attribute, within seconds.
-     * It must stay publishable, with the same checks as publishing: a change that leaves it without a legal
-     * text, or with double opt-in and a confirmation or reminder email template that does not exist, is
-     * rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can
-     * be deleted after publishing. A draft may be saved incomplete.
+     * A new `name` or `legal_text` of a published definition is a draft: customers keep seeing the active version
+     * until the definition is published again, and `has_unpublished_changes` says so. A draft may be saved
+     * incomplete.
+     * 
+     * The double opt-in settings are not part of a version: on a published definition they take effect at once. A
+     * change that leaves it with double opt-in and a confirmation or reminder email template that does not exist
+     * is rejected with `400` and `missing_fields`. The templates are looked up on every change, since they can be
+     * deleted after publishing.
+     * 
+     * A confirmation or reminder email template that is a marketing template (one that names a consent
+     * definition) is rejected with `400` and `code: marketing_template_not_allowed_for_confirmation`: when the
+     * request sets it, and for published definitions with double opt-in on every change.
      * 
      * An archived definition keeps its name, legal text and double opt-in setting until it is unarchived:
      * changing them answers `409`. Only its email templates can be changed, without the publish checks, so a
@@ -1599,18 +2001,25 @@ export interface PathsDictionary {
     /**
      * publishConsentDefinition - publishConsentDefinition
      * 
-     * Publishes a draft consent definition, so journeys can use it. Its current name, legal text and
-     * double opt-in settings are what customers see from then on.
+     * Publishes the definition's current name and legal text as a new version. Customers see it from then on: the
+     * next journey that loads shows it, and its name becomes the label of the contact attribute within seconds.
+     * Versions are numbered 1, 2, 3, … per definition and never change; the last one published is the active one.
+     * 
+     * With `from_version`, the wording of that earlier version is published again, as a new version with the next
+     * number, and replaces the definition's current name and legal text.
+     * 
+     * When the wording equals the active version's, no new version is stored and the request answers `200`, so it
+     * can be repeated safely. `from_version` with the active version discards the unpublished changes.
      * 
      * A definition is published only when it has a name and a legal text, and, with double opt-in, a
      * confirmation email template that exists and, when one is set, a reminder email template that exists.
-     * Otherwise the request is rejected with `400` and `missing_fields`.
+     * Otherwise the request is rejected with `400` and `missing_fields`. Neither may be a marketing template (one
+     * that names a consent definition): `400` with `code: marketing_template_not_allowed_for_confirmation`.
      * 
-     * Publishing is one-way: a published definition never goes back to `draft`. Its name, text and
-     * double opt-in settings stay editable through `updateConsentDefinition`, and each change takes effect
-     * at once. Publishing a definition that is already published changes nothing and answers `200`.
+     * Publishing is one-way: a published definition never goes back to `draft`. It stays editable through
+     * `updateConsentDefinition`.
      * 
-     * Publishing also sets up the contact attribute that holds the definition's consents (`attribute`,
+     * The first publish also sets up the contact attribute that holds the definition's consents (`attribute`,
      * labelled with the name and channel). This happens in the background within seconds, so the response
      * usually says `attribute_status: setting_up`; read the definition again until it is `ready`. An
      * existing consent attribute of that name that belongs to no definition is adopted. A name taken by an
@@ -1622,9 +2031,40 @@ export interface PathsDictionary {
      */
     'post'(
       parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdPublish.PathParameters> | null,
-      data?: any,
+      data?: Paths.PublishConsentDefinition.RequestBody,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PublishConsentDefinition.Responses.$200>
+  }
+  ['/v1/consent/definitions/{definition_id}/versions']: {
+    /**
+     * listConsentDefinitionVersions - listConsentDefinitionVersions
+     * 
+     * Lists the published versions of a consent definition, newest first, without their `content`. Empty for a
+     * definition that was never published.
+     * 
+     * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListConsentDefinitionVersions.Responses.$200>
+  }
+  ['/v1/consent/definitions/{definition_id}/versions/{version}']: {
+    /**
+     * getConsentDefinitionVersion - getConsentDefinitionVersion
+     * 
+     * Reads one published version of a consent definition with its `content`.
+     * 
+     * Requires the `consent:definition:view` grant. Not available until the consent definitions release.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.V1ConsentDefinitions$DefinitionIdVersions$Version.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetConsentDefinitionVersion.Responses.$200>
   }
   ['/v1/consent/definitions/{definition_id}/archive']: {
     /**
@@ -1654,7 +2094,8 @@ export interface PathsDictionary {
      * Brings an archived consent definition back into use: its status becomes `published` again.
      * 
      * It must still be publishable, with the same checks as publishing, since its email templates may have
-     * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`.
+     * been deleted while it was archived; otherwise the request is rejected with `400` and `missing_fields`, or
+     * with `code: marketing_template_not_allowed_for_confirmation` when one has become a marketing template.
      * Its attribute name must also still be its own, as when publishing; otherwise `409`.
      * Unarchiving a published definition changes nothing and answers `200`. A draft cannot be unarchived
      * (`409`). Like publishing, it sets up the contact attribute in the background if it is missing.
@@ -1706,17 +2147,37 @@ export interface PathsDictionary {
      * 
      * This endpoint returns an HTML page to provide visual feedback to the customer.
      * 
-     * **Consent definitions:** a link of a definition consent's double opt-in request (a token of the other format)
-     * sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in` and
-     * the request as `source_id`, and closes the request. The consent ledger records the change like any other. The
-     * page is in the org's branding (the confirmation template's design, else the org's default design) and the
-     * email's language. Opening the link again shows the confirmation while the consent still stands, and changes
-     * nothing. A link that doesn't hold, or no longer does (tampered, replaced by a newer email, consent changed
-     * since, contact deleted), gets one neutral page with status 404, which tells nothing about the contact.
+     * **Consent definitions:** opening a link of a definition consent's double opt-in request (a token of the other
+     * format) changes nothing, so a mail scanner or a link preview can't confirm. While the request is open and the
+     * consent `pending`, the page names the consent and the address and has one button, a form that POSTs to the
+     * same link (`handleOptInWithTokenConfirmation`), which confirms. Once confirmed, the page shows the confirmation
+     * without a button. The page is in the org's branding (the confirmation template's design, else the org's
+     * default design) and the email's language. A link that doesn't hold, or no longer does (tampered, replaced by a
+     * newer email, consent changed since, contact deleted), gets one neutral page with status 404, which tells
+     * nothing about the contact. Today's links (UUID tokens) still confirm on opening.
      * 
      */
     'get'(
       parameters?: Parameters<Paths.HandleOptInWithToken.QueryParameters & Paths.HandleOptInWithToken.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<any>
+    /**
+     * handleOptInWithTokenConfirmation - handleOptInWithTokenConfirmation
+     * 
+     * Public endpoint behind the button on the page of a definition consent's double opt-in link (ER-5882). The
+     * customer opens the link (`handleOptInWithToken`), which only shows the page, and presses the button, a plain
+     * form that POSTs to the same link. Any body is accepted and ignored.
+     * 
+     * Sets the consent on the contact to `active` for the address the email went to, with source `double_opt_in`
+     * and the request as `source_id`, and closes the request. The consent ledger records the change like any other.
+     * Pressing again changes nothing and shows the confirmation while the consent still stands. A link that doesn't
+     * hold, or no longer does, gets the same neutral page with status 404 as opening it does. Tokens of today's
+     * links (UUIDs) are not looked up here: they get the neutral page too.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.HandleOptInWithTokenConfirmation.QueryParameters & Paths.HandleOptInWithTokenConfirmation.PathParameters> | null,
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<any>
@@ -1733,6 +2194,13 @@ export interface PathsDictionary {
      * accidental unsubscribes from email preview features.
      * 
      * Records an `OPT_OUT` event for the customer and topic specified in the token.
+     * 
+     * **Consent unsubscribe link (ER-5684):** a token with the claim `v: 2` comes from an email that a marketing
+     * campaign sent under an email consent definition, and names the contact and the definition. Confirming it sets
+     * only that consent on the contact to `declined` (source `unsubscribe`, `source_id` the campaign) and records no
+     * `OPT_OUT` event; the address keeps its other consents. Already `declined`: nothing is written. Any body is
+     * accepted, so the button's form and a mail client's one-click `List-Unsubscribe=One-Click` both confirm.
+     * The page is in the token's language, else `lang`, else German.
      * 
      */
     'post'(
@@ -1755,6 +2223,9 @@ export interface PathsDictionary {
      * 2. GET request displays confirmation page asking "Are you sure?"
      * 3. Customer clicks "Unsubscribe" button
      * 4. POST request processes the opt-out and shows success message
+     * 
+     * For a consent unsubscribe link (token claim `v: 2`, ER-5684), the page names the consent and its button POSTs
+     * to the same link; when the consent is already `declined`, the page says so instead.
      * 
      */
     'get'(
@@ -1781,12 +2252,17 @@ export type ConsentDefinitionLegalText = Components.Schemas.ConsentDefinitionLeg
 export type ConsentDefinitionListResponse = Components.Schemas.ConsentDefinitionListResponse;
 export type ConsentDefinitionName = Components.Schemas.ConsentDefinitionName;
 export type ConsentDefinitionNotPublishableError = Components.Schemas.ConsentDefinitionNotPublishableError;
+export type ConsentDefinitionPublishRequest = Components.Schemas.ConsentDefinitionPublishRequest;
 export type ConsentDefinitionResolveEvent = Components.Schemas.ConsentDefinitionResolveEvent;
 export type ConsentDefinitionResolveResponse = Components.Schemas.ConsentDefinitionResolveResponse;
 export type ConsentDefinitionResolveResult = Components.Schemas.ConsentDefinitionResolveResult;
 export type ConsentDefinitionStatus = Components.Schemas.ConsentDefinitionStatus;
 export type ConsentDefinitionTopic = Components.Schemas.ConsentDefinitionTopic;
 export type ConsentDefinitionUpdateRequest = Components.Schemas.ConsentDefinitionUpdateRequest;
+export type ConsentDefinitionVersion = Components.Schemas.ConsentDefinitionVersion;
+export type ConsentDefinitionVersionContent = Components.Schemas.ConsentDefinitionVersionContent;
+export type ConsentDefinitionVersionListResponse = Components.Schemas.ConsentDefinitionVersionListResponse;
+export type ConsentDefinitionWording = Components.Schemas.ConsentDefinitionWording;
 export type ConsentEvent = Components.Schemas.ConsentEvent;
 export type ConsentEventListResponse = Components.Schemas.ConsentEventListResponse;
 export type ConsentEventRequestBody = Components.Schemas.ConsentEventRequestBody;
@@ -1797,5 +2273,6 @@ export type ConsentTopic = Components.Schemas.ConsentTopic;
 export type ErrorResponse = Components.Schemas.ErrorResponse;
 export type HttpError = Components.Schemas.HttpError;
 export type OrganizationId = Components.Schemas.OrganizationId;
+export type PublishedConsentEvent = Components.Schemas.PublishedConsentEvent;
 export type ResolvedConsentDefinition = Components.Schemas.ResolvedConsentDefinition;
 export type UnresolvedConsentDefinition = Components.Schemas.UnresolvedConsentDefinition;

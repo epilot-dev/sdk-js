@@ -989,7 +989,7 @@
         "properties": {
           "unsubscribe_url": {
             "type": "string",
-            "example": "https://consent.sls.epilot.io/v1/unsubscribe?token=abc123"
+            "example": "https://consent.sls.epilot.io/v1/opt-out/abc123"
           },
           "main": {
             "type": "object",

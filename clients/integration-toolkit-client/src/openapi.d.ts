@@ -107,26 +107,7 @@ declare namespace Components {
                 [name: string]: any;
             } | null;
         }
-        export type GetMonitoringStatsResponse = Schemas.MonitoringStats;
         export type GetMonitoringStatsV2Response = Schemas.MonitoringStatsV2;
-        export interface GetMonitoringTimeSeriesResponse {
-            /**
-             * The time bucket interval used for aggregation
-             */
-            interval: "5m" | "10m" | "30m" | "1h" | "3h" | "1d";
-            /**
-             * Start date of the time series
-             */
-            from_date: string; // date-time
-            /**
-             * End date of the time series
-             */
-            to_date: string; // date-time
-            /**
-             * List of time-series buckets with event counts
-             */
-            buckets: Schemas.TimeSeriesBucket[];
-        }
         export interface GetMonitoringTimeSeriesV2Response {
             /**
              * The bucket interval
@@ -222,23 +203,6 @@ declare namespace Components {
              */
             has_more?: boolean;
         }
-        export interface QueryInboundMonitoringEventsResponse {
-            /**
-             * List of inbound monitoring events
-             */
-            data?: Schemas.InboundMonitoringEvent[];
-            /**
-             * Cursor to fetch the next page. Null if no more results.
-             */
-            next_cursor?: {
-                completed_at?: string; // date-time
-                event_id?: string;
-            } | null;
-            /**
-             * Indicates if more results are available
-             */
-            has_more?: boolean;
-        }
         export interface QueryMonitoringEventsV2Response {
             /**
              * List of monitoring events
@@ -250,23 +214,6 @@ declare namespace Components {
             next_cursor?: {
                 created_at?: string; // date-time
                 id?: string; // uuid
-            } | null;
-            /**
-             * Indicates if more results are available
-             */
-            has_more?: boolean;
-        }
-        export interface QueryOutboundMonitoringEventsResponse {
-            /**
-             * List of outbound monitoring events
-             */
-            data?: Schemas.OutboundMonitoringEvent[];
-            /**
-             * Cursor to fetch the next page. Null if no more results.
-             */
-            next_cursor?: {
-                created_at?: string; // date-time
-                event_id?: string;
             } | null;
             /**
              * Indicates if more results are available
@@ -5125,38 +5072,6 @@ declare namespace Components {
              */
             correlation_ids: string[];
         }
-        export interface GetMonitoringStatsRequest {
-            /**
-             * Start date for statistics period (inclusive)
-             * example:
-             * 2025-01-01T00:00:00Z
-             */
-            from_date?: string; // date-time
-            /**
-             * End date for statistics period (inclusive)
-             * example:
-             * 2025-01-31T23:59:59Z
-             */
-            to_date?: string; // date-time
-            /**
-             * Fields to group inbound statistics by
-             * example:
-             * [
-             *   "use_case_id",
-             *   "status"
-             * ]
-             */
-            inbound_group_by?: ("use_case_id" | "sync_type" | "status" | "error_category" | "object_type" | "event_name" | "date")[];
-            /**
-             * Fields to group outbound statistics by
-             * example:
-             * [
-             *   "event_name",
-             *   "status"
-             * ]
-             */
-            outbound_group_by?: ("event_name" | "status" | "webhook_config_id" | "date")[];
-        }
         export interface GetMonitoringStatsV2Request {
             /**
              * Start of the time range
@@ -5202,32 +5117,6 @@ declare namespace Components {
              *
              */
             source?: "monitoring" | "incoming";
-        }
-        export interface GetMonitoringTimeSeriesRequest {
-            /**
-             * Start date for the time series (inclusive)
-             * example:
-             * 2025-01-01T00:00:00Z
-             */
-            from_date: string; // date-time
-            /**
-             * End date for the time series (inclusive). Defaults to current time if not specified.
-             * example:
-             * 2025-01-31T23:59:59Z
-             */
-            to_date?: string; // date-time
-            /**
-             * The time bucket interval for aggregation
-             * example:
-             * 1h
-             */
-            interval: "5m" | "10m" | "30m" | "1h" | "3h" | "1d";
-            /**
-             * Filter by event direction. Defaults to both.
-             * example:
-             * both
-             */
-            direction?: "inbound" | "outbound" | "both";
         }
         export interface GetMonitoringTimeSeriesV2Request {
             /**
@@ -5577,68 +5466,6 @@ declare namespace Components {
              * Array of meter reading configurations for this event
              */
             meter_readings?: IntegrationMeterReading[];
-        }
-        export interface InboundMonitoringEvent {
-            /**
-             * Organization ID
-             */
-            org_id: string;
-            /**
-             * Unique event identifier
-             */
-            event_id: string;
-            /**
-             * Correlation ID for tracing related events
-             */
-            correlation_id?: string | null;
-            /**
-             * Integration ID
-             */
-            integration_id?: string | null;
-            /**
-             * Use case ID
-             */
-            use_case_id?: string | null;
-            /**
-             * Type of event (optional for V3 events)
-             */
-            event_type?: "CREATE" | "UPDATE" | "DELETE" | "TRIGGER";
-            /**
-             * Type of object being synced (e.g., 'contract', 'meter')
-             */
-            object_type: string;
-            /**
-             * Type of sync operation
-             */
-            sync_type: "entity" | "meter_reading" | "webhook" | "api_deprecation";
-            /**
-             * Processing status
-             */
-            status: "success" | "error" | "skipped" | "warning";
-            /**
-             * Error code (when status=error)
-             */
-            error_code?: string | null;
-            /**
-             * Error message (when status=error)
-             */
-            error_message?: string | null;
-            /**
-             * Error category (when status=error)
-             */
-            error_category?: "validation" | "configuration" | "downstream_api" | "timeout" | "system";
-            /**
-             * Processing duration in milliseconds
-             */
-            processing_duration_ms?: number | null;
-            /**
-             * When the event was received
-             */
-            received_at: string; // date-time
-            /**
-             * When processing completed
-             */
-            completed_at: string; // date-time
         }
         export interface InboundUseCase {
             /**
@@ -7604,86 +7431,6 @@ declare namespace Components {
              */
             retry: number;
         }
-        export interface MonitoringStats {
-            /**
-             * Statistics for inbound (ERP sync) events
-             */
-            inbound: {
-                /**
-                 * Total number of inbound events in the period
-                 */
-                total_events: number;
-                /**
-                 * Total number of unique correlation IDs
-                 */
-                total_correlations?: number;
-                /**
-                 * Number of successful events
-                 */
-                success_count: number;
-                /**
-                 * Number of failed events
-                 */
-                error_count: number;
-                /**
-                 * Number of skipped events
-                 */
-                skipped_count: number;
-                /**
-                 * Number of warning events
-                 */
-                warning_count?: number;
-                /**
-                 * Success rate as percentage (0-100)
-                 */
-                success_rate?: number; // float
-                /**
-                 * Timestamp of the most recent error
-                 */
-                last_error_at?: string | null; // date-time
-                /**
-                 * Statistics breakdown by requested inbound_group_by fields
-                 */
-                breakdown?: {
-                    [name: string]: any;
-                }[];
-            };
-            /**
-             * Statistics for outbound (webhook delivery) events
-             */
-            outbound: {
-                /**
-                 * Total number of outbound events in the period
-                 */
-                total_events: number;
-                /**
-                 * Number of successful deliveries
-                 */
-                success_count: number;
-                /**
-                 * Number of failed deliveries
-                 */
-                error_count: number;
-                /**
-                 * Number of pending deliveries
-                 */
-                pending_count?: number;
-                /**
-                 * Success rate as percentage (0-100)
-                 */
-                success_rate?: number; // float
-                /**
-                 * Timestamp of the most recent error
-                 */
-                last_error_at?: string | null; // date-time
-                /**
-                 * Statistics breakdown by requested outbound_group_by fields
-                 */
-                breakdown?: {
-                    [name: string]: any;
-                }[];
-            };
-        }
         export interface MonitoringStatsV2 {
             /**
              * Total number of events in the period
@@ -8293,68 +8040,6 @@ declare namespace Components {
              */
             enqueued_at: string; // date-time
         }
-        export interface OutboundMonitoringEvent {
-            /**
-             * Organization ID
-             */
-            org_id: string;
-            /**
-             * Unique event identifier
-             */
-            event_id: string;
-            /**
-             * Event name (event_catalog_event)
-             */
-            event_name: string;
-            /**
-             * Delivery status
-             */
-            status: "succeeded" | "failed" | "pending";
-            /**
-             * Target URL
-             */
-            url?: string;
-            /**
-             * HTTP method used (e.g., POST)
-             */
-            http_method?: string;
-            /**
-             * HTTP response details (status_code, message, headers)
-             */
-            http_response?: {
-                [name: string]: any;
-            };
-            /**
-             * Webhook configuration ID
-             */
-            webhook_config_id?: string;
-            /**
-             * Additional metadata (webhook_id, organization details, correlation_id, etc.)
-             */
-            metadata?: {
-                [name: string]: any;
-            };
-            /**
-             * Execution context (execution_arn, state_machine_arn, etc.)
-             */
-            execution_context?: {
-                [name: string]: any;
-            };
-            /**
-             * Payload that was sent
-             */
-            payload?: {
-                [name: string]: any;
-            };
-            /**
-             * When the event was created
-             */
-            created_at: string; // date-time
-            /**
-             * When the event was last updated
-             */
-            updated_at?: string; // date-time
-        }
         /**
          * Queue/consumer health for a poll-mode use case. Present only on use
          * cases with a poll delivery mapping — webhook-only use cases are
@@ -8823,75 +8508,6 @@ declare namespace Components {
                 event_id?: string;
             };
         }
-        export interface QueryInboundMonitoringEventsRequest {
-            /**
-             * Filter by use case ID
-             */
-            use_case_id?: string; // uuid
-            /**
-             * Filter by event type
-             */
-            event_type?: "CREATE" | "UPDATE" | "DELETE" | "TRIGGER";
-            /**
-             * Filter by sync type
-             */
-            sync_type?: "entity" | "meter_reading" | "webhook" | "api_deprecation";
-            /**
-             * Filter by processing status
-             */
-            status?: "success" | "error" | "skipped" | "warning";
-            /**
-             * Filter by error category (only applicable when status=error)
-             */
-            error_category?: "validation" | "configuration" | "downstream_api" | "timeout" | "system";
-            /**
-             * Filter by correlation ID
-             */
-            correlation_id?: string;
-            /**
-             * Filter by object type (e.g., 'contract', 'meter')
-             */
-            object_type?: string;
-            /**
-             * Filter by event name (alias for object_type)
-             */
-            event_name?: string;
-            /**
-             * Filter by event ID to find a specific event
-             */
-            event_id?: string;
-            /**
-             * Filter events from this date (inclusive)
-             * example:
-             * 2025-01-01T00:00:00Z
-             */
-            from_date?: string; // date-time
-            /**
-             * Filter events until this date (inclusive)
-             * example:
-             * 2025-01-31T23:59:59Z
-             */
-            to_date?: string; // date-time
-            /**
-             * Maximum number of results to return
-             * example:
-             * 50
-             */
-            limit?: number;
-            /**
-             * Cursor for pagination
-             */
-            cursor?: {
-                /**
-                 * Timestamp from the last event in the previous page
-                 */
-                completed_at?: string; // date-time
-                /**
-                 * Event ID from the last event in the previous page
-                 */
-                event_id?: string;
-            };
-        }
         export interface QueryMonitoringEventsV2Request {
             /**
              * Filter by use case ID (UUID). Empty string matches "General" events. Special value "__unknown__" matches events whose use_case_id does not belong to any currently configured use case for this integration (excludes "General" events).
@@ -8942,53 +8558,6 @@ declare namespace Components {
             cursor?: {
                 created_at?: string; // date-time
                 id?: string; // uuid
-            };
-        }
-        export interface QueryOutboundMonitoringEventsRequest {
-            /**
-             * Filter by event name (event_catalog_event). If not specified, returns events for all linked event names in the integration's outbound use cases.
-             * example:
-             * automation_flow_target
-             */
-            event_name?: string;
-            /**
-             * Filter by delivery status
-             */
-            status?: "succeeded" | "failed" | "pending";
-            /**
-             * Filter by webhook configuration ID
-             */
-            webhook_config_id?: string;
-            /**
-             * Filter events from this date (inclusive)
-             * example:
-             * 2025-01-01T00:00:00Z
-             */
-            from_date?: string; // date-time
-            /**
-             * Filter events until this date (inclusive)
-             * example:
-             * 2025-01-31T23:59:59Z
-             */
-            to_date?: string; // date-time
-            /**
-             * Maximum number of results to return
-             * example:
-             * 50
-             */
-            limit?: number;
-            /**
-             * Cursor for pagination
-             */
-            cursor?: {
-                /**
-                 * Timestamp from the last event in the previous page
-                 */
-                created_at?: string; // date-time
-                /**
-                 * Event ID from the last event in the previous page
-                 */
-                event_id?: string;
             };
         }
         export interface RedriveOutboundDlqRequest {
@@ -9838,31 +9407,6 @@ declare namespace Components {
              * Total events in the breakdown item
              */
             total_count: number;
-        }
-        export interface TimeSeriesBucket {
-            /**
-             * The start timestamp of the bucket
-             */
-            timestamp: string; // date-time
-            /**
-             * Inbound event counts for this bucket. Null when direction is outbound.
-             */
-            inbound?: {
-                success_count?: number;
-                error_count?: number;
-                warning_count?: number;
-                skipped_count?: number;
-                total_count?: number;
-            } | null;
-            /**
-             * Outbound event counts for this bucket. Null when direction is inbound.
-             */
-            outbound?: {
-                success_count?: number;
-                error_count?: number;
-                pending_count?: number;
-                total_count?: number;
-            } | null;
         }
         export interface TimeSeriesBucketV2 {
             /**
@@ -11135,23 +10679,6 @@ declare namespace Paths {
             export type $500 = Components.Responses.InternalServerError;
         }
     }
-    namespace GetMonitoringStats {
-        namespace Parameters {
-            export type IntegrationId = string; // uuid
-        }
-        export interface PathParameters {
-            integrationId: Parameters.IntegrationId /* uuid */;
-        }
-        export type RequestBody = Components.Schemas.GetMonitoringStatsRequest;
-        namespace Responses {
-            export type $200 = Components.Responses.GetMonitoringStatsResponse;
-            export type $400 = Components.Responses.BadRequest;
-            export type $401 = Components.Responses.Unauthorized;
-            export type $403 = Components.Responses.Forbidden;
-            export type $404 = Components.Responses.NotFound;
-            export type $500 = Components.Responses.InternalServerError;
-        }
-    }
     namespace GetMonitoringStatsV2 {
         namespace Parameters {
             export type IntegrationId = string; // uuid
@@ -11162,23 +10689,6 @@ declare namespace Paths {
         export type RequestBody = Components.Schemas.GetMonitoringStatsV2Request;
         namespace Responses {
             export type $200 = Components.Responses.GetMonitoringStatsV2Response;
-            export type $400 = Components.Responses.BadRequest;
-            export type $401 = Components.Responses.Unauthorized;
-            export type $403 = Components.Responses.Forbidden;
-            export type $404 = Components.Responses.NotFound;
-            export type $500 = Components.Responses.InternalServerError;
-        }
-    }
-    namespace GetMonitoringTimeSeries {
-        namespace Parameters {
-            export type IntegrationId = string; // uuid
-        }
-        export interface PathParameters {
-            integrationId: Parameters.IntegrationId /* uuid */;
-        }
-        export type RequestBody = Components.Schemas.GetMonitoringTimeSeriesRequest;
-        namespace Responses {
-            export type $200 = Components.Responses.GetMonitoringTimeSeriesResponse;
             export type $400 = Components.Responses.BadRequest;
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
@@ -11737,23 +11247,6 @@ declare namespace Paths {
             export type $500 = Components.Responses.InternalServerError;
         }
     }
-    namespace QueryInboundMonitoringEvents {
-        namespace Parameters {
-            export type IntegrationId = string; // uuid
-        }
-        export interface PathParameters {
-            integrationId: Parameters.IntegrationId /* uuid */;
-        }
-        export type RequestBody = Components.Schemas.QueryInboundMonitoringEventsRequest;
-        namespace Responses {
-            export type $200 = Components.Responses.QueryInboundMonitoringEventsResponse;
-            export type $400 = Components.Responses.BadRequest;
-            export type $401 = Components.Responses.Unauthorized;
-            export type $403 = Components.Responses.Forbidden;
-            export type $404 = Components.Responses.NotFound;
-            export type $500 = Components.Responses.InternalServerError;
-        }
-    }
     namespace QueryMonitoringEventsV2 {
         namespace Parameters {
             export type IntegrationId = string; // uuid
@@ -11764,23 +11257,6 @@ declare namespace Paths {
         export type RequestBody = Components.Schemas.QueryMonitoringEventsV2Request;
         namespace Responses {
             export type $200 = Components.Responses.QueryMonitoringEventsV2Response;
-            export type $400 = Components.Responses.BadRequest;
-            export type $401 = Components.Responses.Unauthorized;
-            export type $403 = Components.Responses.Forbidden;
-            export type $404 = Components.Responses.NotFound;
-            export type $500 = Components.Responses.InternalServerError;
-        }
-    }
-    namespace QueryOutboundMonitoringEvents {
-        namespace Parameters {
-            export type IntegrationId = string; // uuid
-        }
-        export interface PathParameters {
-            integrationId: Parameters.IntegrationId /* uuid */;
-        }
-        export type RequestBody = Components.Schemas.QueryOutboundMonitoringEventsRequest;
-        namespace Responses {
-            export type $200 = Components.Responses.QueryOutboundMonitoringEventsResponse;
             export type $400 = Components.Responses.BadRequest;
             export type $401 = Components.Responses.Unauthorized;
             export type $403 = Components.Responses.Forbidden;
@@ -12900,57 +12376,6 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DeleteIntegrationAppMapping.Responses.$200>
   /**
-   * queryInboundMonitoringEvents - queryInboundMonitoringEvents
-   * 
-   * **Deprecated and no longer implemented.** The `erp_monitoring` table this
-   * endpoint read has been retired in favour of the unified `erp_monitoring_v2`
-   * table. The endpoint is kept only so existing clients do not 404; it always
-   * responds `200` with an empty result and never reads any data.
-   * 
-   * Use `POST /v2/integrations/{integrationId}/monitoring/events` instead,
-   * filtered to `use_case_type: inbound`.
-   * 
-   */
-  'queryInboundMonitoringEvents'(
-    parameters?: Parameters<Paths.QueryInboundMonitoringEvents.PathParameters> | null,
-    data?: Paths.QueryInboundMonitoringEvents.RequestBody,
-    config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.QueryInboundMonitoringEvents.Responses.$200>
-  /**
-   * getMonitoringStats - getMonitoringStats
-   * 
-   * **Deprecated and no longer implemented.** This endpoint aggregated the
-   * retired `erp_monitoring` table and the webhook delivery log; both are
-   * superseded by the unified `erp_monitoring_v2` table. The endpoint is kept
-   * only so existing clients do not 404; it always responds `200` with zeroed
-   * counters and never reads any data.
-   * 
-   * Use `POST /v2/integrations/{integrationId}/monitoring/stats` instead.
-   * 
-   */
-  'getMonitoringStats'(
-    parameters?: Parameters<Paths.GetMonitoringStats.PathParameters> | null,
-    data?: Paths.GetMonitoringStats.RequestBody,
-    config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.GetMonitoringStats.Responses.$200>
-  /**
-   * getMonitoringTimeSeries - getMonitoringTimeSeries
-   * 
-   * **Deprecated and no longer implemented.** This endpoint bucketed the
-   * retired `erp_monitoring` table and the webhook delivery log; both are
-   * superseded by the unified `erp_monitoring_v2` table. The endpoint is kept
-   * only so existing clients do not 404; it always responds `200` with an empty
-   * bucket list and never reads any data.
-   * 
-   * Use `POST /v2/integrations/{integrationId}/monitoring/time-series` instead.
-   * 
-   */
-  'getMonitoringTimeSeries'(
-    parameters?: Parameters<Paths.GetMonitoringTimeSeries.PathParameters> | null,
-    data?: Paths.GetMonitoringTimeSeries.RequestBody,
-    config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.GetMonitoringTimeSeries.Responses.$200>
-  /**
    * getOutboundStatus - getOutboundStatus
    * 
    * Get the status of all outbound use cases for a specific integration.
@@ -13128,32 +12553,11 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.QueryAccessLogs.Responses.$200>
   /**
-   * queryOutboundMonitoringEvents - queryOutboundMonitoringEvents
-   * 
-   * **Deprecated and no longer implemented.** This endpoint read the webhook
-   * delivery log directly. The endpoint is kept only so existing clients do not
-   * 404; it always responds `200` with an empty result and never reads any data.
-   * 
-   * Use instead:
-   * - `POST /v2/integrations/{integrationId}/monitoring/events` filtered to
-   *   `use_case_type: outbound` for the outcome of each delivery (level, code,
-   *   message, and URL, method and HTTP status in `detail`).
-   * - The Webhooks API (`POST /v2/webhooks/configs/{configId}/events` and
-   *   `GET /v1/webhooks/configs/{configId}/events/{eventId}`) for a delivery's
-   *   full payload and HTTP response, and to replay it.
-   * 
-   */
-  'queryOutboundMonitoringEvents'(
-    parameters?: Parameters<Paths.QueryOutboundMonitoringEvents.PathParameters> | null,
-    data?: Paths.QueryOutboundMonitoringEvents.RequestBody,
-    config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.QueryOutboundMonitoringEvents.Responses.$200>
-  /**
    * queryMonitoringEventsV2 - queryMonitoringEventsV2
    * 
    * Query monitoring events from the unified erp_monitoring_v2 table.
    * Returns all event types (inbound, outbound, file_proxy, etc.) in a single list.
-   * Replaces the separate v1 inbound-events and outbound-events endpoints.
+   * Replaces the retired v1 inbound-events and outbound-events endpoints.
    * Requires the `integration:view` grant for the integration: event
    * details can carry customer data (a mapped poll message's delivered
    * payload, for example).
@@ -14470,63 +13874,6 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.DeleteIntegrationAppMapping.Responses.$200>
   }
-  ['/v1/integrations/{integrationId}/monitoring/inbound-events']: {
-    /**
-     * queryInboundMonitoringEvents - queryInboundMonitoringEvents
-     * 
-     * **Deprecated and no longer implemented.** The `erp_monitoring` table this
-     * endpoint read has been retired in favour of the unified `erp_monitoring_v2`
-     * table. The endpoint is kept only so existing clients do not 404; it always
-     * responds `200` with an empty result and never reads any data.
-     * 
-     * Use `POST /v2/integrations/{integrationId}/monitoring/events` instead,
-     * filtered to `use_case_type: inbound`.
-     * 
-     */
-    'post'(
-      parameters?: Parameters<Paths.QueryInboundMonitoringEvents.PathParameters> | null,
-      data?: Paths.QueryInboundMonitoringEvents.RequestBody,
-      config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.QueryInboundMonitoringEvents.Responses.$200>
-  }
-  ['/v1/integrations/{integrationId}/monitoring/stats']: {
-    /**
-     * getMonitoringStats - getMonitoringStats
-     * 
-     * **Deprecated and no longer implemented.** This endpoint aggregated the
-     * retired `erp_monitoring` table and the webhook delivery log; both are
-     * superseded by the unified `erp_monitoring_v2` table. The endpoint is kept
-     * only so existing clients do not 404; it always responds `200` with zeroed
-     * counters and never reads any data.
-     * 
-     * Use `POST /v2/integrations/{integrationId}/monitoring/stats` instead.
-     * 
-     */
-    'post'(
-      parameters?: Parameters<Paths.GetMonitoringStats.PathParameters> | null,
-      data?: Paths.GetMonitoringStats.RequestBody,
-      config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.GetMonitoringStats.Responses.$200>
-  }
-  ['/v1/integrations/{integrationId}/monitoring/timeseries']: {
-    /**
-     * getMonitoringTimeSeries - getMonitoringTimeSeries
-     * 
-     * **Deprecated and no longer implemented.** This endpoint bucketed the
-     * retired `erp_monitoring` table and the webhook delivery log; both are
-     * superseded by the unified `erp_monitoring_v2` table. The endpoint is kept
-     * only so existing clients do not 404; it always responds `200` with an empty
-     * bucket list and never reads any data.
-     * 
-     * Use `POST /v2/integrations/{integrationId}/monitoring/time-series` instead.
-     * 
-     */
-    'post'(
-      parameters?: Parameters<Paths.GetMonitoringTimeSeries.PathParameters> | null,
-      data?: Paths.GetMonitoringTimeSeries.RequestBody,
-      config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.GetMonitoringTimeSeries.Responses.$200>
-  }
   ['/v1/integrations/{integrationId}/outbound-status']: {
     /**
      * getOutboundStatus - getOutboundStatus
@@ -14722,36 +14069,13 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.QueryAccessLogs.Responses.$200>
   }
-  ['/v1/integrations/{integrationId}/monitoring/outbound-events']: {
-    /**
-     * queryOutboundMonitoringEvents - queryOutboundMonitoringEvents
-     * 
-     * **Deprecated and no longer implemented.** This endpoint read the webhook
-     * delivery log directly. The endpoint is kept only so existing clients do not
-     * 404; it always responds `200` with an empty result and never reads any data.
-     * 
-     * Use instead:
-     * - `POST /v2/integrations/{integrationId}/monitoring/events` filtered to
-     *   `use_case_type: outbound` for the outcome of each delivery (level, code,
-     *   message, and URL, method and HTTP status in `detail`).
-     * - The Webhooks API (`POST /v2/webhooks/configs/{configId}/events` and
-     *   `GET /v1/webhooks/configs/{configId}/events/{eventId}`) for a delivery's
-     *   full payload and HTTP response, and to replay it.
-     * 
-     */
-    'post'(
-      parameters?: Parameters<Paths.QueryOutboundMonitoringEvents.PathParameters> | null,
-      data?: Paths.QueryOutboundMonitoringEvents.RequestBody,
-      config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.QueryOutboundMonitoringEvents.Responses.$200>
-  }
   ['/v2/integrations/{integrationId}/monitoring/events']: {
     /**
      * queryMonitoringEventsV2 - queryMonitoringEventsV2
      * 
      * Query monitoring events from the unified erp_monitoring_v2 table.
      * Returns all event types (inbound, outbound, file_proxy, etc.) in a single list.
-     * Replaces the separate v1 inbound-events and outbound-events endpoints.
+     * Replaces the retired v1 inbound-events and outbound-events endpoints.
      * Requires the `integration:view` grant for the integration: event
      * details can carry customer data (a mapped poll message's delivered
      * payload, for example).
@@ -15437,9 +14761,7 @@ export type GenerateTypesPreviewResponse = Components.Schemas.GenerateTypesPrevi
 export type GenerateTypesRequest = Components.Schemas.GenerateTypesRequest;
 export type GenerateTypesResponse = Components.Schemas.GenerateTypesResponse;
 export type GetMonitoringRunCompletionV2Request = Components.Schemas.GetMonitoringRunCompletionV2Request;
-export type GetMonitoringStatsRequest = Components.Schemas.GetMonitoringStatsRequest;
 export type GetMonitoringStatsV2Request = Components.Schemas.GetMonitoringStatsV2Request;
-export type GetMonitoringTimeSeriesRequest = Components.Schemas.GetMonitoringTimeSeriesRequest;
 export type GetMonitoringTimeSeriesV2Request = Components.Schemas.GetMonitoringTimeSeriesV2Request;
 export type ImportFailedRow = Components.Schemas.ImportFailedRow;
 export type ImportJob = Components.Schemas.ImportJob;
@@ -15453,7 +14775,6 @@ export type ImportTemplateSourceMapping = Components.Schemas.ImportTemplateSourc
 export type ImportTemplateSuggestion = Components.Schemas.ImportTemplateSuggestion;
 export type ImportWriting = Components.Schemas.ImportWriting;
 export type InboundIntegrationEventConfiguration = Components.Schemas.InboundIntegrationEventConfiguration;
-export type InboundMonitoringEvent = Components.Schemas.InboundMonitoringEvent;
 export type InboundUseCase = Components.Schemas.InboundUseCase;
 export type InboundUseCaseHistoryEntry = Components.Schemas.InboundUseCaseHistoryEntry;
 export type IngestExternalMonitoringEventsRequest = Components.Schemas.IngestExternalMonitoringEventsRequest;
@@ -15504,7 +14825,6 @@ export type MonitoringEventV2 = Components.Schemas.MonitoringEventV2;
 export type MonitoringRunCompletionV2 = Components.Schemas.MonitoringRunCompletionV2;
 export type MonitoringRunCompletionV2Response = Components.Schemas.MonitoringRunCompletionV2Response;
 export type MonitoringRunEntriesV2 = Components.Schemas.MonitoringRunEntriesV2;
-export type MonitoringStats = Components.Schemas.MonitoringStats;
 export type MonitoringStatsV2 = Components.Schemas.MonitoringStatsV2;
 export type MonitoringTraceResponse = Components.Schemas.MonitoringTraceResponse;
 export type NotificationChannelSet = Components.Schemas.NotificationChannelSet;
@@ -15523,7 +14843,6 @@ export type OutboundIntegrationEventConfiguration = Components.Schemas.OutboundI
 export type OutboundMapping = Components.Schemas.OutboundMapping;
 export type OutboundMappingSimulationError = Components.Schemas.OutboundMappingSimulationError;
 export type OutboundMessage = Components.Schemas.OutboundMessage;
-export type OutboundMonitoringEvent = Components.Schemas.OutboundMonitoringEvent;
 export type OutboundPollStatus = Components.Schemas.OutboundPollStatus;
 export type OutboundStatusResponse = Components.Schemas.OutboundStatusResponse;
 export type OutboundUseCase = Components.Schemas.OutboundUseCase;
@@ -15538,9 +14857,7 @@ export type PortalRefFilter = Components.Schemas.PortalRefFilter;
 export type PruneScopeConfig = Components.Schemas.PruneScopeConfig;
 export type QueryAccessLogsRequest = Components.Schemas.QueryAccessLogsRequest;
 export type QueryEventsRequest = Components.Schemas.QueryEventsRequest;
-export type QueryInboundMonitoringEventsRequest = Components.Schemas.QueryInboundMonitoringEventsRequest;
 export type QueryMonitoringEventsV2Request = Components.Schemas.QueryMonitoringEventsV2Request;
-export type QueryOutboundMonitoringEventsRequest = Components.Schemas.QueryOutboundMonitoringEventsRequest;
 export type RedriveOutboundDlqRequest = Components.Schemas.RedriveOutboundDlqRequest;
 export type RedriveOutboundDlqResponse = Components.Schemas.RedriveOutboundDlqResponse;
 export type RedriveOutboundDlqResult = Components.Schemas.RedriveOutboundDlqResult;
@@ -15572,7 +14889,6 @@ export type SuggestImportTemplatesResponse = Components.Schemas.SuggestImportTem
 export type TestNotificationRequest = Components.Schemas.TestNotificationRequest;
 export type TestNotificationResponse = Components.Schemas.TestNotificationResponse;
 export type TimeSeriesBreakdownItemV2 = Components.Schemas.TimeSeriesBreakdownItemV2;
-export type TimeSeriesBucket = Components.Schemas.TimeSeriesBucket;
 export type TimeSeriesBucketV2 = Components.Schemas.TimeSeriesBucketV2;
 export type TriggerErpActionRequest = Components.Schemas.TriggerErpActionRequest;
 export type TriggerWebhookResp = Components.Schemas.TriggerWebhookResp;

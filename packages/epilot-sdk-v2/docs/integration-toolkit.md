@@ -362,16 +362,8 @@ const { data } = await integrationToolkitClient.acknowledgeTracking(...)
 - [`RepeatableFieldType`](#repeatablefieldtype)
 - [`ReplayEventsRequest`](#replayeventsrequest)
 - [`QueryEventsRequest`](#queryeventsrequest)
-- [`QueryInboundMonitoringEventsRequest`](#queryinboundmonitoringeventsrequest)
 - [`QueryAccessLogsRequest`](#queryaccesslogsrequest)
 - [`AccessLogEntry`](#accesslogentry)
-- [`GetMonitoringStatsRequest`](#getmonitoringstatsrequest)
-- [`GetMonitoringTimeSeriesRequest`](#getmonitoringtimeseriesrequest)
-- [`TimeSeriesBucket`](#timeseriesbucket)
-- [`QueryOutboundMonitoringEventsRequest`](#queryoutboundmonitoringeventsrequest)
-- [`OutboundMonitoringEvent`](#outboundmonitoringevent)
-- [`MonitoringStats`](#monitoringstats)
-- [`InboundMonitoringEvent`](#inboundmonitoringevent)
 - [`QueryMonitoringEventsV2Request`](#querymonitoringeventsv2request)
 - [`ExternalMonitoringSpan`](#externalmonitoringspan)
 - [`IngestExternalMonitoringEventsRequest`](#ingestexternalmonitoringeventsrequest)
@@ -3480,7 +3472,7 @@ const { data } = await client.queryAccessLogs(
 
 Query monitoring events from the unified erp_monitoring_v2 table.
 Returns all event types (inbound, outbound, file_proxy, etc.) in a single list.
-Replaces the separate v1 inbound-events and outbound-e
+Replaces the retired v1 inbound-events and outbound-ev
 
 `POST /v2/integrations/{integrationId}/monitoring/events`
 
@@ -11413,29 +11405,6 @@ type QueryEventsRequest = {
 }
 ```
 
-### `QueryInboundMonitoringEventsRequest`
-
-```ts
-type QueryInboundMonitoringEventsRequest = {
-  use_case_id?: string // uuid
-  event_type?: "CREATE" | "UPDATE" | "DELETE" | "TRIGGER"
-  sync_type?: "entity" | "meter_reading" | "webhook" | "api_deprecation"
-  status?: "success" | "error" | "skipped" | "warning"
-  error_category?: "validation" | "configuration" | "downstream_api" | "timeout" | "system"
-  correlation_id?: string
-  object_type?: string
-  event_name?: string
-  event_id?: string
-  from_date?: string // date-time
-  to_date?: string // date-time
-  limit?: number
-  cursor?: {
-    completed_at?: string // date-time
-    event_id?: string
-  }
-}
-```
-
 ### `QueryAccessLogsRequest`
 
 ```ts
@@ -11472,135 +11441,6 @@ type AccessLogEntry = {
   org_id?: string
   origin?: string
   source_ip?: string
-}
-```
-
-### `GetMonitoringStatsRequest`
-
-```ts
-type GetMonitoringStatsRequest = {
-  from_date?: string // date-time
-  to_date?: string // date-time
-  inbound_group_by?: "use_case_id" | "sync_type" | "status" | "error_category" | "object_type" | "event_name" | "date"[]
-  outbound_group_by?: "event_name" | "status" | "webhook_config_id" | "date"[]
-}
-```
-
-### `GetMonitoringTimeSeriesRequest`
-
-```ts
-type GetMonitoringTimeSeriesRequest = {
-  from_date: string // date-time
-  to_date?: string // date-time
-  interval: "5m" | "10m" | "30m" | "1h" | "3h" | "1d"
-  direction?: "inbound" | "outbound" | "both"
-}
-```
-
-### `TimeSeriesBucket`
-
-```ts
-type TimeSeriesBucket = {
-  timestamp: string // date-time
-  inbound?: {
-    success_count?: number
-    error_count?: number
-    warning_count?: number
-    skipped_count?: number
-    total_count?: number
-  }
-  outbound?: {
-    success_count?: number
-    error_count?: number
-    pending_count?: number
-    total_count?: number
-  }
-}
-```
-
-### `QueryOutboundMonitoringEventsRequest`
-
-```ts
-type QueryOutboundMonitoringEventsRequest = {
-  event_name?: string
-  status?: "succeeded" | "failed" | "pending"
-  webhook_config_id?: string
-  from_date?: string // date-time
-  to_date?: string // date-time
-  limit?: number
-  cursor?: {
-    created_at?: string // date-time
-    event_id?: string
-  }
-}
-```
-
-### `OutboundMonitoringEvent`
-
-```ts
-type OutboundMonitoringEvent = {
-  org_id: string
-  event_id: string
-  event_name: string
-  status: "succeeded" | "failed" | "pending"
-  url?: string
-  http_method?: string
-  http_response?: Record<string, unknown>
-  webhook_config_id?: string
-  metadata?: Record<string, unknown>
-  execution_context?: Record<string, unknown>
-  payload?: Record<string, unknown>
-  created_at: string // date-time
-  updated_at?: string // date-time
-}
-```
-
-### `MonitoringStats`
-
-```ts
-type MonitoringStats = {
-  inbound: {
-    total_events: number
-    total_correlations?: number
-    success_count: number
-    error_count: number
-    skipped_count: number
-    warning_count?: number
-    success_rate?: number
-    last_error_at?: string // date-time
-    breakdown?: Record<string, unknown>[]
-  }
-  outbound: {
-    total_events: number
-    success_count: number
-    error_count: number
-    pending_count?: number
-    success_rate?: number
-    last_error_at?: string // date-time
-    breakdown?: Record<string, unknown>[]
-  }
-}
-```
-
-### `InboundMonitoringEvent`
-
-```ts
-type InboundMonitoringEvent = {
-  org_id: string
-  event_id: string
-  correlation_id?: string
-  integration_id?: string
-  use_case_id?: string
-  event_type?: "CREATE" | "UPDATE" | "DELETE" | "TRIGGER"
-  object_type: string
-  sync_type: "entity" | "meter_reading" | "webhook" | "api_deprecation"
-  status: "success" | "error" | "skipped" | "warning"
-  error_code?: string
-  error_message?: string
-  error_category?: "validation" | "configuration" | "downstream_api" | "timeout" | "system"
-  processing_duration_ms?: number
-  received_at: string // date-time
-  completed_at: string // date-time
 }
 ```
 

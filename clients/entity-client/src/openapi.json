@@ -8266,6 +8266,12 @@
             "description": "The address the consent was given for (email address, phone number or postal address)",
             "example": "jane.doe@example.com"
           },
+          "definition_version": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "The version of the consent definition the answer was given under. Set by consent-api a few seconds after the\nanswer; other writers leave it out. Missing when the text the customer saw fits no version, when nothing was\npublished by then, or when the consent is older than versions\n",
+            "example": 3
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",

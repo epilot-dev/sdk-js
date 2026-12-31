@@ -9153,6 +9153,7 @@ type ConsentValue = {
   source: string
   source_id?: string
   identifier?: string
+  definition_version?: number
   updated_at: string // date-time
 }
 ```

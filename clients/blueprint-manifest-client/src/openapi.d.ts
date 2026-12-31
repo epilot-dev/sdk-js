@@ -86,172 +86,7 @@ declare namespace Components {
              */
             notes?: /* A single internal note on a blueprint. */ BlueprintNote[];
             version?: string;
-            deployments?: {
-                source_org_id?: string;
-                source_blueprint_id?: string;
-                destination_org_id?: string;
-                destination_blueprint_id?: string;
-                /**
-                 * Blueprint installation job that created or updated this deployment record
-                 */
-                job_id?: string;
-                triggered_at?: string; // date-time
-                /**
-                 * Who actually ran this synchronization — the caller of the install job.
-                 * Absent on deployments recorded before this field existed; consumers
-                 * should fall back to the blueprint's `updated_by` for those.
-                 *
-                 */
-                performed_by?: {
-                    /**
-                     * a human readable name of the caller (e.g. user name, token name or email address)
-                     * example:
-                     * manifest@epilot.cloud
-                     */
-                    name?: any;
-                    /**
-                     * epilot organization id
-                     * example:
-                     * 911690
-                     */
-                    org_id: string;
-                    /**
-                     * epilot user id, when called by a user
-                     * example:
-                     * 11001045
-                     */
-                    user_id?: string;
-                    /**
-                     * token id, when called by API token
-                     * example:
-                     * api_5ZugdRXasLfWBypHi93Fk
-                     */
-                    token_id?: string;
-                };
-                /**
-                 * User-provided note about this synchronization
-                 */
-                note?: string;
-                /**
-                 * Outcome of this deployment
-                 */
-                status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
-                /**
-                 * The merge plan this deployment applied. Such a deployment reverts through the plan;
-                 * only a failed or partially applied plan also offers the whole-deployment restore
-                 * (`snapshot_restore_available`).
-                 *
-                 */
-                merge_plan_id?: string;
-                /**
-                 * The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;
-                 * the whole-deployment restore of a merge deployment restores it.
-                 *
-                 */
-                merge_snapshot_id?: string;
-                /**
-                 * Merge deployments only (absent otherwise). True when the whole-deployment restore
-                 * (`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or
-                 * `partially_applied`, the merge snapshot exists, the revert window is open and no
-                 * restore ran or runs for it. That restore applies every resource the snapshot captured
-                 * (edits made after the update are overwritten), invalidates the update's merge evidence
-                 * (the next update plans those resources two-way) and leaves the plan `reverted` or
-                 * `revert_partial`, after which "Revert this update" is no longer offered. The endpoint
-                 * answers 409 `merge_snapshot_restore_unavailable` otherwise, and
-                 * `revert_newer_update_first` when a later deployment changed the destination.
-                 *
-                 */
-                snapshot_restore_available?: boolean;
-                merge_plan_state?: /* Lifecycle state of an update merge plan. */ MergePlanState;
-                /**
-                 * Last moment the merge update of this deployment can be reverted.
-                 */
-                revert_until?: string; // date-time
-                /**
-                 * Restore lifecycle metadata for this deployment.
-                 */
-                restore_details?: {
-                    /**
-                     * Whether this sync changed destination resources in a way that can
-                     * be reverted. `false` means the sync completed without create,
-                     * update, internal-update, or delete impacts, so there is no revert
-                     * action to offer.
-                     *
-                     */
-                    has_revertible_changes?: boolean;
-                    /**
-                     * Counts of resource impact values from the V3 apply result.
-                     */
-                    resource_impact_summary?: {
-                        create?: number;
-                        update?: number;
-                        internal_update?: number;
-                        delete?: number;
-                        no_op?: number;
-                        ignored?: number;
-                    };
-                    /**
-                     * BlueprintInstallationJob id of the most recent restore that ran
-                     * against this deployment. Used by the FE to keep the restore-status
-                     * badge visible across page reloads. Frontends poll this job to
-                     * render the latest restore outcome.
-                     *
-                     */
-                    last_restore_job_id?: string;
-                    /**
-                     * Timestamp of the most recent restore that ran against this
-                     * deployment. Stamped when the restore sweep finishes. Used by the
-                     * FE to show when a sync was reverted.
-                     *
-                     */
-                    last_restore_at?: string; // date-time
-                    /**
-                     * Identity of the caller who triggered the most recent restore.
-                     * Stamped when the restore sweep finishes. Used by the FE to show
-                     * who reverted a sync.
-                     *
-                     */
-                    last_restored_by?: {
-                        /**
-                         * Display name (email or token name) of the restorer.
-                         */
-                        name?: string;
-                        /**
-                         * User id of the restorer, when triggered by a user.
-                         */
-                        user_id?: string;
-                    };
-                    /**
-                     * Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.
-                     * `available` when the deployment is restorable but has no prior
-                     * restore (including pure-create deployments without `snapshot_id`,
-                     * reverted via sweep-only);
-                     * `in_progress` while an install or restore is running on this
-                     * blueprint instance;
-                     * `restored` / `partially_restored` / `restore_failed` reflect the
-                     * terminal status of the job referenced by `last_restore_job_id`;
-                     * `unavailable` means there is no revert action, for example
-                     * malformed deployment rows missing `job_id` or no-change syncs.
-                     *
-                     */
-                    status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-                };
-                /**
-                 * Deprecated. Use `restore_details.has_revertible_changes`.
-                 *
-                 */
-                has_revertible_changes?: boolean;
-                /**
-                 * Deprecated. Use `restore_details.last_restore_job_id`.
-                 *
-                 */
-                last_restore_job_id?: string;
-                /**
-                 * Deprecated. Use `restore_details.status`.
-                 *
-                 */
-                restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-            }[];
+            deployments?: BlueprintDeployment[];
             /**
              * Whether the blueprint is verified by epilot
              */
@@ -677,6 +512,197 @@ declare namespace Components {
             BlueprintID;
             status?: "IN_PROGRESS" | "SUCCESS" | "FAILED" | "CANCELED";
         }
+        export interface BlueprintDeployment {
+            source_org_id?: string;
+            source_blueprint_id?: string;
+            destination_org_id?: string;
+            destination_blueprint_id?: string;
+            /**
+             * Blueprint installation job that created or updated this deployment record
+             */
+            job_id?: string;
+            triggered_at?: string; // date-time
+            /**
+             * Who actually ran this synchronization — the caller of the install job.
+             * Absent on deployments recorded before this field existed; consumers
+             * should fall back to the blueprint's `updated_by` for those.
+             *
+             */
+            performed_by?: {
+                /**
+                 * a human readable name of the caller (e.g. user name, token name or email address)
+                 * example:
+                 * manifest@epilot.cloud
+                 */
+                name?: any;
+                /**
+                 * epilot organization id
+                 * example:
+                 * 911690
+                 */
+                org_id: string;
+                /**
+                 * epilot user id, when called by a user
+                 * example:
+                 * 11001045
+                 */
+                user_id?: string;
+                /**
+                 * token id, when called by API token
+                 * example:
+                 * api_5ZugdRXasLfWBypHi93Fk
+                 */
+                token_id?: string;
+            };
+            /**
+             * User-provided note about this synchronization
+             */
+            note?: string;
+            post_sync_checklist?: /* What is left to do in the destination after this sync, as a checklist. */ BlueprintDeploymentPostSyncChecklist;
+            /**
+             * Outcome of this deployment
+             */
+            status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
+            /**
+             * The merge plan this deployment applied. Such a deployment reverts through the plan;
+             * only a failed or partially applied plan also offers the whole-deployment restore
+             * (`snapshot_restore_available`).
+             *
+             */
+            merge_plan_id?: string;
+            /**
+             * The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;
+             * the whole-deployment restore of a merge deployment restores it.
+             *
+             */
+            merge_snapshot_id?: string;
+            /**
+             * Merge deployments only (absent otherwise). True when the whole-deployment restore
+             * (`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or
+             * `partially_applied`, the merge snapshot exists, the revert window is open and no
+             * restore ran or runs for it. That restore applies every resource the snapshot captured
+             * (edits made after the update are overwritten), invalidates the update's merge evidence
+             * (the next update plans those resources two-way) and leaves the plan `reverted` or
+             * `revert_partial`, after which "Revert this update" is no longer offered. The endpoint
+             * answers 409 `merge_snapshot_restore_unavailable` otherwise, and
+             * `revert_newer_update_first` when a later deployment changed the destination.
+             *
+             */
+            snapshot_restore_available?: boolean;
+            merge_plan_state?: /* Lifecycle state of an update merge plan. */ MergePlanState;
+            /**
+             * Last moment the merge update of this deployment can be reverted.
+             */
+            revert_until?: string; // date-time
+            /**
+             * Restore lifecycle metadata for this deployment.
+             */
+            restore_details?: {
+                /**
+                 * Whether this sync changed destination resources in a way that can
+                 * be reverted. `false` means the sync completed without create,
+                 * update, internal-update, or delete impacts, so there is no revert
+                 * action to offer.
+                 *
+                 */
+                has_revertible_changes?: boolean;
+                /**
+                 * Counts of resource impact values from the V3 apply result.
+                 */
+                resource_impact_summary?: {
+                    create?: number;
+                    update?: number;
+                    internal_update?: number;
+                    delete?: number;
+                    no_op?: number;
+                    ignored?: number;
+                };
+                /**
+                 * BlueprintInstallationJob id of the most recent restore that ran
+                 * against this deployment. Used by the FE to keep the restore-status
+                 * badge visible across page reloads. Frontends poll this job to
+                 * render the latest restore outcome.
+                 *
+                 */
+                last_restore_job_id?: string;
+                /**
+                 * Timestamp of the most recent restore that ran against this
+                 * deployment. Stamped when the restore sweep finishes. Used by the
+                 * FE to show when a sync was reverted.
+                 *
+                 */
+                last_restore_at?: string; // date-time
+                /**
+                 * Identity of the caller who triggered the most recent restore.
+                 * Stamped when the restore sweep finishes. Used by the FE to show
+                 * who reverted a sync.
+                 *
+                 */
+                last_restored_by?: {
+                    /**
+                     * Display name (email or token name) of the restorer.
+                     */
+                    name?: string;
+                    /**
+                     * User id of the restorer, when triggered by a user.
+                     */
+                    user_id?: string;
+                };
+                /**
+                 * Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.
+                 * `available` when the deployment is restorable but has no prior
+                 * restore (including pure-create deployments without `snapshot_id`,
+                 * reverted via sweep-only);
+                 * `in_progress` while an install or restore is running on this
+                 * blueprint instance;
+                 * `restored` / `partially_restored` / `restore_failed` reflect the
+                 * terminal status of the job referenced by `last_restore_job_id`;
+                 * `unavailable` means there is no revert action, for example
+                 * malformed deployment rows missing `job_id` or no-change syncs.
+                 *
+                 */
+                status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
+            };
+            /**
+             * Deprecated. Use `restore_details.has_revertible_changes`.
+             *
+             */
+            has_revertible_changes?: boolean;
+            /**
+             * Deprecated. Use `restore_details.last_restore_job_id`.
+             *
+             */
+            last_restore_job_id?: string;
+            /**
+             * Deprecated. Use `restore_details.status`.
+             *
+             */
+            restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
+        }
+        /**
+         * What is left to do in the destination after this sync, as a checklist.
+         */
+        export interface BlueprintDeploymentPostSyncChecklist {
+            summary: string;
+            /**
+             * At most 8 steps; enforced by the service boundary.
+             */
+            steps: {
+                kind?: string;
+                priority?: "required" | "recommended";
+                title: string;
+                detail?: string;
+                done: boolean;
+                /**
+                 * At most 20 resources; enforced by the service boundary.
+                 */
+                resources?: {
+                    name: string;
+                    type: string;
+                    target_id?: string;
+                }[];
+            }[];
+        }
         export interface BlueprintExportJob {
             id?: /**
              * ID of a job
@@ -813,9 +839,16 @@ declare namespace Components {
             status: "pending" | "running" | "completed" | "failed";
             created_at: string; // date-time
             error?: {
+                /**
+                 * Why the generation failed, e.g. `model_unavailable`, `timeout`, `expired`, `not_authorized`, `suggestion_stale`, `no_subjects_in_focus` (a focused generation whose selected resources have no subject in focus).
+                 */
                 code: string; // ^[a-z0-9_]{1,64}$
                 retriable: boolean;
             };
+            /**
+             * The resource ids the generation was focused on; absent when it covers the whole blueprint.
+             */
+            resource_ids?: string[];
             prompt_version?: string;
             model?: string;
             digest?: string;
@@ -1443,10 +1476,10 @@ declare namespace Components {
             id: string;
             blueprint_id: string;
             /**
-             * Semantic version for release tags, `sync-<UTC timestamp>` for sync tags
+             * Semantic version for release tags, `sync-<UTC timestamp>` for sync tags, free text for drafts
              */
             name: string;
-            kind: /* `release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. */ BlueprintTagKind;
+            kind: /* `release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. `draft`: a saved checkpoint of the resources and the listing text, never published directly. */ BlueprintTagKind;
             note?: string | null;
             status: "building" | "ready" | "failed";
             created_at: string; // date-time
@@ -1481,16 +1514,16 @@ declare namespace Components {
              */
             published_at?: string | null; // date-time
             /**
-             * Sync tags are deleted after 90 days; release tags never expire
+             * Sync tags are deleted after 90 days; release and draft tags never expire
              */
             expires_at?: string | null; // date-time
             /**
-             * The sync tag a release was built from (`from_tag_id`)
+             * The tag a release or draft was built from (`from_tag_id`)
              */
             source_tag_id?: string | null;
             package?: {
                 /**
-                 * `zip`: the signed package, built once. `manifest`: the resources a sync sent; the download builds the signed zip on first use.
+                 * `zip`: the signed package, built once. `manifest`: the resources a sync sent or a draft saved; the download builds the signed zip on first use.
                  */
                 format?: "zip" | "manifest";
                 job_id?: string | null;
@@ -1507,11 +1540,184 @@ declare namespace Components {
                 destination_blueprint_id?: string;
                 status?: string;
             } | null;
+            /**
+             * The Marketplace listing text when a release or draft tag was created (a release from a draft or release takes its source's); listing versions from this tag ship it. Not set on sync tags.
+             */
+            listing?: {
+                name?: string;
+                slug?: string;
+                documentation_url?: string | null;
+                teaser_short_description?: string | null;
+                teaser_thumbnail?: string | null; // uri
+                details_page_title?: string | null;
+                details_page_description?: string | null;
+                details_page_hero_image?: string | null; // uri
+                details_page_carousel?: string /* uri */[] | null;
+                resources_section_description?: string | null;
+                resources_section_benefits_title?: string | null;
+                /**
+                 * HTML
+                 */
+                resources_section_benefits_list?: string | null;
+                /**
+                 * HTML
+                 */
+                resources_section_process_details?: string | null;
+                partner?: string | null;
+                partner_subtext?: string | null;
+                partner_logo?: string | null; // uri
+                partner_website_link?: string | null;
+                last_updated_on?: string | null;
+                requires_customer_portal?: boolean | null;
+                process_details_section_title?: string | null;
+                is_new_blueprint?: boolean | null;
+                available_in?: string | null;
+                testimonials?: string[] | null;
+                installation_link?: string | null;
+                installation_slug?: string | null;
+                demo_form_link?: string | null;
+                order?: number | null;
+                categories?: string[] | null;
+                main_category?: string[] | null;
+                background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+                is_paid?: boolean | null;
+                is_internal?: boolean | null;
+                /**
+                 * Webflow item ids of the Resources collection
+                 */
+                resource_cards?: string[] | null;
+                /**
+                 * Webflow item ids of the Journeys collection
+                 */
+                journeys?: string[] | null;
+                /**
+                 * Webflow item ids of the Compatible Apps collection
+                 */
+                compatible_apps?: string[] | null;
+                /**
+                 * Not sent to Webflow; cleared when a version goes live
+                 */
+                release_notes?: string | null;
+            } | null;
+            /**
+             * Set by listBlueprintTags and getBlueprintTag. `live`: the listing's live version ships this tag. `past`: it was published before.
+             */
+            marketplace_state?: "live" | "past" | null;
+            /**
+             * Set by listBlueprintTags and getBlueprintTag. The draft the listing's unsaved changes are compared to.
+             */
+            is_base?: boolean;
+            /**
+             * The publish requested with the release (`createBlueprintTag` `publish`); runs once the tag is ready
+             */
+            publish?: {
+                update_note?: string | null;
+            } | null;
+            /**
+             * Outcome of `publish`. A failed publish leaves the tag ready and unpublished.
+             */
+            publish_result?: {
+                status: "published" | "failed";
+                at: string; // date-time
+                /**
+                 * The listing version created for the publish.
+                 */
+                version_id?: string | null;
+                /**
+                 * Error code, e.g. `WEBFLOW_PUSH_FAILED`.
+                 */
+                error?: string | null;
+                detail?: string | null;
+            } | null;
         }
         /**
-         * `release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging.
+         * `major`: an update is not 1:1 for installed organizations (a schema attribute removed, or its technical
+         * name or type changed: installs match attributes by name, so the old one stays next to the new one).
+         * `minor`: resources added or removed. `patch`: existing resources changed. `none`: nothing changed.
+         *
          */
-        export type BlueprintTagKind = "release" | "sync";
+        export type BlueprintTagChangeBump = "major" | "minor" | "patch" | "none";
+        export interface BlueprintTagChanges {
+            tag_id: string;
+            /**
+             * The compared tag; null when the blueprint has no release to compare with (every resource is added)
+             */
+            since: {
+                tag_id: string;
+                name: string;
+                kind: /* `release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. `draft`: a saved checkpoint of the resources and the listing text, never published directly. */ BlueprintTagKind;
+                /**
+                 * The live version of the blueprint's Marketplace listing
+                 */
+                live: boolean;
+            } | null;
+            counts: {
+                added: number;
+                removed: number;
+                changed: number;
+                unchanged: number;
+            };
+            bump: /**
+             * `major`: an update is not 1:1 for installed organizations (a schema attribute removed, or its technical
+             * name or type changed: installs match attributes by name, so the old one stays next to the new one).
+             * `minor`: resources added or removed. `patch`: existing resources changed. `none`: nothing changed.
+             *
+             */
+            BlueprintTagChangeBump;
+            /**
+             * The next release name for `bump`, from the highest release tag (`1.0.0` without one). Null for a
+             * release tag and when nothing changed. Check it is also higher than the version on the Marketplace.
+             *
+             */
+            suggested_version: string | null;
+            /**
+             * Why `bump`, strongest first
+             */
+            reasons: {
+                bump: /**
+                 * `major`: an update is not 1:1 for installed organizations (a schema attribute removed, or its technical
+                 * name or type changed: installs match attributes by name, so the old one stays next to the new one).
+                 * `minor`: resources added or removed. `patch`: existing resources changed. `none`: nothing changed.
+                 *
+                 */
+                BlueprintTagChangeBump;
+                message: string;
+                resource?: {
+                    type: string;
+                    id: string;
+                    name: string;
+                };
+            }[];
+            /**
+             * Removed, then added, then changed resources; unchanged ones are only counted
+             */
+            resources: BlueprintTagResourceChange[];
+        }
+        /**
+         * `release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. `draft`: a saved checkpoint of the resources and the listing text, never published directly.
+         */
+        export type BlueprintTagKind = "release" | "sync" | "draft";
+        export interface BlueprintTagResourceChange {
+            type: string;
+            /**
+             * The resource's id in this organization
+             */
+            id: string;
+            name: string;
+            change: "added" | "removed" | "changed";
+            /**
+             * The name in the compared tag, when it differs
+             */
+            previous_name?: string;
+            /**
+             * Changed field paths (`changed` only), e.g. `steps`, `logics.0`, `body`
+             */
+            paths?: string[];
+            /**
+             * More paths changed than `paths` lists
+             */
+            paths_truncated?: boolean;
+        }
         export interface BlueprintTestCase {
             id: string; // uuid
             blueprint_id: string;
@@ -2033,6 +2239,13 @@ declare namespace Components {
             kind: "duplicate";
             source_case_id: string; // uuid
             source_revision: number;
+        } | {
+            kind: "imported";
+            source_org_id: string;
+            source_blueprint_id: string;
+            source_case_id: string; // uuid
+            source_revision: number;
+            installation_job_id: string;
         };
         export interface BlueprintTestCasePage {
             results: BlueprintTestCase[];
@@ -2908,6 +3121,10 @@ declare namespace Components {
                 main_resource?: BlueprintTestMainResource;
                 resource_types?: string[];
                 resource_count?: number;
+                /**
+                 * The distinct blueprint resource ids the case's clauses name (anchors and assertion targets), resolved through lineage where the blueprint knows the resource. Best effort; empty for schema version 1 cases or when nothing is known.
+                 */
+                resource_ids?: string[];
             }[];
             summary: /* Over all cases of the blueprint, not only the page. v1 cases count as needs_reinterpretation when migration flagged them, otherwise as never_run. */ BlueprintTestSuiteSummary;
             active_run?: SuiteRun;
@@ -2928,7 +3145,7 @@ declare namespace Components {
         }
         export interface BlueprintTestSuiteError {
             status: number;
-            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "credential_invalid" | "permissions_unavailable" | "permission_denied" | "feature_unavailable" | "session_expiring" | "storage_conflict" | "suite_unavailable" | "v2_case" | "active_generation" | "active_suite_run" | "org_run_limit" | "suggestions_stale" | "unknown_suggestion" | "suggestion_acceptance_changed" | "suggestion_input_too_large" | "generation_not_running" | "generation_submitting" | "session_mismatch" | "session_not_ready" | "plan_not_running" | "part_not_running" | "part_submitted" | "invalid_clauses" | "not_implemented" | "interpretation_input_too_large" | "interpretation_incomplete" | "interpretation_not_ready" | "interpretation_used" | "confirmation_required";
+            code: "invalid_request" | "unauthorized" | "forbidden" | "not_found" | "conflict" | "credential_invalid" | "permissions_unavailable" | "permission_denied" | "feature_unavailable" | "session_expiring" | "storage_conflict" | "suite_unavailable" | "v2_case" | "active_generation" | "active_suite_run" | "org_run_limit" | "suggestions_stale" | "unknown_suggestion" | "suggestion_acceptance_changed" | "suggestion_input_too_large" | "generation_not_running" | "generation_submitting" | "session_mismatch" | "session_not_ready" | "plan_not_running" | "part_not_running" | "part_submitted" | "invalid_clauses" | "not_implemented" | "interpretation_input_too_large" | "interpretation_incomplete" | "interpretation_not_ready" | "interpretation_used" | "confirmation_required" | "no_subjects_in_focus";
             /**
              * Whether repeating the same request later can succeed.
              */
@@ -3501,172 +3718,7 @@ declare namespace Components {
              */
             notes?: /* A single internal note on a blueprint. */ BlueprintNote[];
             version?: string;
-            deployments?: {
-                source_org_id?: string;
-                source_blueprint_id?: string;
-                destination_org_id?: string;
-                destination_blueprint_id?: string;
-                /**
-                 * Blueprint installation job that created or updated this deployment record
-                 */
-                job_id?: string;
-                triggered_at?: string; // date-time
-                /**
-                 * Who actually ran this synchronization — the caller of the install job.
-                 * Absent on deployments recorded before this field existed; consumers
-                 * should fall back to the blueprint's `updated_by` for those.
-                 *
-                 */
-                performed_by?: {
-                    /**
-                     * a human readable name of the caller (e.g. user name, token name or email address)
-                     * example:
-                     * manifest@epilot.cloud
-                     */
-                    name?: any;
-                    /**
-                     * epilot organization id
-                     * example:
-                     * 911690
-                     */
-                    org_id: string;
-                    /**
-                     * epilot user id, when called by a user
-                     * example:
-                     * 11001045
-                     */
-                    user_id?: string;
-                    /**
-                     * token id, when called by API token
-                     * example:
-                     * api_5ZugdRXasLfWBypHi93Fk
-                     */
-                    token_id?: string;
-                };
-                /**
-                 * User-provided note about this synchronization
-                 */
-                note?: string;
-                /**
-                 * Outcome of this deployment
-                 */
-                status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
-                /**
-                 * The merge plan this deployment applied. Such a deployment reverts through the plan;
-                 * only a failed or partially applied plan also offers the whole-deployment restore
-                 * (`snapshot_restore_available`).
-                 *
-                 */
-                merge_plan_id?: string;
-                /**
-                 * The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;
-                 * the whole-deployment restore of a merge deployment restores it.
-                 *
-                 */
-                merge_snapshot_id?: string;
-                /**
-                 * Merge deployments only (absent otherwise). True when the whole-deployment restore
-                 * (`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or
-                 * `partially_applied`, the merge snapshot exists, the revert window is open and no
-                 * restore ran or runs for it. That restore applies every resource the snapshot captured
-                 * (edits made after the update are overwritten), invalidates the update's merge evidence
-                 * (the next update plans those resources two-way) and leaves the plan `reverted` or
-                 * `revert_partial`, after which "Revert this update" is no longer offered. The endpoint
-                 * answers 409 `merge_snapshot_restore_unavailable` otherwise, and
-                 * `revert_newer_update_first` when a later deployment changed the destination.
-                 *
-                 */
-                snapshot_restore_available?: boolean;
-                merge_plan_state?: /* Lifecycle state of an update merge plan. */ MergePlanState;
-                /**
-                 * Last moment the merge update of this deployment can be reverted.
-                 */
-                revert_until?: string; // date-time
-                /**
-                 * Restore lifecycle metadata for this deployment.
-                 */
-                restore_details?: {
-                    /**
-                     * Whether this sync changed destination resources in a way that can
-                     * be reverted. `false` means the sync completed without create,
-                     * update, internal-update, or delete impacts, so there is no revert
-                     * action to offer.
-                     *
-                     */
-                    has_revertible_changes?: boolean;
-                    /**
-                     * Counts of resource impact values from the V3 apply result.
-                     */
-                    resource_impact_summary?: {
-                        create?: number;
-                        update?: number;
-                        internal_update?: number;
-                        delete?: number;
-                        no_op?: number;
-                        ignored?: number;
-                    };
-                    /**
-                     * BlueprintInstallationJob id of the most recent restore that ran
-                     * against this deployment. Used by the FE to keep the restore-status
-                     * badge visible across page reloads. Frontends poll this job to
-                     * render the latest restore outcome.
-                     *
-                     */
-                    last_restore_job_id?: string;
-                    /**
-                     * Timestamp of the most recent restore that ran against this
-                     * deployment. Stamped when the restore sweep finishes. Used by the
-                     * FE to show when a sync was reverted.
-                     *
-                     */
-                    last_restore_at?: string; // date-time
-                    /**
-                     * Identity of the caller who triggered the most recent restore.
-                     * Stamped when the restore sweep finishes. Used by the FE to show
-                     * who reverted a sync.
-                     *
-                     */
-                    last_restored_by?: {
-                        /**
-                         * Display name (email or token name) of the restorer.
-                         */
-                        name?: string;
-                        /**
-                         * User id of the restorer, when triggered by a user.
-                         */
-                        user_id?: string;
-                    };
-                    /**
-                     * Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.
-                     * `available` when the deployment is restorable but has no prior
-                     * restore (including pure-create deployments without `snapshot_id`,
-                     * reverted via sweep-only);
-                     * `in_progress` while an install or restore is running on this
-                     * blueprint instance;
-                     * `restored` / `partially_restored` / `restore_failed` reflect the
-                     * terminal status of the job referenced by `last_restore_job_id`;
-                     * `unavailable` means there is no revert action, for example
-                     * malformed deployment rows missing `job_id` or no-change syncs.
-                     *
-                     */
-                    status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-                };
-                /**
-                 * Deprecated. Use `restore_details.has_revertible_changes`.
-                 *
-                 */
-                has_revertible_changes?: boolean;
-                /**
-                 * Deprecated. Use `restore_details.last_restore_job_id`.
-                 *
-                 */
-                last_restore_job_id?: string;
-                /**
-                 * Deprecated. Use `restore_details.status`.
-                 *
-                 */
-                restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-            }[];
+            deployments?: BlueprintDeployment[];
             /**
              * Whether the blueprint is verified by epilot
              */
@@ -4024,172 +4076,7 @@ declare namespace Components {
              */
             notes?: /* A single internal note on a blueprint. */ BlueprintNote[];
             version?: string;
-            deployments?: {
-                source_org_id?: string;
-                source_blueprint_id?: string;
-                destination_org_id?: string;
-                destination_blueprint_id?: string;
-                /**
-                 * Blueprint installation job that created or updated this deployment record
-                 */
-                job_id?: string;
-                triggered_at?: string; // date-time
-                /**
-                 * Who actually ran this synchronization — the caller of the install job.
-                 * Absent on deployments recorded before this field existed; consumers
-                 * should fall back to the blueprint's `updated_by` for those.
-                 *
-                 */
-                performed_by?: {
-                    /**
-                     * a human readable name of the caller (e.g. user name, token name or email address)
-                     * example:
-                     * manifest@epilot.cloud
-                     */
-                    name?: any;
-                    /**
-                     * epilot organization id
-                     * example:
-                     * 911690
-                     */
-                    org_id: string;
-                    /**
-                     * epilot user id, when called by a user
-                     * example:
-                     * 11001045
-                     */
-                    user_id?: string;
-                    /**
-                     * token id, when called by API token
-                     * example:
-                     * api_5ZugdRXasLfWBypHi93Fk
-                     */
-                    token_id?: string;
-                };
-                /**
-                 * User-provided note about this synchronization
-                 */
-                note?: string;
-                /**
-                 * Outcome of this deployment
-                 */
-                status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
-                /**
-                 * The merge plan this deployment applied. Such a deployment reverts through the plan;
-                 * only a failed or partially applied plan also offers the whole-deployment restore
-                 * (`snapshot_restore_available`).
-                 *
-                 */
-                merge_plan_id?: string;
-                /**
-                 * The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;
-                 * the whole-deployment restore of a merge deployment restores it.
-                 *
-                 */
-                merge_snapshot_id?: string;
-                /**
-                 * Merge deployments only (absent otherwise). True when the whole-deployment restore
-                 * (`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or
-                 * `partially_applied`, the merge snapshot exists, the revert window is open and no
-                 * restore ran or runs for it. That restore applies every resource the snapshot captured
-                 * (edits made after the update are overwritten), invalidates the update's merge evidence
-                 * (the next update plans those resources two-way) and leaves the plan `reverted` or
-                 * `revert_partial`, after which "Revert this update" is no longer offered. The endpoint
-                 * answers 409 `merge_snapshot_restore_unavailable` otherwise, and
-                 * `revert_newer_update_first` when a later deployment changed the destination.
-                 *
-                 */
-                snapshot_restore_available?: boolean;
-                merge_plan_state?: /* Lifecycle state of an update merge plan. */ MergePlanState;
-                /**
-                 * Last moment the merge update of this deployment can be reverted.
-                 */
-                revert_until?: string; // date-time
-                /**
-                 * Restore lifecycle metadata for this deployment.
-                 */
-                restore_details?: {
-                    /**
-                     * Whether this sync changed destination resources in a way that can
-                     * be reverted. `false` means the sync completed without create,
-                     * update, internal-update, or delete impacts, so there is no revert
-                     * action to offer.
-                     *
-                     */
-                    has_revertible_changes?: boolean;
-                    /**
-                     * Counts of resource impact values from the V3 apply result.
-                     */
-                    resource_impact_summary?: {
-                        create?: number;
-                        update?: number;
-                        internal_update?: number;
-                        delete?: number;
-                        no_op?: number;
-                        ignored?: number;
-                    };
-                    /**
-                     * BlueprintInstallationJob id of the most recent restore that ran
-                     * against this deployment. Used by the FE to keep the restore-status
-                     * badge visible across page reloads. Frontends poll this job to
-                     * render the latest restore outcome.
-                     *
-                     */
-                    last_restore_job_id?: string;
-                    /**
-                     * Timestamp of the most recent restore that ran against this
-                     * deployment. Stamped when the restore sweep finishes. Used by the
-                     * FE to show when a sync was reverted.
-                     *
-                     */
-                    last_restore_at?: string; // date-time
-                    /**
-                     * Identity of the caller who triggered the most recent restore.
-                     * Stamped when the restore sweep finishes. Used by the FE to show
-                     * who reverted a sync.
-                     *
-                     */
-                    last_restored_by?: {
-                        /**
-                         * Display name (email or token name) of the restorer.
-                         */
-                        name?: string;
-                        /**
-                         * User id of the restorer, when triggered by a user.
-                         */
-                        user_id?: string;
-                    };
-                    /**
-                     * Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.
-                     * `available` when the deployment is restorable but has no prior
-                     * restore (including pure-create deployments without `snapshot_id`,
-                     * reverted via sweep-only);
-                     * `in_progress` while an install or restore is running on this
-                     * blueprint instance;
-                     * `restored` / `partially_restored` / `restore_failed` reflect the
-                     * terminal status of the job referenced by `last_restore_job_id`;
-                     * `unavailable` means there is no revert action, for example
-                     * malformed deployment rows missing `job_id` or no-change syncs.
-                     *
-                     */
-                    status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-                };
-                /**
-                 * Deprecated. Use `restore_details.has_revertible_changes`.
-                 *
-                 */
-                has_revertible_changes?: boolean;
-                /**
-                 * Deprecated. Use `restore_details.last_restore_job_id`.
-                 *
-                 */
-                last_restore_job_id?: string;
-                /**
-                 * Deprecated. Use `restore_details.status`.
-                 *
-                 */
-                restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-            }[];
+            deployments?: BlueprintDeployment[];
             /**
              * Whether the blueprint is verified by epilot
              */
@@ -4333,172 +4220,7 @@ declare namespace Components {
              */
             notes?: /* A single internal note on a blueprint. */ BlueprintNote[];
             version?: string;
-            deployments?: {
-                source_org_id?: string;
-                source_blueprint_id?: string;
-                destination_org_id?: string;
-                destination_blueprint_id?: string;
-                /**
-                 * Blueprint installation job that created or updated this deployment record
-                 */
-                job_id?: string;
-                triggered_at?: string; // date-time
-                /**
-                 * Who actually ran this synchronization — the caller of the install job.
-                 * Absent on deployments recorded before this field existed; consumers
-                 * should fall back to the blueprint's `updated_by` for those.
-                 *
-                 */
-                performed_by?: {
-                    /**
-                     * a human readable name of the caller (e.g. user name, token name or email address)
-                     * example:
-                     * manifest@epilot.cloud
-                     */
-                    name?: any;
-                    /**
-                     * epilot organization id
-                     * example:
-                     * 911690
-                     */
-                    org_id: string;
-                    /**
-                     * epilot user id, when called by a user
-                     * example:
-                     * 11001045
-                     */
-                    user_id?: string;
-                    /**
-                     * token id, when called by API token
-                     * example:
-                     * api_5ZugdRXasLfWBypHi93Fk
-                     */
-                    token_id?: string;
-                };
-                /**
-                 * User-provided note about this synchronization
-                 */
-                note?: string;
-                /**
-                 * Outcome of this deployment
-                 */
-                status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
-                /**
-                 * The merge plan this deployment applied. Such a deployment reverts through the plan;
-                 * only a failed or partially applied plan also offers the whole-deployment restore
-                 * (`snapshot_restore_available`).
-                 *
-                 */
-                merge_plan_id?: string;
-                /**
-                 * The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;
-                 * the whole-deployment restore of a merge deployment restores it.
-                 *
-                 */
-                merge_snapshot_id?: string;
-                /**
-                 * Merge deployments only (absent otherwise). True when the whole-deployment restore
-                 * (`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or
-                 * `partially_applied`, the merge snapshot exists, the revert window is open and no
-                 * restore ran or runs for it. That restore applies every resource the snapshot captured
-                 * (edits made after the update are overwritten), invalidates the update's merge evidence
-                 * (the next update plans those resources two-way) and leaves the plan `reverted` or
-                 * `revert_partial`, after which "Revert this update" is no longer offered. The endpoint
-                 * answers 409 `merge_snapshot_restore_unavailable` otherwise, and
-                 * `revert_newer_update_first` when a later deployment changed the destination.
-                 *
-                 */
-                snapshot_restore_available?: boolean;
-                merge_plan_state?: /* Lifecycle state of an update merge plan. */ MergePlanState;
-                /**
-                 * Last moment the merge update of this deployment can be reverted.
-                 */
-                revert_until?: string; // date-time
-                /**
-                 * Restore lifecycle metadata for this deployment.
-                 */
-                restore_details?: {
-                    /**
-                     * Whether this sync changed destination resources in a way that can
-                     * be reverted. `false` means the sync completed without create,
-                     * update, internal-update, or delete impacts, so there is no revert
-                     * action to offer.
-                     *
-                     */
-                    has_revertible_changes?: boolean;
-                    /**
-                     * Counts of resource impact values from the V3 apply result.
-                     */
-                    resource_impact_summary?: {
-                        create?: number;
-                        update?: number;
-                        internal_update?: number;
-                        delete?: number;
-                        no_op?: number;
-                        ignored?: number;
-                    };
-                    /**
-                     * BlueprintInstallationJob id of the most recent restore that ran
-                     * against this deployment. Used by the FE to keep the restore-status
-                     * badge visible across page reloads. Frontends poll this job to
-                     * render the latest restore outcome.
-                     *
-                     */
-                    last_restore_job_id?: string;
-                    /**
-                     * Timestamp of the most recent restore that ran against this
-                     * deployment. Stamped when the restore sweep finishes. Used by the
-                     * FE to show when a sync was reverted.
-                     *
-                     */
-                    last_restore_at?: string; // date-time
-                    /**
-                     * Identity of the caller who triggered the most recent restore.
-                     * Stamped when the restore sweep finishes. Used by the FE to show
-                     * who reverted a sync.
-                     *
-                     */
-                    last_restored_by?: {
-                        /**
-                         * Display name (email or token name) of the restorer.
-                         */
-                        name?: string;
-                        /**
-                         * User id of the restorer, when triggered by a user.
-                         */
-                        user_id?: string;
-                    };
-                    /**
-                     * Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.
-                     * `available` when the deployment is restorable but has no prior
-                     * restore (including pure-create deployments without `snapshot_id`,
-                     * reverted via sweep-only);
-                     * `in_progress` while an install or restore is running on this
-                     * blueprint instance;
-                     * `restored` / `partially_restored` / `restore_failed` reflect the
-                     * terminal status of the job referenced by `last_restore_job_id`;
-                     * `unavailable` means there is no revert action, for example
-                     * malformed deployment rows missing `job_id` or no-change syncs.
-                     *
-                     */
-                    status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-                };
-                /**
-                 * Deprecated. Use `restore_details.has_revertible_changes`.
-                 *
-                 */
-                has_revertible_changes?: boolean;
-                /**
-                 * Deprecated. Use `restore_details.last_restore_job_id`.
-                 *
-                 */
-                last_restore_job_id?: string;
-                /**
-                 * Deprecated. Use `restore_details.status`.
-                 *
-                 */
-                restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-            }[];
+            deployments?: BlueprintDeployment[];
             /**
              * Whether the blueprint is verified by epilot
              */
@@ -4733,172 +4455,7 @@ declare namespace Components {
              */
             notes?: /* A single internal note on a blueprint. */ BlueprintNote[];
             version?: string;
-            deployments?: {
-                source_org_id?: string;
-                source_blueprint_id?: string;
-                destination_org_id?: string;
-                destination_blueprint_id?: string;
-                /**
-                 * Blueprint installation job that created or updated this deployment record
-                 */
-                job_id?: string;
-                triggered_at?: string; // date-time
-                /**
-                 * Who actually ran this synchronization — the caller of the install job.
-                 * Absent on deployments recorded before this field existed; consumers
-                 * should fall back to the blueprint's `updated_by` for those.
-                 *
-                 */
-                performed_by?: {
-                    /**
-                     * a human readable name of the caller (e.g. user name, token name or email address)
-                     * example:
-                     * manifest@epilot.cloud
-                     */
-                    name?: any;
-                    /**
-                     * epilot organization id
-                     * example:
-                     * 911690
-                     */
-                    org_id: string;
-                    /**
-                     * epilot user id, when called by a user
-                     * example:
-                     * 11001045
-                     */
-                    user_id?: string;
-                    /**
-                     * token id, when called by API token
-                     * example:
-                     * api_5ZugdRXasLfWBypHi93Fk
-                     */
-                    token_id?: string;
-                };
-                /**
-                 * User-provided note about this synchronization
-                 */
-                note?: string;
-                /**
-                 * Outcome of this deployment
-                 */
-                status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
-                /**
-                 * The merge plan this deployment applied. Such a deployment reverts through the plan;
-                 * only a failed or partially applied plan also offers the whole-deployment restore
-                 * (`snapshot_restore_available`).
-                 *
-                 */
-                merge_plan_id?: string;
-                /**
-                 * The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;
-                 * the whole-deployment restore of a merge deployment restores it.
-                 *
-                 */
-                merge_snapshot_id?: string;
-                /**
-                 * Merge deployments only (absent otherwise). True when the whole-deployment restore
-                 * (`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or
-                 * `partially_applied`, the merge snapshot exists, the revert window is open and no
-                 * restore ran or runs for it. That restore applies every resource the snapshot captured
-                 * (edits made after the update are overwritten), invalidates the update's merge evidence
-                 * (the next update plans those resources two-way) and leaves the plan `reverted` or
-                 * `revert_partial`, after which "Revert this update" is no longer offered. The endpoint
-                 * answers 409 `merge_snapshot_restore_unavailable` otherwise, and
-                 * `revert_newer_update_first` when a later deployment changed the destination.
-                 *
-                 */
-                snapshot_restore_available?: boolean;
-                merge_plan_state?: /* Lifecycle state of an update merge plan. */ MergePlanState;
-                /**
-                 * Last moment the merge update of this deployment can be reverted.
-                 */
-                revert_until?: string; // date-time
-                /**
-                 * Restore lifecycle metadata for this deployment.
-                 */
-                restore_details?: {
-                    /**
-                     * Whether this sync changed destination resources in a way that can
-                     * be reverted. `false` means the sync completed without create,
-                     * update, internal-update, or delete impacts, so there is no revert
-                     * action to offer.
-                     *
-                     */
-                    has_revertible_changes?: boolean;
-                    /**
-                     * Counts of resource impact values from the V3 apply result.
-                     */
-                    resource_impact_summary?: {
-                        create?: number;
-                        update?: number;
-                        internal_update?: number;
-                        delete?: number;
-                        no_op?: number;
-                        ignored?: number;
-                    };
-                    /**
-                     * BlueprintInstallationJob id of the most recent restore that ran
-                     * against this deployment. Used by the FE to keep the restore-status
-                     * badge visible across page reloads. Frontends poll this job to
-                     * render the latest restore outcome.
-                     *
-                     */
-                    last_restore_job_id?: string;
-                    /**
-                     * Timestamp of the most recent restore that ran against this
-                     * deployment. Stamped when the restore sweep finishes. Used by the
-                     * FE to show when a sync was reverted.
-                     *
-                     */
-                    last_restore_at?: string; // date-time
-                    /**
-                     * Identity of the caller who triggered the most recent restore.
-                     * Stamped when the restore sweep finishes. Used by the FE to show
-                     * who reverted a sync.
-                     *
-                     */
-                    last_restored_by?: {
-                        /**
-                         * Display name (email or token name) of the restorer.
-                         */
-                        name?: string;
-                        /**
-                         * User id of the restorer, when triggered by a user.
-                         */
-                        user_id?: string;
-                    };
-                    /**
-                     * Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.
-                     * `available` when the deployment is restorable but has no prior
-                     * restore (including pure-create deployments without `snapshot_id`,
-                     * reverted via sweep-only);
-                     * `in_progress` while an install or restore is running on this
-                     * blueprint instance;
-                     * `restored` / `partially_restored` / `restore_failed` reflect the
-                     * terminal status of the job referenced by `last_restore_job_id`;
-                     * `unavailable` means there is no revert action, for example
-                     * malformed deployment rows missing `job_id` or no-change syncs.
-                     *
-                     */
-                    status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-                };
-                /**
-                 * Deprecated. Use `restore_details.has_revertible_changes`.
-                 *
-                 */
-                has_revertible_changes?: boolean;
-                /**
-                 * Deprecated. Use `restore_details.last_restore_job_id`.
-                 *
-                 */
-                last_restore_job_id?: string;
-                /**
-                 * Deprecated. Use `restore_details.status`.
-                 *
-                 */
-                restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-            }[];
+            deployments?: BlueprintDeployment[];
             /**
              * Whether the blueprint is verified by epilot
              */
@@ -5008,7 +4565,11 @@ declare namespace Components {
                 /**
                  * Another resource that already holds the id the reported resource needs (custom_schema_id_conflict)
                  */
-                conflictingResource?: FormattedErrorData;
+                conflictingResource?: {
+                    id?: string;
+                    name?: string;
+                    type?: string;
+                };
                 resources?: string[];
                 addresses?: string[];
                 originalError?: string;
@@ -5049,7 +4610,7 @@ declare namespace Components {
              */
             is_new?: boolean;
             check_id: "live_readability" | "referential_integrity" | "install_completeness" | "schema_consistency" | "mapping_integrity" | "execution_readiness" | "catalog_hygiene" | "spec_conformance";
-            code: "missing_in_destination" | "fetch_error" | "no_readback" | "unreplaced_source_reference" | "broken_internal_reference" | "dropped_at_install" | "orphaned_group_reference" | "uuid_group_label" | "unreachable_attribute_purpose" | "duplicate_attribute_name" | "duplicate_headline" | "broken_mapping_reference" | "stale_mapping_version" | "mapping_slot_mismatch" | "mapping_parity_mismatch" | "stale_lineage" | "broken_trigger_reference" | "broken_action_reference" | "broken_workflow_step" | "invalid_mapping_target" | "invalid_mapping_source" | "invalid_mapping_version" | "unknown_mapping_attribute" | "workflow_edge_limit" | "dead_purpose_reference" | "broken_portal_reference" | "orphaned_portal_block" | "broken_closing_reason" | "broken_journey_settings" | "unresolved_assignee" | "current_write_invalid" | "duplicate_live_resource" | "missing_file_content" | "file_etag_mismatch" | "incomplete_webhook" | "broken_template_reference" | "orphaned_price" | "duplicate_price" | "inactive_price_in_use" | "cross_org_reference";
+            code: "missing_in_destination" | "fetch_error" | "no_readback" | "unreplaced_source_reference" | "broken_internal_reference" | "dropped_at_install" | "orphaned_group_reference" | "uuid_group_label" | "unreachable_attribute_purpose" | "duplicate_attribute_name" | "duplicate_headline" | "broken_mapping_reference" | "stale_mapping_version" | "mapping_slot_mismatch" | "mapping_parity_mismatch" | "stale_lineage" | "broken_trigger_reference" | "broken_action_reference" | "broken_workflow_step" | "invalid_mapping_target" | "invalid_mapping_source" | "invalid_mapping_version" | "unknown_mapping_attribute" | "workflow_edge_limit" | "dead_purpose_reference" | "purpose_slug_reference" | "doubled_classification_slug" | "broken_portal_reference" | "orphaned_portal_block" | "broken_closing_reason" | "broken_journey_settings" | "unresolved_assignee" | "current_write_invalid" | "duplicate_live_resource" | "missing_file_content" | "file_etag_mismatch" | "incomplete_webhook" | "broken_template_reference" | "orphaned_price" | "duplicate_price" | "inactive_price_in_use" | "cross_org_reference";
             severity: "error" | "warning" | "info";
             resource_type: string;
             lineage_id: string;
@@ -5760,172 +5321,7 @@ declare namespace Components {
              */
             notes?: /* A single internal note on a blueprint. */ BlueprintNote[];
             version?: string;
-            deployments?: {
-                source_org_id?: string;
-                source_blueprint_id?: string;
-                destination_org_id?: string;
-                destination_blueprint_id?: string;
-                /**
-                 * Blueprint installation job that created or updated this deployment record
-                 */
-                job_id?: string;
-                triggered_at?: string; // date-time
-                /**
-                 * Who actually ran this synchronization — the caller of the install job.
-                 * Absent on deployments recorded before this field existed; consumers
-                 * should fall back to the blueprint's `updated_by` for those.
-                 *
-                 */
-                performed_by?: {
-                    /**
-                     * a human readable name of the caller (e.g. user name, token name or email address)
-                     * example:
-                     * manifest@epilot.cloud
-                     */
-                    name?: any;
-                    /**
-                     * epilot organization id
-                     * example:
-                     * 911690
-                     */
-                    org_id: string;
-                    /**
-                     * epilot user id, when called by a user
-                     * example:
-                     * 11001045
-                     */
-                    user_id?: string;
-                    /**
-                     * token id, when called by API token
-                     * example:
-                     * api_5ZugdRXasLfWBypHi93Fk
-                     */
-                    token_id?: string;
-                };
-                /**
-                 * User-provided note about this synchronization
-                 */
-                note?: string;
-                /**
-                 * Outcome of this deployment
-                 */
-                status?: "IN_PROGRESS" | "SUCCESS" | "PARTIAL_SUCCESS" | "FAILED";
-                /**
-                 * The merge plan this deployment applied. Such a deployment reverts through the plan;
-                 * only a failed or partially applied plan also offers the whole-deployment restore
-                 * (`snapshot_restore_available`).
-                 *
-                 */
-                merge_plan_id?: string;
-                /**
-                 * The fail-closed pre-apply snapshot of a merge deployment. Set instead of `snapshot_id`;
-                 * the whole-deployment restore of a merge deployment restores it.
-                 *
-                 */
-                merge_snapshot_id?: string;
-                /**
-                 * Merge deployments only (absent otherwise). True when the whole-deployment restore
-                 * (`POST /v3/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}:restore`) may run for it: its plan ended `failed` or
-                 * `partially_applied`, the merge snapshot exists, the revert window is open and no
-                 * restore ran or runs for it. That restore applies every resource the snapshot captured
-                 * (edits made after the update are overwritten), invalidates the update's merge evidence
-                 * (the next update plans those resources two-way) and leaves the plan `reverted` or
-                 * `revert_partial`, after which "Revert this update" is no longer offered. The endpoint
-                 * answers 409 `merge_snapshot_restore_unavailable` otherwise, and
-                 * `revert_newer_update_first` when a later deployment changed the destination.
-                 *
-                 */
-                snapshot_restore_available?: boolean;
-                merge_plan_state?: /* Lifecycle state of an update merge plan. */ MergePlanState;
-                /**
-                 * Last moment the merge update of this deployment can be reverted.
-                 */
-                revert_until?: string; // date-time
-                /**
-                 * Restore lifecycle metadata for this deployment.
-                 */
-                restore_details?: {
-                    /**
-                     * Whether this sync changed destination resources in a way that can
-                     * be reverted. `false` means the sync completed without create,
-                     * update, internal-update, or delete impacts, so there is no revert
-                     * action to offer.
-                     *
-                     */
-                    has_revertible_changes?: boolean;
-                    /**
-                     * Counts of resource impact values from the V3 apply result.
-                     */
-                    resource_impact_summary?: {
-                        create?: number;
-                        update?: number;
-                        internal_update?: number;
-                        delete?: number;
-                        no_op?: number;
-                        ignored?: number;
-                    };
-                    /**
-                     * BlueprintInstallationJob id of the most recent restore that ran
-                     * against this deployment. Used by the FE to keep the restore-status
-                     * badge visible across page reloads. Frontends poll this job to
-                     * render the latest restore outcome.
-                     *
-                     */
-                    last_restore_job_id?: string;
-                    /**
-                     * Timestamp of the most recent restore that ran against this
-                     * deployment. Stamped when the restore sweep finishes. Used by the
-                     * FE to show when a sync was reverted.
-                     *
-                     */
-                    last_restore_at?: string; // date-time
-                    /**
-                     * Identity of the caller who triggered the most recent restore.
-                     * Stamped when the restore sweep finishes. Used by the FE to show
-                     * who reverted a sync.
-                     *
-                     */
-                    last_restored_by?: {
-                        /**
-                         * Display name (email or token name) of the restorer.
-                         */
-                        name?: string;
-                        /**
-                         * User id of the restorer, when triggered by a user.
-                         */
-                        user_id?: string;
-                    };
-                    /**
-                     * Computed server-side from `(job_id, restore_details.last_restore_job_id, installation_status)`.
-                     * `available` when the deployment is restorable but has no prior
-                     * restore (including pure-create deployments without `snapshot_id`,
-                     * reverted via sweep-only);
-                     * `in_progress` while an install or restore is running on this
-                     * blueprint instance;
-                     * `restored` / `partially_restored` / `restore_failed` reflect the
-                     * terminal status of the job referenced by `last_restore_job_id`;
-                     * `unavailable` means there is no revert action, for example
-                     * malformed deployment rows missing `job_id` or no-change syncs.
-                     *
-                     */
-                    status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-                };
-                /**
-                 * Deprecated. Use `restore_details.has_revertible_changes`.
-                 *
-                 */
-                has_revertible_changes?: boolean;
-                /**
-                 * Deprecated. Use `restore_details.last_restore_job_id`.
-                 *
-                 */
-                last_restore_job_id?: string;
-                /**
-                 * Deprecated. Use `restore_details.status`.
-                 *
-                 */
-                restore_status?: "available" | "in_progress" | "restored" | "partially_restored" | "restore_failed" | "unavailable";
-            }[];
+            deployments?: BlueprintDeployment[];
             /**
              * Whether the blueprint is verified by epilot
              */
@@ -6032,25 +5428,26 @@ declare namespace Components {
             blueprint_id: string;
             name: string;
             slug: string;
-            logo?: string | null;
             documentation_url?: string | null;
-            pricing_type?: "free" | "paid" | "freemium" | "contact_us";
-            support_email?: string | null;
-            portal_description?: string | null;
-            teaser_name?: string | null;
             teaser_short_description?: string | null;
-            teaser_thumbnail?: string | null;
+            teaser_thumbnail?: string | null; // uri
             details_page_title?: string | null;
             details_page_description?: string | null;
-            details_page_hero_image?: string | null;
-            details_page_carousel?: string[] | null;
+            details_page_hero_image?: string | null; // uri
+            details_page_carousel?: string /* uri */[] | null;
             resources_section_description?: string | null;
             resources_section_benefits_title?: string | null;
+            /**
+             * HTML
+             */
             resources_section_benefits_list?: string | null;
+            /**
+             * HTML
+             */
             resources_section_process_details?: string | null;
             partner?: string | null;
             partner_subtext?: string | null;
-            partner_logo?: string | null;
+            partner_logo?: string | null; // uri
             partner_website_link?: string | null;
             last_updated_on?: string | null;
             requires_customer_portal?: boolean | null;
@@ -6064,6 +5461,25 @@ declare namespace Components {
             order?: number | null;
             categories?: string[] | null;
             main_category?: string[] | null;
+            background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+            is_paid?: boolean | null;
+            is_internal?: boolean | null;
+            /**
+             * Webflow item ids of the Resources collection
+             */
+            resource_cards?: string[] | null;
+            /**
+             * Webflow item ids of the Journeys collection
+             */
+            journeys?: string[] | null;
+            /**
+             * Webflow item ids of the Compatible Apps collection
+             */
+            compatible_apps?: string[] | null;
+            /**
+             * Not sent to Webflow; cleared when a version goes live
+             */
+            release_notes?: string | null;
             status: "draft" | "live" | "archived";
             created_at?: string; // date-time
             updated_at?: string; // date-time
@@ -6077,6 +5493,16 @@ declare namespace Components {
                 installation_link?: string | null;
                 content?: MarketplaceListingUpdate;
             } | null;
+            /**
+             * The newest draft tag of the blueprint; set when a draft is created
+             */
+            base_tag_id?: string | null;
+            /**
+             * Set on single-listing responses. The listing text differs from the base draft's saved text or, without a
+             * base, from the live version's text.
+             *
+             */
+            has_unsaved_changes?: boolean;
             webflow_item_id?: string | null;
             /**
              * Informational record of the last Webflow push
@@ -6094,25 +5520,26 @@ declare namespace Components {
         export interface MarketplaceListingUpdate {
             name?: string;
             slug?: string;
-            logo?: string | null;
             documentation_url?: string | null;
-            pricing_type?: "free" | "paid" | "freemium" | "contact_us";
-            support_email?: string | null;
-            portal_description?: string | null;
-            teaser_name?: string | null;
             teaser_short_description?: string | null;
-            teaser_thumbnail?: string | null;
+            teaser_thumbnail?: string | null; // uri
             details_page_title?: string | null;
             details_page_description?: string | null;
-            details_page_hero_image?: string | null;
-            details_page_carousel?: string[] | null;
+            details_page_hero_image?: string | null; // uri
+            details_page_carousel?: string /* uri */[] | null;
             resources_section_description?: string | null;
             resources_section_benefits_title?: string | null;
+            /**
+             * HTML
+             */
             resources_section_benefits_list?: string | null;
+            /**
+             * HTML
+             */
             resources_section_process_details?: string | null;
             partner?: string | null;
             partner_subtext?: string | null;
-            partner_logo?: string | null;
+            partner_logo?: string | null; // uri
             partner_website_link?: string | null;
             last_updated_on?: string | null;
             requires_customer_portal?: boolean | null;
@@ -6126,6 +5553,25 @@ declare namespace Components {
             order?: number | null;
             categories?: string[] | null;
             main_category?: string[] | null;
+            background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+            is_paid?: boolean | null;
+            is_internal?: boolean | null;
+            /**
+             * Webflow item ids of the Resources collection
+             */
+            resource_cards?: string[] | null;
+            /**
+             * Webflow item ids of the Journeys collection
+             */
+            journeys?: string[] | null;
+            /**
+             * Webflow item ids of the Compatible Apps collection
+             */
+            compatible_apps?: string[] | null;
+            /**
+             * Not sent to Webflow; cleared when a version goes live
+             */
+            release_notes?: string | null;
         }
         export interface MarketplaceListingVersion {
             id: string; // uuid
@@ -6204,25 +5650,26 @@ declare namespace Components {
             content?: {
                 name?: string;
                 slug?: string;
-                logo?: string | null;
                 documentation_url?: string | null;
-                pricing_type?: "free" | "paid" | "freemium" | "contact_us";
-                support_email?: string | null;
-                portal_description?: string | null;
-                teaser_name?: string | null;
                 teaser_short_description?: string | null;
-                teaser_thumbnail?: string | null;
+                teaser_thumbnail?: string | null; // uri
                 details_page_title?: string | null;
                 details_page_description?: string | null;
-                details_page_hero_image?: string | null;
-                details_page_carousel?: string[] | null;
+                details_page_hero_image?: string | null; // uri
+                details_page_carousel?: string /* uri */[] | null;
                 resources_section_description?: string | null;
                 resources_section_benefits_title?: string | null;
+                /**
+                 * HTML
+                 */
                 resources_section_benefits_list?: string | null;
+                /**
+                 * HTML
+                 */
                 resources_section_process_details?: string | null;
                 partner?: string | null;
                 partner_subtext?: string | null;
-                partner_logo?: string | null;
+                partner_logo?: string | null; // uri
                 partner_website_link?: string | null;
                 last_updated_on?: string | null;
                 requires_customer_portal?: boolean | null;
@@ -6236,6 +5683,25 @@ declare namespace Components {
                 order?: number | null;
                 categories?: string[] | null;
                 main_category?: string[] | null;
+                background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+                is_paid?: boolean | null;
+                is_internal?: boolean | null;
+                /**
+                 * Webflow item ids of the Resources collection
+                 */
+                resource_cards?: string[] | null;
+                /**
+                 * Webflow item ids of the Journeys collection
+                 */
+                journeys?: string[] | null;
+                /**
+                 * Webflow item ids of the Compatible Apps collection
+                 */
+                compatible_apps?: string[] | null;
+                /**
+                 * Not sent to Webflow; cleared when a version goes live
+                 */
+                release_notes?: string | null;
             } | null;
             /**
              * When `content` was last published; equals `published_at` until a text-only publish
@@ -6274,25 +5740,26 @@ declare namespace Components {
                 content?: {
                     name?: string;
                     slug?: string;
-                    logo?: string | null;
                     documentation_url?: string | null;
-                    pricing_type?: "free" | "paid" | "freemium" | "contact_us";
-                    support_email?: string | null;
-                    portal_description?: string | null;
-                    teaser_name?: string | null;
                     teaser_short_description?: string | null;
-                    teaser_thumbnail?: string | null;
+                    teaser_thumbnail?: string | null; // uri
                     details_page_title?: string | null;
                     details_page_description?: string | null;
-                    details_page_hero_image?: string | null;
-                    details_page_carousel?: string[] | null;
+                    details_page_hero_image?: string | null; // uri
+                    details_page_carousel?: string /* uri */[] | null;
                     resources_section_description?: string | null;
                     resources_section_benefits_title?: string | null;
+                    /**
+                     * HTML
+                     */
                     resources_section_benefits_list?: string | null;
+                    /**
+                     * HTML
+                     */
                     resources_section_process_details?: string | null;
                     partner?: string | null;
                     partner_subtext?: string | null;
-                    partner_logo?: string | null;
+                    partner_logo?: string | null; // uri
                     partner_website_link?: string | null;
                     last_updated_on?: string | null;
                     requires_customer_portal?: boolean | null;
@@ -6306,6 +5773,25 @@ declare namespace Components {
                     order?: number | null;
                     categories?: string[] | null;
                     main_category?: string[] | null;
+                    background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+                    is_paid?: boolean | null;
+                    is_internal?: boolean | null;
+                    /**
+                     * Webflow item ids of the Resources collection
+                     */
+                    resource_cards?: string[] | null;
+                    /**
+                     * Webflow item ids of the Journeys collection
+                     */
+                    journeys?: string[] | null;
+                    /**
+                     * Webflow item ids of the Compatible Apps collection
+                     */
+                    compatible_apps?: string[] | null;
+                    /**
+                     * Not sent to Webflow; cleared when a version goes live
+                     */
+                    release_notes?: string | null;
                 } | null;
                 published_at?: string | null; // date-time
                 published_by?: {
@@ -6348,6 +5834,19 @@ declare namespace Components {
             installation_link?: string | null;
             error?: string | null;
         } | null;
+        export interface MarketplaceWebflowOption {
+            id: string;
+            name: string;
+            slug: string;
+        }
+        export interface MarketplaceWebflowOptions {
+            categories: MarketplaceWebflowOption[];
+            main_categories: MarketplaceWebflowOption[];
+            resource_cards: MarketplaceWebflowOption[];
+            journeys: MarketplaceWebflowOption[];
+            testimonials: MarketplaceWebflowOption[];
+            compatible_apps: MarketplaceWebflowOption[];
+        }
         export interface MergeBaseProvenance {
             rung: "apply_evidence" | "none";
             job_id?: string;
@@ -6748,7 +6247,7 @@ declare namespace Components {
         /**
          * Type of the resource
          */
-        export type ResourceNodeType = "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event";
+        export type ResourceNodeType = "designbuilder" | "journey" | "product" | "price" | "product_recommendation" | "coupon" | "tax" | "automation_flow" | "entity_mapping" | "file" | "emailtemplate" | "schema" | "schema_attribute" | "schema_capability" | "schema_group" | "schema_group_headline" | "workflow_definition" | "closing_reason" | "taxonomy_classification" | "file_collection" | "webhook" | "integration" | "dashboard" | "insight" | "custom_variable" | "usergroup" | "saved_view" | "app" | "role" | "portal_config" | "target" | "kanban" | "validation_rule" | "flow_template" | "taxonomy" | "notification_template" | "environment_variable" | "datasource" | "family" | "permission" | "email_signature" | "shared_inbox" | "event_catalog_event";
         export interface ResourceReplacement {
             /**
              * Original resource ID to be replaced
@@ -7109,6 +6608,1041 @@ declare namespace Components {
              */
             filename: string;
         }
+        export interface UseCase {
+            id: UseCaseID /* ^[a-zA-Z0-9_-]+$ */;
+            name: string;
+            description?: string;
+            resource_count: number;
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            created_by?: CallerIdentity;
+            resources: UseCaseResource[];
+        }
+        export type UseCaseID = string; // ^[a-zA-Z0-9_-]+$
+        export interface UseCaseInput {
+            name: string;
+            description?: string;
+            resources: [
+                UseCaseResource,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?,
+                UseCaseResource?
+            ];
+        }
+        export interface UseCaseResource {
+            /**
+             * example:
+             * journey
+             */
+            type: string;
+            id: string;
+            name?: string;
+        }
+        export interface UseCaseSummary {
+            id: UseCaseID /* ^[a-zA-Z0-9_-]+$ */;
+            name: string;
+            description?: string;
+            resource_count: number;
+            created_at: string; // date-time
+            updated_at: string; // date-time
+            created_by?: CallerIdentity;
+        }
         export interface V3MissingSourceResource {
             /**
              * Stored source blueprint resource address; use this value for resources_to_ignore.
@@ -7223,6 +7757,26 @@ declare namespace Paths {
         }
         export interface PathParameters {
             blueprint_id: Parameters.BlueprintId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintGraphSuggestionAcceptInput;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintGraphSuggestionAcceptance;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace AcceptUseCaseGraphSuggestions {
+        namespace Parameters {
+            export type GenerationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
             generation_id: Parameters.GenerationId /* uuid */;
         }
         export type RequestBody = Components.Schemas.BlueprintGraphSuggestionAcceptInput;
@@ -7396,6 +7950,32 @@ declare namespace Paths {
             }
         }
     }
+    namespace BatchDeleteUseCaseTestCases {
+        namespace Parameters {
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintTestCaseBatchDeleteInput;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestCaseBatchDeleteResult;
+            export interface $400 {
+            }
+            export interface $401 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $500 {
+            }
+            export interface $503 {
+            }
+        }
+    }
     namespace BulkAddBlueprintResources {
         namespace Parameters {
             /**
@@ -7486,6 +8066,24 @@ declare namespace Paths {
             }
         }
     }
+    namespace CancelBlueprintGraphSuggestions {
+        namespace Parameters {
+            export type BlueprintId = string; // ^[a-zA-Z0-9_-]+$
+            export type GenerationId = string; // uuid
+        }
+        export interface PathParameters {
+            blueprint_id: Parameters.BlueprintId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintGraphSuggestionPage;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
     namespace CancelBlueprintJob {
         namespace Parameters {
             export type JobId = /**
@@ -7500,6 +8098,24 @@ declare namespace Paths {
         }
         namespace Responses {
             export type $200 = Components.Schemas.BlueprintJob;
+        }
+    }
+    namespace CancelUseCaseGraphSuggestions {
+        namespace Parameters {
+            export type GenerationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintGraphSuggestionPage;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
         }
     }
     namespace CheckBlueprintTestSuggestion {
@@ -7522,6 +8138,26 @@ declare namespace Paths {
             export type $503 = Components.Schemas.BlueprintTestSuiteError;
         }
     }
+    namespace CheckUseCaseTestSuggestion {
+        namespace Parameters {
+            export type GenerationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintSuggestionCheck;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintSuggestionCheckResult;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
     namespace ConfirmBlueprintTestInterpretationV2 {
         namespace Parameters {
             export type BlueprintId = string; // ^[a-zA-Z0-9_-]+$
@@ -7529,6 +8165,27 @@ declare namespace Paths {
         }
         export interface PathParameters {
             blueprint_id: Parameters.BlueprintId /* ^[a-zA-Z0-9_-]+$ */;
+            interpretation_id: Parameters.InterpretationId /* uuid */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintTestInterpretationConfirmInput;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestInterpretationConfirmation;
+            export type $201 = Components.Schemas.BlueprintTestInterpretationConfirmation;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace ConfirmUseCaseTestInterpretationV2 {
+        namespace Parameters {
+            export type InterpretationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
             interpretation_id: Parameters.InterpretationId /* uuid */;
         }
         export type RequestBody = Components.Schemas.BlueprintTestInterpretationConfirmInput;
@@ -7576,6 +8233,111 @@ declare namespace Paths {
             blueprint_id: Parameters.BlueprintId /* ^[a-zA-Z0-9_-]+$ */;
         }
         export interface RequestBody {
+            /**
+             * Focus the generation on these blueprint resources (plain resource ids as stored in the blueprint's resources, e.g. a journey or automation flow id; no type prefix). Omit for the whole blueprint.
+             */
+            resource_ids?: [
+                string,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?
+            ];
         }
         namespace Responses {
             export type $202 = Components.Schemas.BlueprintGraphSuggestionsStarted;
@@ -7600,17 +8362,36 @@ declare namespace Paths {
             blueprint_id: Parameters.BlueprintId;
         }
         export interface RequestBody {
+            kind?: "release" | "draft";
             /**
-             * Semantic version, higher than every release tag of this blueprint
+             * Releases: required semantic version, higher than every release tag of this blueprint.
+             * Drafts: optional free text, defaults to `Draft <dd.mm.yyyy hh:mm>` (UTC).
+             *
              * example:
              * 1.2.0
              */
-            name: string;
+            name?: string;
             note?: string | null;
             /**
-             * Ready, succeeded sync tag of this blueprint to build the release from, instead of the current state
+             * Tag of this blueprint to take the resources from, instead of the current state. Releases: a
+             * ready sync tag whose sync succeeded, a ready draft or a ready release ("Publish again").
+             * Drafts: a ready sync tag whose sync succeeded ("Save as draft").
+             *
              */
             from_tag_id?: string | null;
+            /**
+             * Releases only: publish the tag on the blueprint's Marketplace listing once it is ready. Needs a
+             * listing with an installation slug (the first publish creates the listing) and Marketplace
+             * publishing (`blueprint-marketplace-publishing`). A failed publish leaves the tag ready and
+             * unpublished.
+             *
+             */
+            publish?: {
+                /**
+                 * Release notes; when absent, the tag's `note`. `null` publishes without notes.
+                 */
+                update_note?: string | null;
+            };
         }
         namespace Responses {
             export type $202 = Components.Schemas.BlueprintTag;
@@ -8027,6 +8808,349 @@ declare namespace Paths {
             export type $503 = Components.Schemas.BlueprintTestRunError;
         }
     }
+    namespace CreateSourceConfirmedRunForUseCase {
+        namespace Parameters {
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintTestRunInput;
+        namespace Responses {
+            export type $202 = Components.Schemas.BlueprintTestRun;
+            export type $400 = Components.Schemas.BlueprintTestRunError;
+            export type $401 = Components.Schemas.BlueprintTestRunError;
+            export type $403 = Components.Schemas.BlueprintTestRunError;
+            export type $404 = Components.Schemas.BlueprintTestRunError;
+            export type $409 = Components.Schemas.BlueprintTestRunError;
+            export type $429 = Components.Schemas.BlueprintTestRunError;
+            export type $503 = Components.Schemas.BlueprintTestRunError;
+        }
+    }
+    namespace CreateUseCase {
+        export type RequestBody = Components.Schemas.UseCaseInput;
+        namespace Responses {
+            export type $201 = Components.Schemas.UseCase;
+            export interface $400 {
+            }
+        }
+    }
+    namespace CreateUseCaseGraphSuggestions {
+        namespace Parameters {
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export interface RequestBody {
+            /**
+             * Focus the generation on these use-case resources (plain resource ids as stored in the use case, e.g. a journey or automation flow id; no type prefix). Omit for the whole use case.
+             */
+            resource_ids?: [
+                string,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?
+            ];
+        }
+        namespace Responses {
+            export type $202 = Components.Schemas.BlueprintGraphSuggestionsStarted;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace CreateUseCaseTestCase {
+        namespace Parameters {
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintTestCaseInput;
+        namespace Responses {
+            export type $201 = Components.Schemas.BlueprintTestCase;
+            export interface $400 {
+            }
+            export interface $401 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $500 {
+            }
+            export interface $503 {
+            }
+        }
+    }
+    namespace CreateUseCaseTestInterpretation {
+        namespace Parameters {
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintTestInterpretationInput;
+        namespace Responses {
+            export type $202 = Components.Schemas.BlueprintTestInterpretationStarted;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace CreateUseCaseTestRun {
+        namespace Parameters {
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintTestRunInput;
+        namespace Responses {
+            export type $202 = Components.Schemas.BlueprintTestRun;
+            export type $400 = Components.Schemas.BlueprintTestRunError;
+            export type $401 = Components.Schemas.BlueprintTestRunError;
+            export type $403 = Components.Schemas.BlueprintTestRunError;
+            export type $404 = Components.Schemas.BlueprintTestRunError;
+            export type $409 = Components.Schemas.BlueprintTestRunError;
+            export type $429 = Components.Schemas.BlueprintTestRunError;
+            export type $503 = Components.Schemas.BlueprintTestRunError;
+        }
+    }
+    namespace CreateUseCaseTestSuiteRun {
+        namespace Parameters {
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export interface RequestBody {
+            /**
+             * Run only these v2 test cases. Omit to run every v2 test case.
+             */
+            case_ids?: [
+                string,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?,
+                string?
+            ];
+        }
+        namespace Responses {
+            export type $202 = Components.Schemas.SuiteRun;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $429 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
     namespace DeleteBlueprint {
         namespace Parameters {
             export type BlueprintId = /**
@@ -8206,6 +9330,52 @@ declare namespace Paths {
             }
         }
     }
+    namespace DeleteUseCase {
+        namespace Parameters {
+            export type UseCaseId = Components.Schemas.UseCaseID /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId;
+        }
+        namespace Responses {
+            export interface $204 {
+            }
+            export interface $404 {
+            }
+        }
+    }
+    namespace DeleteUseCaseTestCase {
+        namespace Parameters {
+            export type ExpectedRevision = number;
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+        }
+        export interface QueryParameters {
+            expected_revision: Parameters.ExpectedRevision;
+        }
+        namespace Responses {
+            export interface $204 {
+            }
+            export interface $400 {
+            }
+            export interface $401 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $500 {
+            }
+            export interface $503 {
+            }
+        }
+    }
     namespace DiscardBlueprintMergePlan {
         namespace Parameters {
             export type MergePlanId = string;
@@ -8253,6 +9423,28 @@ declare namespace Paths {
         }
         export interface PathParameters {
             blueprint_id: Parameters.BlueprintId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+        }
+        export interface RequestBody {
+            title?: string; // \S
+        }
+        namespace Responses {
+            export type $201 = Components.Schemas.BlueprintTestCase;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace DuplicateUseCaseTestCase {
+        namespace Parameters {
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
             test_case_id: Parameters.TestCaseId /* uuid */;
         }
         export interface RequestBody {
@@ -8549,6 +9741,36 @@ declare namespace Paths {
             }
         }
     }
+    namespace GetBlueprintTagChanges {
+        namespace Parameters {
+            export type BlueprintId = /**
+             * ID of a blueprint
+             * example:
+             * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+             */
+            Components.Schemas.BlueprintID;
+            export type SinceTagId = string;
+            export type TagId = string;
+        }
+        export interface PathParameters {
+            blueprint_id: Parameters.BlueprintId;
+            tag_id: Parameters.TagId;
+        }
+        export interface QueryParameters {
+            since_tag_id?: Parameters.SinceTagId;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTagChanges;
+            export interface $400 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+        }
+    }
     namespace GetBlueprintTestCase {
         namespace Parameters {
             export type BlueprintId = string; // ^[a-zA-Z0-9_-]+$
@@ -8743,25 +9965,26 @@ declare namespace Paths {
                 blueprint_id: string;
                 name: string;
                 slug: string;
-                logo?: string | null;
                 documentation_url?: string | null;
-                pricing_type?: "free" | "paid" | "freemium" | "contact_us";
-                support_email?: string | null;
-                portal_description?: string | null;
-                teaser_name?: string | null;
                 teaser_short_description?: string | null;
-                teaser_thumbnail?: string | null;
+                teaser_thumbnail?: string | null; // uri
                 details_page_title?: string | null;
                 details_page_description?: string | null;
-                details_page_hero_image?: string | null;
-                details_page_carousel?: string[] | null;
+                details_page_hero_image?: string | null; // uri
+                details_page_carousel?: string /* uri */[] | null;
                 resources_section_description?: string | null;
                 resources_section_benefits_title?: string | null;
+                /**
+                 * HTML
+                 */
                 resources_section_benefits_list?: string | null;
+                /**
+                 * HTML
+                 */
                 resources_section_process_details?: string | null;
                 partner?: string | null;
                 partner_subtext?: string | null;
-                partner_logo?: string | null;
+                partner_logo?: string | null; // uri
                 partner_website_link?: string | null;
                 last_updated_on?: string | null;
                 requires_customer_portal?: boolean | null;
@@ -8775,6 +9998,25 @@ declare namespace Paths {
                 order?: number | null;
                 categories?: string[] | null;
                 main_category?: string[] | null;
+                background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+                is_paid?: boolean | null;
+                is_internal?: boolean | null;
+                /**
+                 * Webflow item ids of the Resources collection
+                 */
+                resource_cards?: string[] | null;
+                /**
+                 * Webflow item ids of the Journeys collection
+                 */
+                journeys?: string[] | null;
+                /**
+                 * Webflow item ids of the Compatible Apps collection
+                 */
+                compatible_apps?: string[] | null;
+                /**
+                 * Not sent to Webflow; cleared when a version goes live
+                 */
+                release_notes?: string | null;
                 status: "draft" | "live" | "archived";
                 created_at?: string; // date-time
                 updated_at?: string; // date-time
@@ -8788,6 +10030,16 @@ declare namespace Paths {
                     installation_link?: string | null;
                     content?: Components.Schemas.MarketplaceListingUpdate;
                 } | null;
+                /**
+                 * The newest draft tag of the blueprint; set when a draft is created
+                 */
+                base_tag_id?: string | null;
+                /**
+                 * Set on single-listing responses. The listing text differs from the base draft's saved text or, without a
+                 * base, from the live version's text.
+                 *
+                 */
+                has_unsaved_changes?: boolean;
                 webflow_item_id?: string | null;
                 /**
                  * Informational record of the last Webflow push
@@ -8828,25 +10080,26 @@ declare namespace Paths {
                 blueprint_id: string;
                 name: string;
                 slug: string;
-                logo?: string | null;
                 documentation_url?: string | null;
-                pricing_type?: "free" | "paid" | "freemium" | "contact_us";
-                support_email?: string | null;
-                portal_description?: string | null;
-                teaser_name?: string | null;
                 teaser_short_description?: string | null;
-                teaser_thumbnail?: string | null;
+                teaser_thumbnail?: string | null; // uri
                 details_page_title?: string | null;
                 details_page_description?: string | null;
-                details_page_hero_image?: string | null;
-                details_page_carousel?: string[] | null;
+                details_page_hero_image?: string | null; // uri
+                details_page_carousel?: string /* uri */[] | null;
                 resources_section_description?: string | null;
                 resources_section_benefits_title?: string | null;
+                /**
+                 * HTML
+                 */
                 resources_section_benefits_list?: string | null;
+                /**
+                 * HTML
+                 */
                 resources_section_process_details?: string | null;
                 partner?: string | null;
                 partner_subtext?: string | null;
-                partner_logo?: string | null;
+                partner_logo?: string | null; // uri
                 partner_website_link?: string | null;
                 last_updated_on?: string | null;
                 requires_customer_portal?: boolean | null;
@@ -8860,6 +10113,25 @@ declare namespace Paths {
                 order?: number | null;
                 categories?: string[] | null;
                 main_category?: string[] | null;
+                background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+                is_paid?: boolean | null;
+                is_internal?: boolean | null;
+                /**
+                 * Webflow item ids of the Resources collection
+                 */
+                resource_cards?: string[] | null;
+                /**
+                 * Webflow item ids of the Journeys collection
+                 */
+                journeys?: string[] | null;
+                /**
+                 * Webflow item ids of the Compatible Apps collection
+                 */
+                compatible_apps?: string[] | null;
+                /**
+                 * Not sent to Webflow; cleared when a version goes live
+                 */
+                release_notes?: string | null;
                 status: "draft" | "live" | "archived";
                 created_at?: string; // date-time
                 updated_at?: string; // date-time
@@ -8873,6 +10145,16 @@ declare namespace Paths {
                     installation_link?: string | null;
                     content?: Components.Schemas.MarketplaceListingUpdate;
                 } | null;
+                /**
+                 * The newest draft tag of the blueprint; set when a draft is created
+                 */
+                base_tag_id?: string | null;
+                /**
+                 * Set on single-listing responses. The listing text differs from the base draft's saved text or, without a
+                 * base, from the live version's text.
+                 *
+                 */
+                has_unsaved_changes?: boolean;
                 webflow_item_id?: string | null;
                 /**
                  * Informational record of the last Webflow push
@@ -8897,6 +10179,15 @@ declare namespace Paths {
                 has_unpublished_content?: boolean;
             }
             export interface $404 {
+            }
+        }
+    }
+    namespace GetMarketplaceListingWebflowOptions {
+        namespace Responses {
+            export type $200 = Components.Schemas.MarketplaceWebflowOptions;
+            export interface $403 {
+            }
+            export interface $502 {
             }
         }
     }
@@ -8974,11 +10265,183 @@ declare namespace Paths {
             export type $503 = Components.Schemas.BlueprintTestRunError;
         }
     }
+    namespace GetSourceTestOperationForUseCase {
+        namespace Parameters {
+            export type RunId = string; // uuid
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+            run_id: Parameters.RunId /* uuid */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintSourceTestOperation;
+            export type $400 = Components.Schemas.BlueprintTestRunError;
+            export type $401 = Components.Schemas.BlueprintTestRunError;
+            export type $403 = Components.Schemas.BlueprintTestRunError;
+            export type $404 = Components.Schemas.BlueprintTestRunError;
+            export type $409 = Components.Schemas.BlueprintTestRunError;
+            export type $429 = Components.Schemas.BlueprintTestRunError;
+            export type $503 = Components.Schemas.BlueprintTestRunError;
+        }
+    }
     namespace GetUniquenessCriteria {
         namespace Responses {
             export type $200 = Components.Schemas.UniquenessCriteria;
             export interface $404 {
             }
+        }
+    }
+    namespace GetUseCase {
+        namespace Parameters {
+            export type UseCaseId = Components.Schemas.UseCaseID /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.UseCase;
+            export interface $404 {
+            }
+        }
+    }
+    namespace GetUseCaseGraphSuggestions {
+        namespace Parameters {
+            export type Cursor = string;
+            export type GenerationId = string; // uuid
+            export type Limit = number;
+            export type Shape = /* Suggestion shape. `other` holds suggestions that fit none of the named shapes. */ Components.Schemas.BlueprintTestCaseShape;
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        export interface QueryParameters {
+            shape?: Parameters.Shape;
+            limit?: Parameters.Limit;
+            cursor?: Parameters.Cursor;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintGraphSuggestionPage;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace GetUseCaseTestCase {
+        namespace Parameters {
+            export type Revision = number;
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+        }
+        export interface QueryParameters {
+            revision?: Parameters.Revision;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestCase;
+            export interface $400 {
+            }
+            export interface $401 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $500 {
+            }
+            export interface $503 {
+            }
+        }
+    }
+    namespace GetUseCaseTestInterpretation {
+        namespace Parameters {
+            export type InterpretationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            interpretation_id: Parameters.InterpretationId /* uuid */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestInterpretationResult;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace GetUseCaseTestRun {
+        namespace Parameters {
+            export type RunId = string; // uuid
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+            run_id: Parameters.RunId /* uuid */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestRun;
+            export type $400 = Components.Schemas.BlueprintTestRunError;
+            export type $401 = Components.Schemas.BlueprintTestRunError;
+            export type $403 = Components.Schemas.BlueprintTestRunError;
+            export type $404 = Components.Schemas.BlueprintTestRunError;
+            export type $409 = Components.Schemas.BlueprintTestRunError;
+            export type $429 = Components.Schemas.BlueprintTestRunError;
+            export type $503 = Components.Schemas.BlueprintTestRunError;
+        }
+    }
+    namespace GetUseCaseTestSuite {
+        namespace Parameters {
+            export type Cursor = string;
+            export type Limit = number;
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export interface QueryParameters {
+            limit?: Parameters.Limit;
+            cursor?: Parameters.Cursor;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestSuite;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace GetUseCaseTestSuiteRun {
+        namespace Parameters {
+            export type RunId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            run_id: Parameters.RunId /* uuid */;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.SuiteRun;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
         }
     }
     namespace InstallBlueprintV3 {
@@ -9230,7 +10693,7 @@ declare namespace Paths {
              * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
              */
             Components.Schemas.BlueprintID;
-            export type Kind = /* `release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. */ Components.Schemas.BlueprintTagKind;
+            export type Kind = /* `release`: a semantic version someone tagged. `sync`: recorded automatically for every sync, named by time, for debugging. `draft`: a saved checkpoint of the resources and the listing text, never published directly. */ Components.Schemas.BlueprintTagKind;
         }
         export interface PathParameters {
             blueprint_id: Parameters.BlueprintId;
@@ -9443,6 +10906,70 @@ declare namespace Paths {
             }
         }
     }
+    namespace ListUseCaseTestCases {
+        namespace Parameters {
+            export type Cursor = string;
+            export type Limit = number;
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export interface QueryParameters {
+            limit?: Parameters.Limit;
+            cursor?: Parameters.Cursor;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestCasePage;
+            export interface $400 {
+            }
+            export interface $401 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $500 {
+            }
+            export interface $503 {
+            }
+        }
+    }
+    namespace ListUseCaseTestRuns {
+        namespace Parameters {
+            export type Cursor = string;
+            export type Limit = number;
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+        }
+        export interface QueryParameters {
+            limit?: Parameters.Limit;
+            cursor?: Parameters.Cursor;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestRunPage;
+            export type $400 = Components.Schemas.BlueprintTestRunError;
+            export type $401 = Components.Schemas.BlueprintTestRunError;
+            export type $403 = Components.Schemas.BlueprintTestRunError;
+            export type $404 = Components.Schemas.BlueprintTestRunError;
+            export type $409 = Components.Schemas.BlueprintTestRunError;
+            export type $429 = Components.Schemas.BlueprintTestRunError;
+            export type $503 = Components.Schemas.BlueprintTestRunError;
+        }
+    }
+    namespace ListUseCases {
+        namespace Responses {
+            export interface $200 {
+                results: Components.Schemas.UseCaseSummary[];
+            }
+        }
+    }
     namespace MigrateBlueprintV1TestCases {
         namespace Parameters {
             export type BlueprintId = string; // ^[a-zA-Z0-9_-]+$
@@ -9595,6 +11122,9 @@ declare namespace Paths {
             version_id: Parameters.VersionId;
         }
         export interface RequestBody {
+            /**
+             * Release notes; when absent, the version's own note or else its tag's `note`. `null` publishes without notes.
+             */
             update_note?: string | null;
         }
         namespace Responses {
@@ -9640,6 +11170,26 @@ declare namespace Paths {
         }
         export interface PathParameters {
             blueprint_id: Parameters.BlueprintId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintSuggestionGraphQuery;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintSuggestionGraphQueryResult;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace QueryUseCaseSuggestionGraph {
+        namespace Parameters {
+            export type GenerationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
             generation_id: Parameters.GenerationId /* uuid */;
         }
         export type RequestBody = Components.Schemas.BlueprintSuggestionGraphQuery;
@@ -9708,6 +11258,30 @@ declare namespace Paths {
             export interface $404 {
             }
             export interface $409 {
+            }
+        }
+    }
+    namespace RestoreMarketplaceListingContent {
+        namespace Parameters {
+            export type ListingId = string;
+        }
+        export interface PathParameters {
+            listing_id: Parameters.ListingId;
+        }
+        export interface RequestBody {
+            tag_id: string;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.MarketplaceListing;
+            export interface $400 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $413 {
             }
         }
     }
@@ -9781,31 +11355,6 @@ declare namespace Paths {
             }
         }
     }
-    namespace RollbackMarketplaceListingVersion {
-        namespace Parameters {
-            export type ListingId = string;
-            export type VersionId = string;
-        }
-        export interface PathParameters {
-            listing_id: Parameters.ListingId;
-            version_id: Parameters.VersionId;
-        }
-        namespace Responses {
-            export type $200 = Components.Schemas.MarketplaceListing;
-            export interface $400 {
-            }
-            export interface $403 {
-            }
-            export interface $404 {
-            }
-            export interface $409 {
-            }
-            export interface $413 {
-            }
-            export interface $502 {
-            }
-        }
-    }
     namespace SendBlueprintAssistantMessage {
         namespace Parameters {
             export type BlueprintId = /**
@@ -9823,6 +11372,33 @@ declare namespace Paths {
             export type $200 = Components.Schemas.BlueprintAssistantConversation;
             export type $202 = Components.Schemas.BlueprintAssistantConversation;
             export interface $403 {
+            }
+            export interface $409 {
+            }
+        }
+    }
+    namespace SetBlueprintDeploymentPostSyncChecklist {
+        namespace Parameters {
+            export type BlueprintId = /**
+             * ID of a blueprint
+             * example:
+             * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+             */
+            Components.Schemas.BlueprintID;
+            export type JobId = string;
+        }
+        export interface PathParameters {
+            blueprint_id: Parameters.BlueprintId;
+            job_id: Parameters.JobId;
+        }
+        export interface RequestBody {
+            post_sync_checklist: /* What is left to do in the destination after this sync, as a checklist. */ Components.Schemas.BlueprintDeploymentPostSyncChecklist;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintDeployment;
+            export interface $400 {
+            }
+            export interface $404 {
             }
             export interface $409 {
             }
@@ -9927,6 +11503,66 @@ declare namespace Paths {
         }
         export interface PathParameters {
             blueprint_id: Parameters.BlueprintId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        export type RequestBody = Components.Schemas.BlueprintSuggestionSubmission;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintSuggestionSubmissionResult;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace SubmitUseCaseTestFlowPlan {
+        namespace Parameters {
+            export type GenerationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            generation_id: Parameters.GenerationId /* uuid */;
+        }
+        export type RequestBody = /* The business flows the plan session proposes. Checked by the service (1 to 11 flows; `name` 3 to 80 characters, `why` at most 200; only subject node ids from the outline). A plan that fails the check is replaced by the candidate flows. */ Components.Schemas.BlueprintTestFlowPlan;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestFlowPlanResult;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace SubmitUseCaseTestSuggestionPart {
+        namespace Parameters {
+            export type PartKey = string;
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            part_key: Parameters.PartKey;
+        }
+        export type RequestBody = Components.Schemas.BlueprintSuggestionSubmission;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintSuggestionPartResult;
+            export type $400 = Components.Schemas.BlueprintTestSuiteError;
+            export type $401 = Components.Schemas.BlueprintTestSuiteError;
+            export type $403 = Components.Schemas.BlueprintTestSuiteError;
+            export type $404 = Components.Schemas.BlueprintTestSuiteError;
+            export type $409 = Components.Schemas.BlueprintTestSuiteError;
+            export type $503 = Components.Schemas.BlueprintTestSuiteError;
+        }
+    }
+    namespace SubmitUseCaseTestSuggestions {
+        namespace Parameters {
+            export type GenerationId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
             generation_id: Parameters.GenerationId /* uuid */;
         }
         export type RequestBody = Components.Schemas.BlueprintSuggestionSubmission;
@@ -10054,6 +11690,25 @@ declare namespace Paths {
             }
         }
     }
+    namespace UnpublishMarketplaceListing {
+        namespace Parameters {
+            export type ListingId = string;
+        }
+        export interface PathParameters {
+            listing_id: Parameters.ListingId;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.MarketplaceListing;
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $502 {
+            }
+        }
+    }
     namespace UpdateBlueprint {
         namespace Parameters {
             export type BlueprintId = /**
@@ -10086,6 +11741,36 @@ declare namespace Paths {
         namespace Responses {
             export type $200 = Components.Schemas.BlueprintAssistantSkill;
             export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+        }
+    }
+    namespace UpdateBlueprintDeploymentNote {
+        namespace Parameters {
+            export type BlueprintId = /**
+             * ID of a blueprint
+             * example:
+             * c2d6cac8-bdd5-4ea2-8a6c-1cbdbe77b341
+             */
+            Components.Schemas.BlueprintID;
+            export type JobId = string;
+        }
+        export interface PathParameters {
+            blueprint_id: Parameters.BlueprintId;
+            job_id: Parameters.JobId;
+        }
+        export interface RequestBody {
+            /**
+             * The note. `null` or an empty string clears it.
+             */
+            note: string | null;
+        }
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintDeployment;
+            export interface $400 {
             }
             export interface $404 {
             }
@@ -10218,7 +11903,104 @@ declare namespace Paths {
         }
         export type RequestBody = Components.Schemas.MarketplaceListingUpdate;
         namespace Responses {
-            export type $200 = Components.Schemas.MarketplaceListing;
+            export interface $200 {
+                id: string; // uuid
+                blueprint_id: string;
+                name: string;
+                slug: string;
+                documentation_url?: string | null;
+                teaser_short_description?: string | null;
+                teaser_thumbnail?: string | null; // uri
+                details_page_title?: string | null;
+                details_page_description?: string | null;
+                details_page_hero_image?: string | null; // uri
+                details_page_carousel?: string /* uri */[] | null;
+                resources_section_description?: string | null;
+                resources_section_benefits_title?: string | null;
+                /**
+                 * HTML
+                 */
+                resources_section_benefits_list?: string | null;
+                /**
+                 * HTML
+                 */
+                resources_section_process_details?: string | null;
+                partner?: string | null;
+                partner_subtext?: string | null;
+                partner_logo?: string | null; // uri
+                partner_website_link?: string | null;
+                last_updated_on?: string | null;
+                requires_customer_portal?: boolean | null;
+                process_details_section_title?: string | null;
+                is_new_blueprint?: boolean | null;
+                available_in?: string | null;
+                testimonials?: string[] | null;
+                installation_link?: string | null;
+                installation_slug?: string | null;
+                demo_form_link?: string | null;
+                order?: number | null;
+                categories?: string[] | null;
+                main_category?: string[] | null;
+                background_color?: string | null; // ^#[0-9a-fA-F]{6}$
+                is_paid?: boolean | null;
+                is_internal?: boolean | null;
+                /**
+                 * Webflow item ids of the Resources collection
+                 */
+                resource_cards?: string[] | null;
+                /**
+                 * Webflow item ids of the Journeys collection
+                 */
+                journeys?: string[] | null;
+                /**
+                 * Webflow item ids of the Compatible Apps collection
+                 */
+                compatible_apps?: string[] | null;
+                /**
+                 * Not sent to Webflow; cleared when a version goes live
+                 */
+                release_notes?: string | null;
+                status: "draft" | "live" | "archived";
+                created_at?: string; // date-time
+                updated_at?: string; // date-time
+                /**
+                 * Snapshot of what is currently live
+                 */
+                live?: {
+                    version_id?: string;
+                    version_name?: string | null;
+                    published_at?: string; // date-time
+                    installation_link?: string | null;
+                    content?: Components.Schemas.MarketplaceListingUpdate;
+                } | null;
+                /**
+                 * The newest draft tag of the blueprint; set when a draft is created
+                 */
+                base_tag_id?: string | null;
+                /**
+                 * Set on single-listing responses. The listing text differs from the base draft's saved text or, without a
+                 * base, from the live version's text.
+                 *
+                 */
+                has_unsaved_changes?: boolean;
+                webflow_item_id?: string | null;
+                /**
+                 * Informational record of the last Webflow push
+                 */
+                webflow_sync?: {
+                    status?: "ok" | "failed" | "skipped";
+                    at?: string; // date-time
+                    error?: string | null;
+                } | null;
+                /**
+                 * Mode of the Webflow push in this stage: `draft` (draft mode: new items are created as drafts; existing items get staged changes; nothing is published) or `live`
+                 */
+                marketplace_mode: "draft" | "live";
+                /**
+                 * The listing text differs from the text of the live version; publish it with publishMarketplaceListingContent
+                 */
+                has_unpublished_content?: boolean;
+            }
             export interface $400 {
             }
             export interface $404 {
@@ -10248,6 +12030,50 @@ declare namespace Paths {
             export interface $400 {
             }
             export interface $404 {
+            }
+        }
+    }
+    namespace UpdateUseCase {
+        namespace Parameters {
+            export type UseCaseId = Components.Schemas.UseCaseID /* ^[a-zA-Z0-9_-]+$ */;
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId;
+        }
+        export type RequestBody = Components.Schemas.UseCaseInput;
+        namespace Responses {
+            export type $200 = Components.Schemas.UseCase;
+            export interface $400 {
+            }
+            export interface $404 {
+            }
+        }
+    }
+    namespace UpdateUseCaseTestCase {
+        namespace Parameters {
+            export type TestCaseId = string; // uuid
+            export type UseCaseId = string; // ^[a-zA-Z0-9_-]+$
+        }
+        export interface PathParameters {
+            use_case_id: Parameters.UseCaseId /* ^[a-zA-Z0-9_-]+$ */;
+            test_case_id: Parameters.TestCaseId /* uuid */;
+        }
+        export type RequestBody = /* `expectation` is required for schema version 1 and must be absent for schema version 2 (title-only rename). */ Components.Schemas.BlueprintTestCaseUpdate;
+        namespace Responses {
+            export type $200 = Components.Schemas.BlueprintTestCase;
+            export interface $400 {
+            }
+            export interface $401 {
+            }
+            export interface $403 {
+            }
+            export interface $404 {
+            }
+            export interface $409 {
+            }
+            export interface $500 {
+            }
+            export interface $503 {
             }
         }
     }
@@ -10652,6 +12478,32 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DeleteBlueprintNote.Responses.$200>
   /**
+   * updateBlueprintDeploymentNote - updateBlueprintDeploymentNote
+   * 
+   * Set or clear the note of one install/sync recorded on a blueprint in the caller's org.
+   * Writes only that deployment's `note`, so installers can annotate syncs without
+   * `blueprint:manage`. Use this instead of `updateBlueprint` for deployment notes.
+   * 
+   */
+  'updateBlueprintDeploymentNote'(
+    parameters?: Parameters<Paths.UpdateBlueprintDeploymentNote.PathParameters> | null,
+    data?: Paths.UpdateBlueprintDeploymentNote.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.UpdateBlueprintDeploymentNote.Responses.$200>
+  /**
+   * setBlueprintDeploymentPostSyncChecklist - setBlueprintDeploymentPostSyncChecklist
+   * 
+   * Set or clear the post-sync checklist of one install/sync recorded on a blueprint in the caller's org
+   * (written by Luna after the sync, ticked off by users). Only the latest checklist is kept: setting one
+   * removes it from every other deployment of the blueprint.
+   * 
+   */
+  'setBlueprintDeploymentPostSyncChecklist'(
+    parameters?: Parameters<Paths.SetBlueprintDeploymentPostSyncChecklist.PathParameters> | null,
+    data?: Paths.SetBlueprintDeploymentPostSyncChecklist.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.SetBlueprintDeploymentPostSyncChecklist.Responses.$200>
+  /**
    * verifyBlueprint - verifyBlueprint
    * 
    * Start a blueprint verification job. Compares resource configurations between a source org
@@ -10981,17 +12833,15 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PublishMarketplaceListingVersion.Responses.$200>
   /**
-   * rollbackMarketplaceListingVersion - rollbackMarketplaceListingVersion
+   * getMarketplaceListingWebflowOptions - getMarketplaceListingWebflowOptions
    * 
-   * Make an archived version the live version again: pushes it to the Marketplace (Webflow) first, then makes it
-   * live. When the push fails nothing changes.
-   * 
+   * Pick lists (live Webflow items) for the Listing tab's reference fields, cached for 10 minutes
    */
-  'rollbackMarketplaceListingVersion'(
-    parameters?: Parameters<Paths.RollbackMarketplaceListingVersion.PathParameters> | null,
+  'getMarketplaceListingWebflowOptions'(
+    parameters?: Parameters<UnknownParamsObject> | null,
     data?: any,
     config?: AxiosRequestConfig  
-  ): OperationResponse<Paths.RollbackMarketplaceListingVersion.Responses.$200>
+  ): OperationResponse<Paths.GetMarketplaceListingWebflowOptions.Responses.$200>
   /**
    * syncMarketplaceListing - syncMarketplaceListing
    * 
@@ -11002,6 +12852,20 @@ export interface OperationMethods {
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SyncMarketplaceListing.Responses.$200>
+  /**
+   * unpublishMarketplaceListing - unpublishMarketplaceListing
+   * 
+   * Takes the listing off the Marketplace: unpublishes its Webflow item first (skipped in `draft`
+   * marketplace_mode, which never made it live), then archives the live version and sets the listing back to
+   * `draft` with nothing live. When Webflow fails nothing changes. Installed orgs keep their installation; the
+   * tag keeps `published_at`.
+   * 
+   */
+  'unpublishMarketplaceListing'(
+    parameters?: Parameters<Paths.UnpublishMarketplaceListing.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.UnpublishMarketplaceListing.Responses.$200>
   /**
    * publishMarketplaceListingContent - publishMarketplaceListingContent
    * 
@@ -11017,9 +12881,22 @@ export interface OperationMethods {
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.PublishMarketplaceListingContent.Responses.$200>
   /**
+   * restoreMarketplaceListingContent - restoreMarketplaceListingContent
+   * 
+   * Replaces the listing's text with the listing text a tag of its blueprint (a draft or a release) saved. Only
+   * the listing's content fields change: no resources are touched, nothing is published or pushed to the
+   * Marketplace.
+   * 
+   */
+  'restoreMarketplaceListingContent'(
+    parameters?: Parameters<Paths.RestoreMarketplaceListingContent.PathParameters> | null,
+    data?: Paths.RestoreMarketplaceListingContent.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.RestoreMarketplaceListingContent.Responses.$200>
+  /**
    * listBlueprintTags - listBlueprintTags
    * 
-   * Tags of the blueprint, newest first
+   * Tags of the blueprint, newest first, with their Marketplace state and whether they are the listing's base
    */
   'listBlueprintTags'(
     parameters?: Parameters<Paths.ListBlueprintTags.QueryParameters & Paths.ListBlueprintTags.PathParameters> | null,
@@ -11033,6 +12910,14 @@ export interface OperationMethods {
    * (poll the tag until `status` is `ready`) and never changes afterwards. When it is ready, the
    * blueprint's `version` becomes the tag name.
    * 
+   * With `kind: draft` it saves a checkpoint instead: the resources are captured in the background
+   * into a manifest (no zip, no signing), or copied from the `from_tag_id` sync tag (ready at once).
+   * A draft never expires, never changes the blueprint's `version`, cannot be published directly and
+   * becomes the base of the blueprint's Marketplace listing (`base_tag_id`).
+   * 
+   * With `publish` a release is also published once it is ready: a listing version is created from it and
+   * published like publishMarketplaceListingVersion; the outcome is the tag's `publish_result`.
+   * 
    */
   'createBlueprintTag'(
     parameters?: Parameters<Paths.CreateBlueprintTag.PathParameters> | null,
@@ -11042,7 +12927,7 @@ export interface OperationMethods {
   /**
    * getBlueprintTag - getBlueprintTag
    * 
-   * A release or sync tag of the blueprint, with its build status
+   * A tag of the blueprint, with its build status, Marketplace state and whether it is the listing's base
    */
   'getBlueprintTag'(
     parameters?: Parameters<Paths.GetBlueprintTag.PathParameters> | null,
@@ -11052,7 +12937,9 @@ export interface OperationMethods {
   /**
    * deleteBlueprintTag - deleteBlueprintTag
    * 
-   * Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept.
+   * Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept. Deleting the
+   * listing's base draft moves the base to the newest remaining draft, or clears it.
+   * 
    */
   'deleteBlueprintTag'(
     parameters?: Parameters<Paths.DeleteBlueprintTag.PathParameters> | null,
@@ -11069,6 +12956,26 @@ export interface OperationMethods {
     data?: any,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.DownloadBlueprintTag.Responses.$200>
+  /**
+   * getBlueprintTagChanges - getBlueprintTagChanges
+   * 
+   * What changed in a tag's resources since another tag of the blueprint, payload by payload: resources
+   * added, removed and changed (with the changed field paths), and the version bump the changes call for.
+   * 
+   * Payloads are compared the way installs compare them (timestamps, audit fields and per-type volatile
+   * fields ignored), so a resource counts as changed only when installing it would change something.
+   * 
+   * Without `since_tag_id` the tag is compared with the live Marketplace version's tag, else with the
+   * newest ready release (for a release tag: the newest lower release). To see what the blueprint's current
+   * state would release, save a draft (createBlueprintTag `kind: draft`), compare the draft, then create the
+   * release with `from_tag_id` set to that draft: it releases exactly the compared resources.
+   * 
+   */
+  'getBlueprintTagChanges'(
+    parameters?: Parameters<Paths.GetBlueprintTagChanges.QueryParameters & Paths.GetBlueprintTagChanges.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetBlueprintTagChanges.Responses.$200>
   /**
    * publishBlueprintV3 - publishBlueprintV3
    * 
@@ -11671,7 +13578,7 @@ export interface OperationMethods {
   /**
    * createBlueprintGraphSuggestions - createBlueprintGraphSuggestions
    * 
-   * Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.
+   * Generate engine-verified test suggestions from the blueprint configuration graph. Without `resource_ids` the generation covers every subject of the blueprint. With `resource_ids` it is focused: only subjects (journeys, automations, workflows, flow templates, products) that are one of the selected resources, or are linked to a selected resource by one graph edge in either direction (e.g. the automation that sends a selected email template), are generated for; per-type subjects are skipped. When none of the selected ids is a resource of the blueprint the request is refused with 400 `no_subjects_in_focus`; when the configuration graph has no subject in focus the generation fails with error code `no_subjects_in_focus` (not retriable), or, for a Luna flow-mode generation, the request is refused with 400 `no_subjects_in_focus`. A focused flow-mode generation skips the flow-grouping session: the subjects in focus form its flows (chunks of at most 12 subjects), and only they are listed, checked, submitted and reported as incomplete. Requires the blueprint-test-cases organization feature flag.
    */
   'createBlueprintGraphSuggestions'(
     parameters?: Parameters<Paths.CreateBlueprintGraphSuggestions.PathParameters> | null,
@@ -11698,6 +13605,16 @@ export interface OperationMethods {
     data?: Paths.AcceptBlueprintGraphSuggestions.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.AcceptBlueprintGraphSuggestions.Responses.$200>
+  /**
+   * cancelBlueprintGraphSuggestions - cancelBlueprintGraphSuggestions
+   * 
+   * Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-cases organization feature flag.
+   */
+  'cancelBlueprintGraphSuggestions'(
+    parameters?: Parameters<Paths.CancelBlueprintGraphSuggestions.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CancelBlueprintGraphSuggestions.Responses.$200>
   /**
    * migrateBlueprintV1TestCases - migrateBlueprintV1TestCases
    * 
@@ -11741,7 +13658,7 @@ export interface OperationMethods {
   /**
    * queryBlueprintSuggestionGraph - queryBlueprintSuggestionGraph
    * 
-   * Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. Requires the blueprint-test-cases organization feature flag.
+   * Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. A focused generation (`resource_ids`) lists only its subjects in focus; when there is none, the generation fails as `no_subjects_in_focus` and the tool answers `{ ok: false, error: 'no_subjects_in_focus' }`. Requires the blueprint-test-cases organization feature flag.
    */
   'queryBlueprintSuggestionGraph'(
     parameters?: Parameters<Paths.QueryBlueprintSuggestionGraph.PathParameters> | null,
@@ -11788,6 +13705,326 @@ export interface OperationMethods {
     data?: Paths.SubmitBlueprintTestSuggestionPart.RequestBody,
     config?: AxiosRequestConfig  
   ): OperationResponse<Paths.SubmitBlueprintTestSuggestionPart.Responses.$200>
+  /**
+   * listUseCaseTestCases - listUseCaseTestCases
+   * 
+   * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+   */
+  'listUseCaseTestCases'(
+    parameters?: Parameters<Paths.ListUseCaseTestCases.QueryParameters & Paths.ListUseCaseTestCases.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListUseCaseTestCases.Responses.$200>
+  /**
+   * createUseCaseTestCase - createUseCaseTestCase
+   * 
+   * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+   */
+  'createUseCaseTestCase'(
+    parameters?: Parameters<Paths.CreateUseCaseTestCase.PathParameters> | null,
+    data?: Paths.CreateUseCaseTestCase.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateUseCaseTestCase.Responses.$201>
+  /**
+   * getUseCaseTestCase - getUseCaseTestCase
+   * 
+   * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+   */
+  'getUseCaseTestCase'(
+    parameters?: Parameters<Paths.GetUseCaseTestCase.QueryParameters & Paths.GetUseCaseTestCase.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetUseCaseTestCase.Responses.$200>
+  /**
+   * updateUseCaseTestCase - updateUseCaseTestCase
+   * 
+   * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+   */
+  'updateUseCaseTestCase'(
+    parameters?: Parameters<Paths.UpdateUseCaseTestCase.PathParameters> | null,
+    data?: Paths.UpdateUseCaseTestCase.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.UpdateUseCaseTestCase.Responses.$200>
+  /**
+   * deleteUseCaseTestCase - deleteUseCaseTestCase
+   * 
+   * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+   */
+  'deleteUseCaseTestCase'(
+    parameters?: Parameters<Paths.DeleteUseCaseTestCase.QueryParameters & Paths.DeleteUseCaseTestCase.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.DeleteUseCaseTestCase.Responses.$204>
+  /**
+   * batchDeleteUseCaseTestCases - batchDeleteUseCaseTestCases
+   * 
+   * Delete up to 100 test cases of the blueprint in one request. Each case is deleted exactly like deleteBlueprintTestCase (own revision check, never all-or-nothing across cases); every requested id is returned in exactly one of deleted, conflicts or not_found. Requires the blueprint-test-cases organization feature flag.
+   */
+  'batchDeleteUseCaseTestCases'(
+    parameters?: Parameters<Paths.BatchDeleteUseCaseTestCases.PathParameters> | null,
+    data?: Paths.BatchDeleteUseCaseTestCases.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.BatchDeleteUseCaseTestCases.Responses.$200>
+  /**
+   * duplicateUseCaseTestCase - duplicateUseCaseTestCase
+   * 
+   * Copy a v2 test case of the blueprint into a new test case that keeps the source's clauses. Requires the blueprint-test-cases organization feature flag.
+   */
+  'duplicateUseCaseTestCase'(
+    parameters?: Parameters<Paths.DuplicateUseCaseTestCase.PathParameters> | null,
+    data?: Paths.DuplicateUseCaseTestCase.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.DuplicateUseCaseTestCase.Responses.$201>
+  /**
+   * getSourceTestOperationForUseCase - getSourceTestOperationForUseCase
+   * 
+   * Read a source-only generation or manual run. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+   */
+  'getSourceTestOperationForUseCase'(
+    parameters?: Parameters<Paths.GetSourceTestOperationForUseCase.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetSourceTestOperationForUseCase.Responses.$200>
+  /**
+   * createSourceConfirmedRunForUseCase - createSourceConfirmedRunForUseCase
+   * 
+   * Evaluate previously confirmed checks against the source Blueprint only. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+   */
+  'createSourceConfirmedRunForUseCase'(
+    parameters?: Parameters<Paths.CreateSourceConfirmedRunForUseCase.PathParameters> | null,
+    data?: Paths.CreateSourceConfirmedRunForUseCase.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateSourceConfirmedRunForUseCase.Responses.$202>
+  /**
+   * listUseCaseTestRuns - listUseCaseTestRuns
+   * 
+   * Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+   */
+  'listUseCaseTestRuns'(
+    parameters?: Parameters<Paths.ListUseCaseTestRuns.QueryParameters & Paths.ListUseCaseTestRuns.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListUseCaseTestRuns.Responses.$200>
+  /**
+   * createUseCaseTestRun - createUseCaseTestRun
+   * 
+   * Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+   */
+  'createUseCaseTestRun'(
+    parameters?: Parameters<Paths.CreateUseCaseTestRun.PathParameters> | null,
+    data?: Paths.CreateUseCaseTestRun.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateUseCaseTestRun.Responses.$202>
+  /**
+   * getUseCaseTestRun - getUseCaseTestRun
+   * 
+   * Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+   */
+  'getUseCaseTestRun'(
+    parameters?: Parameters<Paths.GetUseCaseTestRun.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetUseCaseTestRun.Responses.$200>
+  /**
+   * getUseCaseTestSuite - getUseCaseTestSuite
+   * 
+   * The v2 test cases of the blueprint with their current latest suite result (stale results never count as passed) and a summary over all cases. Requires the blueprint-test-cases organization feature flag.
+   */
+  'getUseCaseTestSuite'(
+    parameters?: Parameters<Paths.GetUseCaseTestSuite.QueryParameters & Paths.GetUseCaseTestSuite.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetUseCaseTestSuite.Responses.$200>
+  /**
+   * createUseCaseTestSuiteRun - createUseCaseTestSuiteRun
+   * 
+   * Run every v2 test case of the blueprint against one configuration snapshot. Requires the blueprint-test-cases organization feature flag.
+   */
+  'createUseCaseTestSuiteRun'(
+    parameters?: Parameters<Paths.CreateUseCaseTestSuiteRun.PathParameters> | null,
+    data?: Paths.CreateUseCaseTestSuiteRun.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateUseCaseTestSuiteRun.Responses.$202>
+  /**
+   * getUseCaseTestSuiteRun - getUseCaseTestSuiteRun
+   * 
+   * Read a suite run. Requires the blueprint-test-cases organization feature flag.
+   */
+  'getUseCaseTestSuiteRun'(
+    parameters?: Parameters<Paths.GetUseCaseTestSuiteRun.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetUseCaseTestSuiteRun.Responses.$200>
+  /**
+   * createUseCaseGraphSuggestions - createUseCaseGraphSuggestions
+   * 
+   * Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.
+   */
+  'createUseCaseGraphSuggestions'(
+    parameters?: Parameters<Paths.CreateUseCaseGraphSuggestions.PathParameters> | null,
+    data?: Paths.CreateUseCaseGraphSuggestions.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateUseCaseGraphSuggestions.Responses.$202>
+  /**
+   * getUseCaseGraphSuggestions - getUseCaseGraphSuggestions
+   * 
+   * Read a graph suggestion generation and a page of its suggestions. Requires the blueprint-test-cases organization feature flag.
+   */
+  'getUseCaseGraphSuggestions'(
+    parameters?: Parameters<Paths.GetUseCaseGraphSuggestions.QueryParameters & Paths.GetUseCaseGraphSuggestions.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetUseCaseGraphSuggestions.Responses.$200>
+  /**
+   * acceptUseCaseGraphSuggestions - acceptUseCaseGraphSuggestions
+   * 
+   * Accept suggestions as v2 test cases. Idempotent per suggestion id. Requires the blueprint-test-cases organization feature flag.
+   */
+  'acceptUseCaseGraphSuggestions'(
+    parameters?: Parameters<Paths.AcceptUseCaseGraphSuggestions.PathParameters> | null,
+    data?: Paths.AcceptUseCaseGraphSuggestions.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.AcceptUseCaseGraphSuggestions.Responses.$200>
+  /**
+   * cancelUseCaseGraphSuggestions - cancelUseCaseGraphSuggestions
+   * 
+   * Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-cases organization feature flag.
+   */
+  'cancelUseCaseGraphSuggestions'(
+    parameters?: Parameters<Paths.CancelUseCaseGraphSuggestions.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CancelUseCaseGraphSuggestions.Responses.$200>
+  /**
+   * createUseCaseTestInterpretation - createUseCaseTestInterpretation
+   * 
+   * Start interpreting an author's plain-language test against the blueprint configuration. With test_case_id the result rewrites that case. One active interpretation per author and blueprint. Requires the blueprint-test-cases organization feature flag.
+   */
+  'createUseCaseTestInterpretation'(
+    parameters?: Parameters<Paths.CreateUseCaseTestInterpretation.PathParameters> | null,
+    data?: Paths.CreateUseCaseTestInterpretation.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateUseCaseTestInterpretation.Responses.$202>
+  /**
+   * getUseCaseTestInterpretation - getUseCaseTestInterpretation
+   * 
+   * Read the caller's own text interpretation. Requires the blueprint-test-cases organization feature flag.
+   */
+  'getUseCaseTestInterpretation'(
+    parameters?: Parameters<Paths.GetUseCaseTestInterpretation.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetUseCaseTestInterpretation.Responses.$200>
+  /**
+   * confirmUseCaseTestInterpretationV2 - confirmUseCaseTestInterpretationV2
+   * 
+   * Save the author's confirmed selection of a completed interpretation as a v2 test case (201), or as a new revision of the case it rewrites (200, needs expected_revision). Ambiguous parts need a chosen candidate, unsupported parts must be omitted; only engine-verified clauses are saved. An interpretation is confirmed at most once. Requires the blueprint-test-cases organization feature flag.
+   */
+  'confirmUseCaseTestInterpretationV2'(
+    parameters?: Parameters<Paths.ConfirmUseCaseTestInterpretationV2.PathParameters> | null,
+    data?: Paths.ConfirmUseCaseTestInterpretationV2.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ConfirmUseCaseTestInterpretationV2.Responses.$200 | Paths.ConfirmUseCaseTestInterpretationV2.Responses.$201>
+  /**
+   * queryUseCaseSuggestionGraph - queryUseCaseSuggestionGraph
+   * 
+   * Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. Requires the blueprint-test-cases organization feature flag.
+   */
+  'queryUseCaseSuggestionGraph'(
+    parameters?: Parameters<Paths.QueryUseCaseSuggestionGraph.PathParameters> | null,
+    data?: Paths.QueryUseCaseSuggestionGraph.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.QueryUseCaseSuggestionGraph.Responses.$200>
+  /**
+   * checkUseCaseTestSuggestion - checkUseCaseTestSuggestion
+   * 
+   * Checks one draft suggestion with the engine for a running Luna generation (offered, failed, excluded or invalid) without storing anything. Requires the blueprint-test-cases organization feature flag.
+   */
+  'checkUseCaseTestSuggestion'(
+    parameters?: Parameters<Paths.CheckUseCaseTestSuggestion.PathParameters> | null,
+    data?: Paths.CheckUseCaseTestSuggestion.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CheckUseCaseTestSuggestion.Responses.$200>
+  /**
+   * submitUseCaseTestSuggestions - submitUseCaseTestSuggestions
+   * 
+   * Final submission of the Luna suggestions agent. Verifies every draft, stores suggestions and problems and completes the generation. Only once per running Luna generation; while a submission is being saved every Luna endpoint of the generation answers 409 generation_submitting. Name every subject from list_subjects: a subject with an empty `suggestions` array counts as covered, every subject not named is stored as incomplete. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.
+   */
+  'submitUseCaseTestSuggestions'(
+    parameters?: Parameters<Paths.SubmitUseCaseTestSuggestions.PathParameters> | null,
+    data?: Paths.SubmitUseCaseTestSuggestions.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.SubmitUseCaseTestSuggestions.Responses.$200>
+  /**
+   * submitUseCaseTestFlowPlan - submitUseCaseTestFlowPlan
+   * 
+   * The flow plan of a flow-mode Luna generation: groups the blueprint's subjects into business flows. Only the generation's plan session may submit it, once, while the generation is planning (otherwise 409 plan_not_running). A plan that does not pass validation is still accepted and the candidate flows are used instead (`used: fallback`). Afterwards one Luna session per flow writes that flow's tests. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.
+   */
+  'submitUseCaseTestFlowPlan'(
+    parameters?: Parameters<Paths.SubmitUseCaseTestFlowPlan.PathParameters> | null,
+    data?: Paths.SubmitUseCaseTestFlowPlan.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.SubmitUseCaseTestFlowPlan.Responses.$200>
+  /**
+   * submitUseCaseTestSuggestionPart - submitUseCaseTestSuggestionPart
+   * 
+   * Submission of one flow (part) of a flow-mode Luna generation, by that part's own session. Name the part's subjects (from list_subjects) with their suggestions; a subject outside the part is refused (400). Stored once: a second submit gets 409 part_submitted. Drafts are verified when every part has finished. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.
+   */
+  'submitUseCaseTestSuggestionPart'(
+    parameters?: Parameters<Paths.SubmitUseCaseTestSuggestionPart.PathParameters> | null,
+    data?: Paths.SubmitUseCaseTestSuggestionPart.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.SubmitUseCaseTestSuggestionPart.Responses.$200>
+  /**
+   * listUseCases - listUseCases
+   * 
+   * The use cases of the organization, newest first. A use case is a saved set of resources that is tested like a Blueprint. Requires the blueprint-test-cases organization feature flag.
+   */
+  'listUseCases'(
+    parameters?: Parameters<UnknownParamsObject> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.ListUseCases.Responses.$200>
+  /**
+   * createUseCase - createUseCase
+   * 
+   * Create a use case from a selection of resources. Requires the blueprint-test-cases organization feature flag.
+   */
+  'createUseCase'(
+    parameters?: Parameters<UnknownParamsObject> | null,
+    data?: Paths.CreateUseCase.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.CreateUseCase.Responses.$201>
+  /**
+   * getUseCase - getUseCase
+   * 
+   * Get a use case with its resources.
+   */
+  'getUseCase'(
+    parameters?: Parameters<Paths.GetUseCase.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.GetUseCase.Responses.$200>
+  /**
+   * updateUseCase - updateUseCase
+   * 
+   * Replace the name, description and resources of a use case.
+   */
+  'updateUseCase'(
+    parameters?: Parameters<Paths.UpdateUseCase.PathParameters> | null,
+    data?: Paths.UpdateUseCase.RequestBody,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.UpdateUseCase.Responses.$200>
+  /**
+   * deleteUseCase - deleteUseCase
+   * 
+   * Delete a use case.
+   */
+  'deleteUseCase'(
+    parameters?: Parameters<Paths.DeleteUseCase.PathParameters> | null,
+    data?: any,
+    config?: AxiosRequestConfig  
+  ): OperationResponse<Paths.DeleteUseCase.Responses.$204>
 }
 
 export interface PathsDictionary {
@@ -12103,6 +14340,36 @@ export interface PathsDictionary {
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.DeleteBlueprintNote.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/note']: {
+    /**
+     * updateBlueprintDeploymentNote - updateBlueprintDeploymentNote
+     * 
+     * Set or clear the note of one install/sync recorded on a blueprint in the caller's org.
+     * Writes only that deployment's `note`, so installers can annotate syncs without
+     * `blueprint:manage`. Use this instead of `updateBlueprint` for deployment notes.
+     * 
+     */
+    'patch'(
+      parameters?: Parameters<Paths.UpdateBlueprintDeploymentNote.PathParameters> | null,
+      data?: Paths.UpdateBlueprintDeploymentNote.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.UpdateBlueprintDeploymentNote.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/blueprints/{blueprint_id}/deployments/{job_id}/post-sync-checklist']: {
+    /**
+     * setBlueprintDeploymentPostSyncChecklist - setBlueprintDeploymentPostSyncChecklist
+     * 
+     * Set or clear the post-sync checklist of one install/sync recorded on a blueprint in the caller's org
+     * (written by Luna after the sync, ticked off by users). Only the latest checklist is kept: setting one
+     * removes it from every other deployment of the blueprint.
+     * 
+     */
+    'put'(
+      parameters?: Parameters<Paths.SetBlueprintDeploymentPostSyncChecklist.PathParameters> | null,
+      data?: Paths.SetBlueprintDeploymentPostSyncChecklist.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.SetBlueprintDeploymentPostSyncChecklist.Responses.$200>
   }
   ['/v2/blueprint-manifest/blueprints/{blueprint_id}:verify']: {
     /**
@@ -12473,19 +14740,17 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PublishMarketplaceListingVersion.Responses.$200>
   }
-  ['/v1/marketplace-listings/{listing_id}/versions/{version_id}/rollback']: {
+  ['/v1/marketplace-listings:webflow-options']: {
     /**
-     * rollbackMarketplaceListingVersion - rollbackMarketplaceListingVersion
+     * getMarketplaceListingWebflowOptions - getMarketplaceListingWebflowOptions
      * 
-     * Make an archived version the live version again: pushes it to the Marketplace (Webflow) first, then makes it
-     * live. When the push fails nothing changes.
-     * 
+     * Pick lists (live Webflow items) for the Listing tab's reference fields, cached for 10 minutes
      */
-    'post'(
-      parameters?: Parameters<Paths.RollbackMarketplaceListingVersion.PathParameters> | null,
+    'get'(
+      parameters?: Parameters<UnknownParamsObject> | null,
       data?: any,
       config?: AxiosRequestConfig  
-    ): OperationResponse<Paths.RollbackMarketplaceListingVersion.Responses.$200>
+    ): OperationResponse<Paths.GetMarketplaceListingWebflowOptions.Responses.$200>
   }
   ['/v1/marketplace-listings/{listing_id}/sync']: {
     /**
@@ -12498,6 +14763,22 @@ export interface PathsDictionary {
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.SyncMarketplaceListing.Responses.$200>
+  }
+  ['/v1/marketplace-listings/{listing_id}/unpublish']: {
+    /**
+     * unpublishMarketplaceListing - unpublishMarketplaceListing
+     * 
+     * Takes the listing off the Marketplace: unpublishes its Webflow item first (skipped in `draft`
+     * marketplace_mode, which never made it live), then archives the live version and sets the listing back to
+     * `draft` with nothing live. When Webflow fails nothing changes. Installed orgs keep their installation; the
+     * tag keeps `published_at`.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.UnpublishMarketplaceListing.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.UnpublishMarketplaceListing.Responses.$200>
   }
   ['/v1/marketplace-listings/{listing_id}/publish-content']: {
     /**
@@ -12515,6 +14796,21 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.PublishMarketplaceListingContent.Responses.$200>
   }
+  ['/v1/marketplace-listings/{listing_id}/restore-content']: {
+    /**
+     * restoreMarketplaceListingContent - restoreMarketplaceListingContent
+     * 
+     * Replaces the listing's text with the listing text a tag of its blueprint (a draft or a release) saved. Only
+     * the listing's content fields change: no resources are touched, nothing is published or pushed to the
+     * Marketplace.
+     * 
+     */
+    'post'(
+      parameters?: Parameters<Paths.RestoreMarketplaceListingContent.PathParameters> | null,
+      data?: Paths.RestoreMarketplaceListingContent.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.RestoreMarketplaceListingContent.Responses.$200>
+  }
   ['/v3/blueprint-manifest/blueprints/{blueprint_id}/tags']: {
     /**
      * createBlueprintTag - createBlueprintTag
@@ -12522,6 +14818,14 @@ export interface PathsDictionary {
      * Tags the blueprint's current state as a release. The zip is built once in the background
      * (poll the tag until `status` is `ready`) and never changes afterwards. When it is ready, the
      * blueprint's `version` becomes the tag name.
+     * 
+     * With `kind: draft` it saves a checkpoint instead: the resources are captured in the background
+     * into a manifest (no zip, no signing), or copied from the `from_tag_id` sync tag (ready at once).
+     * A draft never expires, never changes the blueprint's `version`, cannot be published directly and
+     * becomes the base of the blueprint's Marketplace listing (`base_tag_id`).
+     * 
+     * With `publish` a release is also published once it is ready: a listing version is created from it and
+     * published like publishMarketplaceListingVersion; the outcome is the tag's `publish_result`.
      * 
      */
     'post'(
@@ -12532,7 +14836,7 @@ export interface PathsDictionary {
     /**
      * listBlueprintTags - listBlueprintTags
      * 
-     * Tags of the blueprint, newest first
+     * Tags of the blueprint, newest first, with their Marketplace state and whether they are the listing's base
      */
     'get'(
       parameters?: Parameters<Paths.ListBlueprintTags.QueryParameters & Paths.ListBlueprintTags.PathParameters> | null,
@@ -12544,7 +14848,7 @@ export interface PathsDictionary {
     /**
      * getBlueprintTag - getBlueprintTag
      * 
-     * A release or sync tag of the blueprint, with its build status
+     * A tag of the blueprint, with its build status, Marketplace state and whether it is the listing's base
      */
     'get'(
       parameters?: Parameters<Paths.GetBlueprintTag.PathParameters> | null,
@@ -12554,7 +14858,9 @@ export interface PathsDictionary {
     /**
      * deleteBlueprintTag - deleteBlueprintTag
      * 
-     * Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept.
+     * Deletes a tag and its zip. Tags that were ever published to the Marketplace are kept. Deleting the
+     * listing's base draft moves the base to the newest remaining draft, or clears it.
+     * 
      */
     'delete'(
       parameters?: Parameters<Paths.DeleteBlueprintTag.PathParameters> | null,
@@ -12573,6 +14879,28 @@ export interface PathsDictionary {
       data?: any,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.DownloadBlueprintTag.Responses.$200>
+  }
+  ['/v3/blueprint-manifest/blueprints/{blueprint_id}/tags/{tag_id}/changes']: {
+    /**
+     * getBlueprintTagChanges - getBlueprintTagChanges
+     * 
+     * What changed in a tag's resources since another tag of the blueprint, payload by payload: resources
+     * added, removed and changed (with the changed field paths), and the version bump the changes call for.
+     * 
+     * Payloads are compared the way installs compare them (timestamps, audit fields and per-type volatile
+     * fields ignored), so a resource counts as changed only when installing it would change something.
+     * 
+     * Without `since_tag_id` the tag is compared with the live Marketplace version's tag, else with the
+     * newest ready release (for a release tag: the newest lower release). To see what the blueprint's current
+     * state would release, save a draft (createBlueprintTag `kind: draft`), compare the draft, then create the
+     * release with `from_tag_id` set to that draft: it releases exactly the compared resources.
+     * 
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetBlueprintTagChanges.QueryParameters & Paths.GetBlueprintTagChanges.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetBlueprintTagChanges.Responses.$200>
   }
   ['/v3/blueprint-manifest/blueprints/{blueprint_id}:publish']: {
     /**
@@ -13255,7 +15583,7 @@ export interface PathsDictionary {
     /**
      * createBlueprintGraphSuggestions - createBlueprintGraphSuggestions
      * 
-     * Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.
+     * Generate engine-verified test suggestions from the blueprint configuration graph. Without `resource_ids` the generation covers every subject of the blueprint. With `resource_ids` it is focused: only subjects (journeys, automations, workflows, flow templates, products) that are one of the selected resources, or are linked to a selected resource by one graph edge in either direction (e.g. the automation that sends a selected email template), are generated for; per-type subjects are skipped. When none of the selected ids is a resource of the blueprint the request is refused with 400 `no_subjects_in_focus`; when the configuration graph has no subject in focus the generation fails with error code `no_subjects_in_focus` (not retriable), or, for a Luna flow-mode generation, the request is refused with 400 `no_subjects_in_focus`. A focused flow-mode generation skips the flow-grouping session: the subjects in focus form its flows (chunks of at most 12 subjects), and only they are listed, checked, submitted and reported as incomplete. Requires the blueprint-test-cases organization feature flag.
      */
     'post'(
       parameters?: Parameters<Paths.CreateBlueprintGraphSuggestions.PathParameters> | null,
@@ -13286,6 +15614,18 @@ export interface PathsDictionary {
       data?: Paths.AcceptBlueprintGraphSuggestions.RequestBody,
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.AcceptBlueprintGraphSuggestions.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/blueprints/{blueprint_id}/test-suite/suggestions/{generation_id}/cancel']: {
+    /**
+     * cancelBlueprintGraphSuggestions - cancelBlueprintGraphSuggestions
+     * 
+     * Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CancelBlueprintGraphSuggestions.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CancelBlueprintGraphSuggestions.Responses.$200>
   }
   ['/v2/blueprint-manifest/blueprints/{blueprint_id}/test-suite:migrate-v1']: {
     /**
@@ -13339,7 +15679,7 @@ export interface PathsDictionary {
     /**
      * queryBlueprintSuggestionGraph - queryBlueprintSuggestionGraph
      * 
-     * Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. Requires the blueprint-test-cases organization feature flag.
+     * Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. A focused generation (`resource_ids`) lists only its subjects in focus; when there is none, the generation fails as `no_subjects_in_focus` and the tool answers `{ ok: false, error: 'no_subjects_in_focus' }`. Requires the blueprint-test-cases organization feature flag.
      */
     'post'(
       parameters?: Parameters<Paths.QueryBlueprintSuggestionGraph.PathParameters> | null,
@@ -13395,6 +15735,376 @@ export interface PathsDictionary {
       config?: AxiosRequestConfig  
     ): OperationResponse<Paths.SubmitBlueprintTestSuggestionPart.Responses.$200>
   }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases']: {
+    /**
+     * listUseCaseTestCases - listUseCaseTestCases
+     * 
+     * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+     */
+    'get'(
+      parameters?: Parameters<Paths.ListUseCaseTestCases.QueryParameters & Paths.ListUseCaseTestCases.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListUseCaseTestCases.Responses.$200>
+    /**
+     * createUseCaseTestCase - createUseCaseTestCase
+     * 
+     * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CreateUseCaseTestCase.PathParameters> | null,
+      data?: Paths.CreateUseCaseTestCase.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateUseCaseTestCase.Responses.$201>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}']: {
+    /**
+     * getUseCaseTestCase - getUseCaseTestCase
+     * 
+     * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetUseCaseTestCase.QueryParameters & Paths.GetUseCaseTestCase.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetUseCaseTestCase.Responses.$200>
+    /**
+     * updateUseCaseTestCase - updateUseCaseTestCase
+     * 
+     * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+     */
+    'put'(
+      parameters?: Parameters<Paths.UpdateUseCaseTestCase.PathParameters> | null,
+      data?: Paths.UpdateUseCaseTestCase.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.UpdateUseCaseTestCase.Responses.$200>
+    /**
+     * deleteUseCaseTestCase - deleteUseCaseTestCase
+     * 
+     * Author versioned plain-language expectations. Requires the blueprint-test-cases organization feature flag.
+     */
+    'delete'(
+      parameters?: Parameters<Paths.DeleteUseCaseTestCase.QueryParameters & Paths.DeleteUseCaseTestCase.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.DeleteUseCaseTestCase.Responses.$204>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases:batchDelete']: {
+    /**
+     * batchDeleteUseCaseTestCases - batchDeleteUseCaseTestCases
+     * 
+     * Delete up to 100 test cases of the blueprint in one request. Each case is deleted exactly like deleteBlueprintTestCase (own revision check, never all-or-nothing across cases); every requested id is returned in exactly one of deleted, conflicts or not_found. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.BatchDeleteUseCaseTestCases.PathParameters> | null,
+      data?: Paths.BatchDeleteUseCaseTestCases.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.BatchDeleteUseCaseTestCases.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/duplicate']: {
+    /**
+     * duplicateUseCaseTestCase - duplicateUseCaseTestCase
+     * 
+     * Copy a v2 test case of the blueprint into a new test case that keeps the source's clauses. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.DuplicateUseCaseTestCase.PathParameters> | null,
+      data?: Paths.DuplicateUseCaseTestCase.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.DuplicateUseCaseTestCase.Responses.$201>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-operations/{run_id}']: {
+    /**
+     * getSourceTestOperationForUseCase - getSourceTestOperationForUseCase
+     * 
+     * Read a source-only generation or manual run. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetSourceTestOperationForUseCase.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetSourceTestOperationForUseCase.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/source-confirmed-runs']: {
+    /**
+     * createSourceConfirmedRunForUseCase - createSourceConfirmedRunForUseCase
+     * 
+     * Evaluate previously confirmed checks against the source Blueprint only. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CreateSourceConfirmedRunForUseCase.PathParameters> | null,
+      data?: Paths.CreateSourceConfirmedRunForUseCase.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateSourceConfirmedRunForUseCase.Responses.$202>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs']: {
+    /**
+     * createUseCaseTestRun - createUseCaseTestRun
+     * 
+     * Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CreateUseCaseTestRun.PathParameters> | null,
+      data?: Paths.CreateUseCaseTestRun.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateUseCaseTestRun.Responses.$202>
+    /**
+     * listUseCaseTestRuns - listUseCaseTestRuns
+     * 
+     * Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+     */
+    'get'(
+      parameters?: Parameters<Paths.ListUseCaseTestRuns.QueryParameters & Paths.ListUseCaseTestRuns.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListUseCaseTestRuns.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-cases/{test_case_id}/runs/{run_id}']: {
+    /**
+     * getUseCaseTestRun - getUseCaseTestRun
+     * 
+     * Run read-only configuration acceptance checks or review their interpretation. Requires the blueprint-test-cases organization feature flag and the original caller's organization.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetUseCaseTestRun.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetUseCaseTestRun.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite']: {
+    /**
+     * getUseCaseTestSuite - getUseCaseTestSuite
+     * 
+     * The v2 test cases of the blueprint with their current latest suite result (stale results never count as passed) and a summary over all cases. Requires the blueprint-test-cases organization feature flag.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetUseCaseTestSuite.QueryParameters & Paths.GetUseCaseTestSuite.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetUseCaseTestSuite.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs']: {
+    /**
+     * createUseCaseTestSuiteRun - createUseCaseTestSuiteRun
+     * 
+     * Run every v2 test case of the blueprint against one configuration snapshot. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CreateUseCaseTestSuiteRun.PathParameters> | null,
+      data?: Paths.CreateUseCaseTestSuiteRun.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateUseCaseTestSuiteRun.Responses.$202>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/runs/{run_id}']: {
+    /**
+     * getUseCaseTestSuiteRun - getUseCaseTestSuiteRun
+     * 
+     * Read a suite run. Requires the blueprint-test-cases organization feature flag.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetUseCaseTestSuiteRun.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetUseCaseTestSuiteRun.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions']: {
+    /**
+     * createUseCaseGraphSuggestions - createUseCaseGraphSuggestions
+     * 
+     * Generate engine-verified test suggestions from the blueprint configuration graph. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CreateUseCaseGraphSuggestions.PathParameters> | null,
+      data?: Paths.CreateUseCaseGraphSuggestions.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateUseCaseGraphSuggestions.Responses.$202>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}']: {
+    /**
+     * getUseCaseGraphSuggestions - getUseCaseGraphSuggestions
+     * 
+     * Read a graph suggestion generation and a page of its suggestions. Requires the blueprint-test-cases organization feature flag.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetUseCaseGraphSuggestions.QueryParameters & Paths.GetUseCaseGraphSuggestions.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetUseCaseGraphSuggestions.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/accept']: {
+    /**
+     * acceptUseCaseGraphSuggestions - acceptUseCaseGraphSuggestions
+     * 
+     * Accept suggestions as v2 test cases. Idempotent per suggestion id. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.AcceptUseCaseGraphSuggestions.PathParameters> | null,
+      data?: Paths.AcceptUseCaseGraphSuggestions.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.AcceptUseCaseGraphSuggestions.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/cancel']: {
+    /**
+     * cancelUseCaseGraphSuggestions - cancelUseCaseGraphSuggestions
+     * 
+     * Stop a pending or running graph suggestion generation; it ends failed with error code cancelled and frees the generation lock. An ended generation is returned unchanged. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CancelUseCaseGraphSuggestions.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CancelUseCaseGraphSuggestions.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations']: {
+    /**
+     * createUseCaseTestInterpretation - createUseCaseTestInterpretation
+     * 
+     * Start interpreting an author's plain-language test against the blueprint configuration. With test_case_id the result rewrites that case. One active interpretation per author and blueprint. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CreateUseCaseTestInterpretation.PathParameters> | null,
+      data?: Paths.CreateUseCaseTestInterpretation.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateUseCaseTestInterpretation.Responses.$202>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}']: {
+    /**
+     * getUseCaseTestInterpretation - getUseCaseTestInterpretation
+     * 
+     * Read the caller's own text interpretation. Requires the blueprint-test-cases organization feature flag.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetUseCaseTestInterpretation.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetUseCaseTestInterpretation.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/interpretations/{interpretation_id}/confirm']: {
+    /**
+     * confirmUseCaseTestInterpretationV2 - confirmUseCaseTestInterpretationV2
+     * 
+     * Save the author's confirmed selection of a completed interpretation as a v2 test case (201), or as a new revision of the case it rewrites (200, needs expected_revision). Ambiguous parts need a chosen candidate, unsupported parts must be omitted; only engine-verified clauses are saved. An interpretation is confirmed at most once. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.ConfirmUseCaseTestInterpretationV2.PathParameters> | null,
+      data?: Paths.ConfirmUseCaseTestInterpretationV2.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ConfirmUseCaseTestInterpretationV2.Responses.$200 | Paths.ConfirmUseCaseTestInterpretationV2.Responses.$201>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/graph-query']: {
+    /**
+     * queryUseCaseSuggestionGraph - queryUseCaseSuggestionGraph
+     * 
+     * Read-only graph query for the Luna suggestions agent of a running Luna generation (list_subjects or one of the graph tools). Only a Luna agent token acting for the user who started the generation is accepted. `list_subjects` takes `{ cursor? }` and returns one page `{ subjects, next_cursor?, total, unreadable, unreadable_total }`: pass `next_cursor` back until it is absent to read every subject (pages are sized to the tool result cap; no subject is ever cut). `unreadable` lists up to 20 resources the capture could not read (type, id, reason code), `unreadable_total` counts them all: when it is not 0 the blueprint picture is incomplete. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.QueryUseCaseSuggestionGraph.PathParameters> | null,
+      data?: Paths.QueryUseCaseSuggestionGraph.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.QueryUseCaseSuggestionGraph.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/check']: {
+    /**
+     * checkUseCaseTestSuggestion - checkUseCaseTestSuggestion
+     * 
+     * Checks one draft suggestion with the engine for a running Luna generation (offered, failed, excluded or invalid) without storing anything. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.CheckUseCaseTestSuggestion.PathParameters> | null,
+      data?: Paths.CheckUseCaseTestSuggestion.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CheckUseCaseTestSuggestion.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/submissions']: {
+    /**
+     * submitUseCaseTestSuggestions - submitUseCaseTestSuggestions
+     * 
+     * Final submission of the Luna suggestions agent. Verifies every draft, stores suggestions and problems and completes the generation. Only once per running Luna generation; while a submission is being saved every Luna endpoint of the generation answers 409 generation_submitting. Name every subject from list_subjects: a subject with an empty `suggestions` array counts as covered, every subject not named is stored as incomplete. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.SubmitUseCaseTestSuggestions.PathParameters> | null,
+      data?: Paths.SubmitUseCaseTestSuggestions.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.SubmitUseCaseTestSuggestions.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/{generation_id}/flow-plan']: {
+    /**
+     * submitUseCaseTestFlowPlan - submitUseCaseTestFlowPlan
+     * 
+     * The flow plan of a flow-mode Luna generation: groups the blueprint's subjects into business flows. Only the generation's plan session may submit it, once, while the generation is planning (otherwise 409 plan_not_running). A plan that does not pass validation is still accepted and the candidate flows are used instead (`used: fallback`). Afterwards one Luna session per flow writes that flow's tests. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.SubmitUseCaseTestFlowPlan.PathParameters> | null,
+      data?: Paths.SubmitUseCaseTestFlowPlan.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.SubmitUseCaseTestFlowPlan.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}/test-suite/suggestions/parts/{part_key}/submissions']: {
+    /**
+     * submitUseCaseTestSuggestionPart - submitUseCaseTestSuggestionPart
+     * 
+     * Submission of one flow (part) of a flow-mode Luna generation, by that part's own session. Name the part's subjects (from list_subjects) with their suggestions; a subject outside the part is refused (400). Stored once: a second submit gets 409 part_submitted. Drafts are verified when every part has finished. Only a Luna agent token acting for the user who started the generation is accepted. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<Paths.SubmitUseCaseTestSuggestionPart.PathParameters> | null,
+      data?: Paths.SubmitUseCaseTestSuggestionPart.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.SubmitUseCaseTestSuggestionPart.Responses.$200>
+  }
+  ['/v2/blueprint-manifest/use-cases']: {
+    /**
+     * listUseCases - listUseCases
+     * 
+     * The use cases of the organization, newest first. A use case is a saved set of resources that is tested like a Blueprint. Requires the blueprint-test-cases organization feature flag.
+     */
+    'get'(
+      parameters?: Parameters<UnknownParamsObject> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.ListUseCases.Responses.$200>
+    /**
+     * createUseCase - createUseCase
+     * 
+     * Create a use case from a selection of resources. Requires the blueprint-test-cases organization feature flag.
+     */
+    'post'(
+      parameters?: Parameters<UnknownParamsObject> | null,
+      data?: Paths.CreateUseCase.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.CreateUseCase.Responses.$201>
+  }
+  ['/v2/blueprint-manifest/use-cases/{use_case_id}']: {
+    /**
+     * getUseCase - getUseCase
+     * 
+     * Get a use case with its resources.
+     */
+    'get'(
+      parameters?: Parameters<Paths.GetUseCase.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.GetUseCase.Responses.$200>
+    /**
+     * updateUseCase - updateUseCase
+     * 
+     * Replace the name, description and resources of a use case.
+     */
+    'put'(
+      parameters?: Parameters<Paths.UpdateUseCase.PathParameters> | null,
+      data?: Paths.UpdateUseCase.RequestBody,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.UpdateUseCase.Responses.$200>
+    /**
+     * deleteUseCase - deleteUseCase
+     * 
+     * Delete a use case.
+     */
+    'delete'(
+      parameters?: Parameters<Paths.DeleteUseCase.PathParameters> | null,
+      data?: any,
+      config?: AxiosRequestConfig  
+    ): OperationResponse<Paths.DeleteUseCase.Responses.$204>
+  }
 }
 
 export type Client = OpenAPIClient<OperationMethods, PathsDictionary>
@@ -13412,6 +16122,8 @@ export type BlueprintAssistantPart = Components.Schemas.BlueprintAssistantPart;
 export type BlueprintAssistantSkill = Components.Schemas.BlueprintAssistantSkill;
 export type BlueprintAssistantSkillUpload = Components.Schemas.BlueprintAssistantSkillUpload;
 export type BlueprintDependenciesSyncJob = Components.Schemas.BlueprintDependenciesSyncJob;
+export type BlueprintDeployment = Components.Schemas.BlueprintDeployment;
+export type BlueprintDeploymentPostSyncChecklist = Components.Schemas.BlueprintDeploymentPostSyncChecklist;
 export type BlueprintExportJob = Components.Schemas.BlueprintExportJob;
 export type BlueprintGraphSuggestionAcceptInput = Components.Schemas.BlueprintGraphSuggestionAcceptInput;
 export type BlueprintGraphSuggestionAcceptance = Components.Schemas.BlueprintGraphSuggestionAcceptance;
@@ -13443,7 +16155,10 @@ export type BlueprintSuggestionPartResult = Components.Schemas.BlueprintSuggesti
 export type BlueprintSuggestionSubmission = Components.Schemas.BlueprintSuggestionSubmission;
 export type BlueprintSuggestionSubmissionResult = Components.Schemas.BlueprintSuggestionSubmissionResult;
 export type BlueprintTag = Components.Schemas.BlueprintTag;
+export type BlueprintTagChangeBump = Components.Schemas.BlueprintTagChangeBump;
+export type BlueprintTagChanges = Components.Schemas.BlueprintTagChanges;
 export type BlueprintTagKind = Components.Schemas.BlueprintTagKind;
+export type BlueprintTagResourceChange = Components.Schemas.BlueprintTagResourceChange;
 export type BlueprintTestCase = Components.Schemas.BlueprintTestCase;
 export type BlueprintTestCaseBatchDeleteInput = Components.Schemas.BlueprintTestCaseBatchDeleteInput;
 export type BlueprintTestCaseBatchDeleteResult = Components.Schemas.BlueprintTestCaseBatchDeleteResult;
@@ -13528,6 +16243,8 @@ export type MarketplaceListing = Components.Schemas.MarketplaceListing;
 export type MarketplaceListingUpdate = Components.Schemas.MarketplaceListingUpdate;
 export type MarketplaceListingVersion = Components.Schemas.MarketplaceListingVersion;
 export type MarketplaceListingVersionPackage = Components.Schemas.MarketplaceListingVersionPackage;
+export type MarketplaceWebflowOption = Components.Schemas.MarketplaceWebflowOption;
+export type MarketplaceWebflowOptions = Components.Schemas.MarketplaceWebflowOptions;
 export type MergeBaseProvenance = Components.Schemas.MergeBaseProvenance;
 export type MergeChoice = Components.Schemas.MergeChoice;
 export type MergeChoiceInput = Components.Schemas.MergeChoiceInput;
@@ -13580,6 +16297,11 @@ export type SuiteRun = Components.Schemas.SuiteRun;
 export type UniquenessCriteria = Components.Schemas.UniquenessCriteria;
 export type UniquenessCriteriaResourceType = Components.Schemas.UniquenessCriteriaResourceType;
 export type UploadFilePayload = Components.Schemas.UploadFilePayload;
+export type UseCase = Components.Schemas.UseCase;
+export type UseCaseID = Components.Schemas.UseCaseID;
+export type UseCaseInput = Components.Schemas.UseCaseInput;
+export type UseCaseResource = Components.Schemas.UseCaseResource;
+export type UseCaseSummary = Components.Schemas.UseCaseSummary;
 export type V3MissingSourceResource = Components.Schemas.V3MissingSourceResource;
 export type V3ResourceProgressEntry = Components.Schemas.V3ResourceProgressEntry;
 export type V3SourceDrift = Components.Schemas.V3SourceDrift;

@@ -8,6 +8,16 @@ import type {
 } from 'openapi-client-axios';
 
 export declare namespace Components {
+    namespace Responses {
+        export type InvalidRequest = /**
+         * A rejected request. `issues` lists every problem for clients; `error` summarises them for
+         * people reading the response (request schema, payload and definition errors repeat each
+         * issue in it). A body that does not match the request schema is rejected before anything
+         * else is checked, and reports every mismatch, not only the first.
+         *
+         */
+        Schemas.ValidationErrorResponse;
+    }
     namespace Schemas {
         /**
          * A schema field representing file attachments associated with the event.
@@ -23,40 +33,42 @@ export declare namespace Components {
         }
         /**
          * Common metadata fields present in all event payloads
-         * example:
-         * {
-         *   "_org_id": {
-         *     "type": "string",
-         *     "description": "epilot tenant/organization ID"
-         *   },
-         *   "_event_time": {
-         *     "type": "string",
-         *     "format": "date-time",
-         *     "description": "ISO 8601 timestamp when event occurred"
-         *   },
-         *   "_event_id": {
-         *     "type": "string",
-         *     "description": "Unique event identifier (ULID)"
-         *   },
-         *   "_event_name": {
-         *     "type": "string",
-         *     "description": "Event name from catalog"
-         *   },
-         *   "_event_version": {
-         *     "type": "string",
-         *     "description": "Schema version number"
-         *   },
-         *   "_event_source": {
-         *     "type": "string",
-         *     "description": "Source that triggered the event"
-         *   },
-         *   "_ack_id": {
-         *     "type": "string",
-         *     "description": "Unique acknowledgment tracking ID for the event"
-         *   }
-         * }
          */
         export interface CommonEventMetadata {
+            /**
+             * epilot tenant/organization ID
+             */
+            _org_id: string;
+            /**
+             * ISO 8601 timestamp when event occurred
+             */
+            _event_time: string; // date-time
+            /**
+             * Unique event identifier (ULID)
+             */
+            _event_id: string;
+            /**
+             * Event name from catalog
+             */
+            _event_name: string;
+            /**
+             * Schema version number
+             */
+            _event_version: string;
+            /**
+             * Source that triggered the event
+             */
+            _event_source: string;
+            /**
+             * Unique acknowledgment tracking ID for the event
+             */
+            _ack_id?: string;
+            _debounce?: /**
+             * Present only on events published by a debounced entity trigger (see `EventDebounce`):
+             * how many matching changes the event merges and when they happened.
+             *
+             */
+            DebounceMetadata;
         }
         export interface ContextEntity {
             /**
@@ -168,6 +180,46 @@ export declare namespace Components {
          * Custom v1 fields support graph-projected JSON Schema values and context entities; attachment semantics are built-in-only.
          */
         export type CustomSchemaField = /* Custom v1 fields support graph-projected JSON Schema values and context entities; attachment semantics are built-in-only. */ /* A primitive JSON Schema field definition */ PrimitiveField | ContextEntity;
+        /**
+         * Present only on events published by a debounced entity trigger (see `EventDebounce`):
+         * how many matching changes the event merges and when they happened.
+         *
+         */
+        export interface DebounceMetadata {
+            /**
+             * Number of matching entity changes merged into this event
+             * example:
+             * 3
+             */
+            changes: number;
+            /**
+             * When the first change of the burst was received
+             * example:
+             * 2026-12-10T20:35:50.239Z
+             */
+            first_change_at: string; // date-time
+            /**
+             * When the last change of the burst was received
+             * example:
+             * 2026-12-10T20:35:53.271Z
+             */
+            last_change_at: string; // date-time
+            /**
+             * What released the event: the quiet period after the last change passed, the maximum
+             * wait since the first change was reached, or the last automation execution that made
+             * changes of the burst finished and the quiet period after its changes arrived passed
+             * (`wait_for_automations`). `settings_changed`: the event's debounce setting was changed
+             * and published the burst at that moment. Every burst published because debounce was
+             * turned off carries it. After another change (a shorter quiet period or max wait, or no
+             * longer waiting for automations), only a burst published earlier than its previous
+             * setting would have published it does; a burst that was due by its previous setting
+             * anyway keeps the reason that made it due.
+             *
+             * example:
+             * quiet_period
+             */
+            fired_by: "quiet_period" | "max_wait" | "automations_finished" | "settings_changed";
+        }
         /**
          * Configuration for triggering an event based on entity operations.
          *
@@ -339,6 +391,12 @@ export declare namespace Components {
              * Ordered automation flow ids that caused this event (at most 100), propagated verbatim from the trigger input or the originating entity operation. Internal loop-prevention transport for automation-api; svc-webhooks strips it before delivery.
              */
             _automation_chain?: string[];
+            _debounce?: /**
+             * Present only on events published by a debounced entity trigger (see `EventDebounce`):
+             * how many matching changes the event merges and when they happened.
+             *
+             */
+            DebounceMetadata;
         }
         /**
          * A file attachment associated with an event
@@ -586,6 +644,15 @@ export declare namespace Components {
              * ticket
              */
             automation_trigger_seed_node?: string;
+            on_demand_sync?: /**
+             * Marks a built-in event as the on-demand sync request for one entity schema: the event a
+             * client triggers to ask an external system (e.g. an ERP) to refresh a single entity now.
+             * Clients discover the entities that support on-demand sync from this marker instead of
+             * hardcoding event names, and trigger the event with
+             * `seed: { entity_id, node_id: seed_node }`.
+             *
+             */
+            OnDemandSync;
             /**
              * Definition ownership. Built-ins always win a name collision.
              */
@@ -627,6 +694,33 @@ export declare namespace Components {
              *
              */
             SuccessCriterion[];
+            debounce?: /**
+             * Org setting that gathers a burst of matching changes on one entity into a single event
+             * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+             * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+             * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
+             * `operation: createEntity`.
+             *
+             * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
+             * fires: it is published when one of its changes matched through a watched attribute without
+             * a value filter, or when an attribute one of its changes set to an allowed value still holds
+             * an allowed value. Otherwise nothing is published, so a value set and reset within the
+             * quiet period produces no event.
+             *
+             * Only for events with an `entity_operation` trigger that can fire, i.e. lists at least one
+             * entity schema and one operation (else 400, the issue on `debounce` or on the empty
+             * `entity_operation.schema` / `entity_operation.operation`), and only automatic entity
+             * triggers are delayed: API and Automation triggers stay immediate. Send `null` to turn
+             * debounce off; `null` is accepted on every event. On a custom event, debounce can only be
+             * set or removed while it is published: a draft or deprecated one answers 409.
+             * A changed setting applies at once to bursts already waiting: turning debounce off
+             * publishes each of them now as one event, a shorter quiet period fires as soon as it has
+             * passed, a longer one waits longer; the maximum wait still counts from the burst's first
+             * change. A burst published early that way carries `_debounce.fired_by: settings_changed`.
+             * Responses carry every setting with its default resolved.
+             *
+             */
+            EventDebounce;
         }
         /**
          * Base properties shared between EventConfig and UpdateEventPayload
@@ -832,6 +926,15 @@ export declare namespace Components {
              * ticket
              */
             automation_trigger_seed_node?: string;
+            on_demand_sync?: /**
+             * Marks a built-in event as the on-demand sync request for one entity schema: the event a
+             * client triggers to ask an external system (e.g. an ERP) to refresh a single entity now.
+             * Clients discover the entities that support on-demand sync from this marker instead of
+             * hardcoding event names, and trigger the event with
+             * `seed: { entity_id, node_id: seed_node }`.
+             *
+             */
+            OnDemandSync;
             /**
              * Definition ownership. Built-ins always win a name collision.
              */
@@ -873,7 +976,90 @@ export declare namespace Components {
              *
              */
             SuccessCriterion[];
+            debounce?: /**
+             * Org setting that gathers a burst of matching changes on one entity into a single event
+             * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+             * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+             * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
+             * `operation: createEntity`.
+             *
+             * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
+             * fires: it is published when one of its changes matched through a watched attribute without
+             * a value filter, or when an attribute one of its changes set to an allowed value still holds
+             * an allowed value. Otherwise nothing is published, so a value set and reset within the
+             * quiet period produces no event.
+             *
+             * Only for events with an `entity_operation` trigger that can fire, i.e. lists at least one
+             * entity schema and one operation (else 400, the issue on `debounce` or on the empty
+             * `entity_operation.schema` / `entity_operation.operation`), and only automatic entity
+             * triggers are delayed: API and Automation triggers stay immediate. Send `null` to turn
+             * debounce off; `null` is accepted on every event. On a custom event, debounce can only be
+             * set or removed while it is published: a draft or deprecated one answers 409.
+             * A changed setting applies at once to bursts already waiting: turning debounce off
+             * publishes each of them now as one event, a shorter quiet period fires as soon as it has
+             * passed, a longer one waits longer; the maximum wait still counts from the burst's first
+             * change. A burst published early that way carries `_debounce.fired_by: settings_changed`.
+             * Responses carry every setting with its default resolved.
+             *
+             */
+            EventDebounce;
         }
+        /**
+         * Org setting that gathers a burst of matching changes on one entity into a single event
+         * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+         * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+         * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
+         * `operation: createEntity`.
+         *
+         * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
+         * fires: it is published when one of its changes matched through a watched attribute without
+         * a value filter, or when an attribute one of its changes set to an allowed value still holds
+         * an allowed value. Otherwise nothing is published, so a value set and reset within the
+         * quiet period produces no event.
+         *
+         * Only for events with an `entity_operation` trigger that can fire, i.e. lists at least one
+         * entity schema and one operation (else 400, the issue on `debounce` or on the empty
+         * `entity_operation.schema` / `entity_operation.operation`), and only automatic entity
+         * triggers are delayed: API and Automation triggers stay immediate. Send `null` to turn
+         * debounce off; `null` is accepted on every event. On a custom event, debounce can only be
+         * set or removed while it is published: a draft or deprecated one answers 409.
+         * A changed setting applies at once to bursts already waiting: turning debounce off
+         * publishes each of them now as one event, a shorter quiet period fires as soon as it has
+         * passed, a longer one waits longer; the maximum wait still counts from the burst's first
+         * change. A burst published early that way carries `_debounce.fired_by: settings_changed`.
+         * Responses carry every setting with its default resolved.
+         *
+         */
+        export type EventDebounce = {
+            /**
+             * Seconds after the last matching change of a burst at which the event fires.
+             * example:
+             * 5
+             */
+            quiet_period_seconds: number;
+            /**
+             * Seconds after the first change of a burst at which the event fires at the latest, so a
+             * constantly changing entity cannot hold it back. At least `quiet_period_seconds`.
+             * Defaults to `min(5 * quiet_period_seconds, 900)`; responses carry the resolved value.
+             *
+             * example:
+             * 25
+             */
+            max_wait_seconds?: number;
+            /**
+             * Also hold the burst while automation executions that made its changes are still
+             * running. Entity changes reach the event catalog seconds after they are written, so a
+             * run can end before its last changes arrive: once the last of them finished (or
+             * paused, failed or was cancelled), the quiet period runs from at least 30 seconds after
+             * its end, or longer when its changes took longer to arrive. So the event fires no
+             * sooner than 30 seconds plus the quiet period after the last run ends. Still bounded
+             * by `max_wait_seconds`.
+             *
+             * example:
+             * true
+             */
+            wait_for_automations?: boolean;
+        } | null;
         /**
          * JSON Schema declaring the event payload structure
          * example:
@@ -1245,6 +1431,28 @@ export declare namespace Components {
              */
             jsonata: string;
         }
+        /**
+         * Marks a built-in event as the on-demand sync request for one entity schema: the event a
+         * client triggers to ask an external system (e.g. an ERP) to refresh a single entity now.
+         * Clients discover the entities that support on-demand sync from this marker instead of
+         * hardcoding event names, and trigger the event with
+         * `seed: { entity_id, node_id: seed_node }`.
+         *
+         */
+        export interface OnDemandSync {
+            /**
+             * Schema slug of the entity the sync is requested for
+             * example:
+             * contract
+             */
+            entity_schema: string;
+            /**
+             * Entity-graph node to seed the trigger with; always a node of `entity_schema`
+             * example:
+             * contract
+             */
+            seed_node: string;
+        }
         export interface PreviewEventResponse {
             payload: {
                 [name: string]: any;
@@ -1336,7 +1544,10 @@ export declare namespace Components {
              */
             limit?: number;
             /**
-             * Cursor for pagination. Use the next_cursor from the previous response to get the next page.
+             * Cursor for pagination. Pass the next_cursor of the previous response unchanged to get
+             * the next page; a cursor without `event_id` is rejected with 400, since events of the
+             * same second are ordered by it.
+             *
              */
             cursor?: {
                 /**
@@ -1344,13 +1555,13 @@ export declare namespace Components {
                  * example:
                  * 2025-10-31T12:34:56Z
                  */
-                event_time?: string;
+                event_time: string;
                 /**
                  * Event ID from the last event in the previous page
                  * example:
                  * evt_1234567890abcdef
                  */
-                event_id?: string;
+                event_id: string;
             };
             /**
              * Filter events by timestamp range
@@ -1393,7 +1604,10 @@ export declare namespace Components {
              */
             limit?: number;
             /**
-             * Cursor for pagination. Use the next_cursor from the previous response to get the next page.
+             * Cursor for pagination. Pass the next_cursor of the previous response unchanged to get
+             * the next page; a cursor without `event_id` is rejected with 400, since events of the
+             * same second are ordered by it.
+             *
              */
             cursor?: {
                 /**
@@ -1401,13 +1615,13 @@ export declare namespace Components {
                  * example:
                  * 2025-10-31T12:34:56Z
                  */
-                event_time?: string;
+                event_time: string;
                 /**
                  * Event ID from the last event in the previous page
                  * example:
                  * evt_1234567890abcdef
                  */
-                event_id?: string;
+                event_id: string;
             };
             /**
              * Filter events by timestamp range
@@ -1580,12 +1794,39 @@ export declare namespace Components {
              *
              */
             SuccessCriterion[];
+            debounce?: /**
+             * Org setting that gathers a burst of matching changes on one entity into a single event
+             * (trailing debounce). The event fires `quiet_period_seconds` after the last matching change
+             * of the burst, at the latest `max_wait_seconds` after the first one (later only while a
+             * failed publication is retried), and carries the entity data current at that moment. A burst that started with a create is published with
+             * `operation: createEntity`.
+             *
+             * With value filters (`entity_operation.attribute_values`), the burst is checked again when it
+             * fires: it is published when one of its changes matched through a watched attribute without
+             * a value filter, or when an attribute one of its changes set to an allowed value still holds
+             * an allowed value. Otherwise nothing is published, so a value set and reset within the
+             * quiet period produces no event.
+             *
+             * Only for events with an `entity_operation` trigger that can fire, i.e. lists at least one
+             * entity schema and one operation (else 400, the issue on `debounce` or on the empty
+             * `entity_operation.schema` / `entity_operation.operation`), and only automatic entity
+             * triggers are delayed: API and Automation triggers stay immediate. Send `null` to turn
+             * debounce off; `null` is accepted on every event. On a custom event, debounce can only be
+             * set or removed while it is published: a draft or deprecated one answers 409.
+             * A changed setting applies at once to bursts already waiting: turning debounce off
+             * publishes each of them now as one event, a shorter quiet period fires as soon as it has
+             * passed, a longer one waits longer; the maximum wait still counts from the burst's first
+             * change. A burst published early that way carries `_debounce.fired_by: settings_changed`.
+             * Responses carry every setting with its default resolved.
+             *
+             */
+            EventDebounce;
         }
         /**
          * A rejected request. `issues` lists every problem for clients; `error` summarises them for
-         * people reading the response (payload and definition errors repeat each issue in it). A body
-         * that does not match the request schema is rejected before any of this, with `error` holding
-         * the request validator's own list instead of a string.
+         * people reading the response (request schema, payload and definition errors repeat each
+         * issue in it). A body that does not match the request schema is rejected before anything
+         * else is checked, and reports every mismatch, not only the first.
          *
          */
         export interface ValidationErrorResponse {
@@ -1598,20 +1839,15 @@ export declare namespace Components {
              * example:
              * Custom event payload failed JSON Schema validation: customer_number must be string, but the value is a number
              */
-            error: /**
-             * example:
-             * Custom event payload failed JSON Schema validation: customer_number must be string, but the value is a number
-             */
-            string | {
-                [name: string]: any;
-            }[];
+            error: string;
             issues?: ValidationIssue[];
         }
         export interface ValidationIssue {
             /**
-             * The rejected or reported value, for example `customer_number`, `contact.email`,
-             * `seed.entity_id` or `schema_fields.customer_number.graph_source`. `<root>` for the
-             * payload as a whole.
+             * The rejected or reported value as a dotted path, for example `customer_number`,
+             * `contact.email`, `seed.entity_id`, `schema_fields.customer_number.graph_source`,
+             * `debounce.quiet_period_seconds` or `cursor.event_id`. `<root>` for the payload, or the
+             * request body, as a whole.
              *
              * example:
              * customer_number
@@ -1664,6 +1900,7 @@ export declare namespace Paths {
         export type RequestBody = /* Complete immutable custom-event v1.0 definition projected from a required entity graph. Publication is a separate conditional action. */ Components.Schemas.CreateCustomEventPayload;
         namespace Responses {
             export type $201 = /* Event configuration with required fields */ Components.Schemas.EventConfig;
+            export type $400 = Components.Responses.InvalidRequest;
             export interface $409 {
             }
         }
@@ -1980,7 +2217,10 @@ export declare namespace Paths {
         export type RequestBody = /* Mutable org activation overlay. Immutable event definition fields are not accepted. */ Components.Schemas.UpdateEventPayload;
         namespace Responses {
             export type $200 = /* Event configuration with required fields */ Components.Schemas.EventConfig;
+            export type $400 = Components.Responses.InvalidRequest;
             export interface $404 {
+            }
+            export interface $409 {
             }
         }
     }
@@ -2008,9 +2248,9 @@ export declare namespace Paths {
             export type $200 = Components.Schemas.PreviewEventResponse;
             export type $400 = /**
              * A rejected request. `issues` lists every problem for clients; `error` summarises them for
-             * people reading the response (payload and definition errors repeat each issue in it). A body
-             * that does not match the request schema is rejected before any of this, with `error` holding
-             * the request validator's own list instead of a string.
+             * people reading the response (request schema, payload and definition errors repeat each
+             * issue in it). A body that does not match the request schema is rejected before anything
+             * else is checked, and reports every mismatch, not only the first.
              *
              */
             Components.Schemas.ValidationErrorResponse;
@@ -2030,9 +2270,9 @@ export declare namespace Paths {
             export type $200 = /* Event configuration with required fields */ Components.Schemas.EventConfig;
             export type $400 = /**
              * A rejected request. `issues` lists every problem for clients; `error` summarises them for
-             * people reading the response (payload and definition errors repeat each issue in it). A body
-             * that does not match the request schema is rejected before any of this, with `error` holding
-             * the request validator's own list instead of a string.
+             * people reading the response (request schema, payload and definition errors repeat each
+             * issue in it). A body that does not match the request schema is rejected before anything
+             * else is checked, and reports every mismatch, not only the first.
              *
              */
             Components.Schemas.ValidationErrorResponse;
@@ -2074,9 +2314,9 @@ export declare namespace Paths {
             Components.Schemas.CustomEventVersionDraft;
             export type $400 = /**
              * A rejected request. `issues` lists every problem for clients; `error` summarises them for
-             * people reading the response (payload and definition errors repeat each issue in it). A body
-             * that does not match the request schema is rejected before any of this, with `error` holding
-             * the request validator's own list instead of a string.
+             * people reading the response (request schema, payload and definition errors repeat each
+             * issue in it). A body that does not match the request schema is rejected before anything
+             * else is checked, and reports every mismatch, not only the first.
              *
              */
             Components.Schemas.ValidationErrorResponse;
@@ -2100,9 +2340,9 @@ export declare namespace Paths {
             export type $200 = /* Event configuration with required fields */ Components.Schemas.EventConfig;
             export type $400 = /**
              * A rejected request. `issues` lists every problem for clients; `error` summarises them for
-             * people reading the response (payload and definition errors repeat each issue in it). A body
-             * that does not match the request schema is rejected before any of this, with `error` holding
-             * the request validator's own list instead of a string.
+             * people reading the response (request schema, payload and definition errors repeat each
+             * issue in it). A body that does not match the request schema is rejected before anything
+             * else is checked, and reports every mismatch, not only the first.
              *
              */
             Components.Schemas.ValidationErrorResponse;
@@ -2170,6 +2410,7 @@ export declare namespace Paths {
                     event_id?: string;
                 } | null;
             }
+            export type $400 = Components.Responses.InvalidRequest;
         }
     }
     namespace SearchEventHistoryV2 {
@@ -2225,6 +2466,7 @@ export declare namespace Paths {
                     event_id?: string;
                 } | null;
             }
+            export type $400 = Components.Responses.InvalidRequest;
         }
     }
     namespace TriggerEvent {
@@ -2251,9 +2493,9 @@ export declare namespace Paths {
             export type $200 = /* Response from triggering an event */ Components.Schemas.TriggerEventResponse;
             export type $400 = /**
              * A rejected request. `issues` lists every problem for clients; `error` summarises them for
-             * people reading the response (payload and definition errors repeat each issue in it). A body
-             * that does not match the request schema is rejected before any of this, with `error` holding
-             * the request validator's own list instead of a string.
+             * people reading the response (request schema, payload and definition errors repeat each
+             * issue in it). A body that does not match the request schema is rejected before anything
+             * else is checked, and reports every mismatch, not only the first.
              *
              */
             Components.Schemas.ValidationErrorResponse;
@@ -2782,11 +3024,13 @@ export type CreateCustomEventPayload = Components.Schemas.CreateCustomEventPaylo
 export type CustomEventLineage = Components.Schemas.CustomEventLineage;
 export type CustomEventVersionDraft = Components.Schemas.CustomEventVersionDraft;
 export type CustomSchemaField = Components.Schemas.CustomSchemaField;
+export type DebounceMetadata = Components.Schemas.DebounceMetadata;
 export type EntityOperationTrigger = Components.Schemas.EntityOperationTrigger;
 export type Event = Components.Schemas.Event;
 export type EventAttachment = Components.Schemas.EventAttachment;
 export type EventConfig = Components.Schemas.EventConfig;
 export type EventConfigBase = Components.Schemas.EventConfigBase;
+export type EventDebounce = Components.Schemas.EventDebounce;
 export type EventJsonSchema = Components.Schemas.EventJsonSchema;
 export type EventMapping = Components.Schemas.EventMapping;
 export type EventSummary = Components.Schemas.EventSummary;
@@ -2797,6 +3041,7 @@ export type GraphDefinition = Components.Schemas.GraphDefinition;
 export type GraphEdge = Components.Schemas.GraphEdge;
 export type GraphNode = Components.Schemas.GraphNode;
 export type InlineDowngradeStep = Components.Schemas.InlineDowngradeStep;
+export type OnDemandSync = Components.Schemas.OnDemandSync;
 export type PreviewEventResponse = Components.Schemas.PreviewEventResponse;
 export type PrimitiveField = Components.Schemas.PrimitiveField;
 export type PublishCustomEventPayload = Components.Schemas.PublishCustomEventPayload;
