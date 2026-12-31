@@ -17,16 +17,15 @@
     {
       "name": "Public Journey Sessions",
       "description": "Journey Sessions of visitors nobody knows yet, held by a secret"
+    },
+    {
+      "name": "Journey Session Reviews",
+      "description": "Journey Sessions a flow's task hands over for review instead of submitting them, the session revisions they are frozen as, and their review"
     }
   ],
   "security": [
     {
       "PortalAuth": []
-    }
-  ],
-  "servers": [
-    {
-      "url": "https://journey-session.sls.epilot.io"
     }
   ],
   "paths": {
@@ -113,6 +112,9 @@
           "409": {
             "$ref": "#/components/responses/JourneyInactive"
           },
+          "413": {
+            "$ref": "#/components/responses/SessionTooLarge"
+          },
           "422": {
             "$ref": "#/components/responses/JourneyNotSupported"
           },
@@ -135,7 +137,7 @@
           }
         ],
         "summary": "listJourneySessions",
-        "description": "Lists the Journey Sessions of the customer who is logged in that can still be carried on, the one changed last first.",
+        "description": "Lists the Journey Sessions of the customer who is logged in that can still be carried on, the one changed last first. With entity_id, lists instead every Journey Session attached to that entity (filtered by journey_id where given), whatever its status, where the customer's portal lets them read the entity and the journey's organisation reviews Journey Sessions (`journey-session-reviews`); a portal token of a contact who was only identified lists none.",
         "tags": [
           "Journey Sessions"
         ],
@@ -146,6 +148,15 @@
             "description": "Lists the Journey Sessions on this journey only.",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "entity_id",
+            "in": "query",
+            "description": "Lists the Journey Sessions attached to this entity.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -227,6 +238,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
           "410": {
             "$ref": "#/components/responses/HandoffGone"
           },
@@ -242,10 +256,83 @@
         }
       }
     },
+    "/v1/journey_sessions/open_for_task": {
+      "post": {
+        "operationId": "openJourneySessionForTask",
+        "x-epilot-permissions": [
+          {
+            "access": "portal"
+          }
+        ],
+        "summary": "openJourneySessionForTask",
+        "description": "Opens the Journey Session of a flow's journey task for the customer the task is assigned to, and returns a handoff link that opens it in the Journey App. The task is read from the Flows API by this API itself, with a token the internal-auth API issued it for the customer's organisation: it must be one of the flow's current tasks, pending, in progress or waiting for a journey submission (`task_not_open`), run a journey a person runs and be assigned to the customer's portal user. A task that was closed, by itself or with its flow, or reopened without taking the flow back to it, still opens a session that waits for its review or, unless the flow's correction rounds ran out, for corrections, and has an approved one submitted that was not submitted yet. Its `mode` decides whether the session is opened to be filled in (or corrected) or to be reviewed. The flow has one Journey Session for each journey, which its first task starts, attached to the flow's entity the journey names (`sessionAttachment`); the customer's portal must let them read that entity. A session whose latest session revision waits for its review is not filled in (`awaiting_review`), one that waits for corrections is not reviewed (`awaiting_corrections`), one with nothing handed over is not reviewed (`nothing_to_review`), and an approved one is opened no more (`session_approved`). Where the session was handed over from this very task, or decided in it, the flow may never have heard of it, so it is told again, and the task is refused all the same: the flow moves on a moment later. Once the task is assigned to someone else, the next change by whoever opened it before is refused (`not_found`), which ends their lease. Needs `journey-session-reviews` on for the journey's organisation (`feature_disabled`). A portal token of a contact who was only identified is refused.",
+        "tags": [
+          "Journey Session Reviews"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskToOpen"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The link that opens the Journey Session in the Journey App",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ContextNotAccepted"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReviewForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/TaskNotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReviewConflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/SessionTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/NotAJourneyTask"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/SubmissionNotCopied"
+          },
+          "504": {
+            "$ref": "#/components/responses/UpstreamTimeout"
+          }
+        }
+      }
+    },
     "/v1/journey_sessions/{session_id}": {
       "parameters": [
         {
           "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
@@ -259,6 +346,11 @@
         "description": "Returns what a Journey Session of the customer who is logged in shows or asks now.",
         "tags": [
           "Journey Sessions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
         ],
         "responses": {
           "200": {
@@ -283,6 +375,12 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
@@ -302,14 +400,9 @@
           }
         ],
         "summary": "discardJourneySession",
-        "description": "Discards a Journey Session of the customer who is logged in. Its answers are deleted at once. What stays is that there was a session, where it stood and when it was discarded. While the session is handed over to a browser, only that browser can discard it, with its lease.",
+        "description": "Discards a Journey Session of the customer who is logged in. Its answers are deleted at once. What stays is that there was a session, where it stood and when it was discarded. While the session is handed over to a browser, only that browser can discard it, with its lease. A Journey Session handed over for review is not discarded, by its reviewer or by whoever handed it over.",
         "tags": [
           "Journey Sessions"
-        ],
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HandoffLease"
-          }
         ],
         "responses": {
           "204": {
@@ -365,9 +458,14 @@
           }
         ],
         "summary": "sendJourneySessionCommand",
-        "description": "Does what the customer who is logged in wants to do in their Journey Session: answer, continue, go back or submit. The response says what to show or ask next and what is wrong with what was entered. A command that is held back changes nothing, apart from a submit held back by an earlier step, which takes the visitor back to that step.",
+        "description": "Does what the customer who is logged in wants to do in their Journey Session: answer, continue, go back or submit. The response says what to show or ask next and what is wrong with what was entered. A command that is held back changes nothing, apart from a submit held back by an earlier step, which takes the visitor back to that step. A submit that hands the Journey Session over for review keeps a session revision and tells the flow's task; sent again while the session waits for its review, it answers as the first and tells the task again. A submit after a change that was made once the submission had been sent is not sent as another: the `submission_failed` issue says that an earlier version was sent.",
         "tags": [
           "Journey Sessions"
+        ],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
         ],
         "requestBody": {
           "required": true,
@@ -405,11 +503,23 @@
           "409": {
             "$ref": "#/components/responses/SessionChangedOrJourneyInactive"
           },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
+          "413": {
+            "$ref": "#/components/responses/SessionOrRevisionTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/HandoverRefused"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
           "502": {
             "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/SubmissionNotCopied"
           },
           "504": {
             "$ref": "#/components/responses/UpstreamTimeout"
@@ -431,7 +541,7 @@
           }
         ],
         "summary": "handOffJourneySession",
-        "description": "Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Only the customer who owns the session can open it, signed in in that browser. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.",
+        "description": "Hands the rest of a Journey Session of the customer who is logged in over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Only the customer who owns the session can open it, signed in in that browser. From then on the browser holds the session until it is finished or its lease ends, two hours after the browser opened or last saved it: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.",
         "tags": [
           "Journey Sessions"
         ],
@@ -473,6 +583,58 @@
         }
       }
     },
+    "/v1/journey_sessions/{session_id}/handoff/return": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
+        }
+      ],
+      "post": {
+        "operationId": "returnJourneySessionHandoff",
+        "x-epilot-permissions": [
+          {
+            "access": "portal"
+          }
+        ],
+        "summary": "returnJourneySessionHandoff",
+        "description": "Gives a Journey Session handed over to a browser back at once, instead of when the handoff's lease ends, so that the caller who handed it over can carry on. The browser that holds it does so after its last save, and the customer who owns the session does so to carry on without that browser. Neither the handoff's link nor its lease opens the session afterwards: a browser that still saves or submits with the lease gets 409 session_changed. Answers 204 too where no handoff is running.",
+        "tags": [
+          "Journey Sessions"
+        ],
+        "responses": {
+          "204": {
+            "description": "No browser holds the Journey Session any more"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SessionChanged"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "504": {
+            "$ref": "#/components/responses/UpstreamTimeout"
+          }
+        }
+      }
+    },
     "/v1/journey_sessions/{session_id}/blocks/{block_id}/records": {
       "parameters": [
         {
@@ -480,6 +642,9 @@
         },
         {
           "$ref": "#/components/parameters/BlockId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
@@ -525,6 +690,12 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
@@ -544,6 +715,9 @@
         },
         {
           "$ref": "#/components/parameters/BlockId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
@@ -592,6 +766,12 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
@@ -611,6 +791,9 @@
         },
         {
           "$ref": "#/components/parameters/BlockId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
@@ -647,6 +830,12 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -707,6 +896,12 @@
           "409": {
             "$ref": "#/components/responses/SessionChangedOrJourneyInactive"
           },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
+          "413": {
+            "$ref": "#/components/responses/SessionTooLarge"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
@@ -736,7 +931,7 @@
           }
         ],
         "summary": "saveJourneySessionProgress",
-        "description": "Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the progress as its engine saves it, under an ID it chose. A session that is not there yet is created and is the customer's from then on; one that is there is replaced, if it is theirs. The progress is only kept if this API's own engine can resume it on the journey it names. The entities it was opened for are loaded again as the customer, and the progress is refused with context_entity_not_found where one cannot be.",
+        "description": "Saves the progress of a Journey Session that a surface runs itself with the Journey Engine, such as the Journey App in a browser, for the customer who is logged in. The surface sends the progress as its engine saves it, under an ID it chose. A session that is not there yet is created and is the customer's from then on; one that is there is replaced, if it is theirs. The progress is only kept if this API's own engine can resume it on the journey it names. The entities it was opened for are loaded again as the customer, and the progress is refused with context_entity_not_found where one cannot be. A session opened for a flow's task keeps the context the flow opened it with, whichever the surface sends.",
         "tags": [
           "Journey Sessions"
         ],
@@ -776,6 +971,9 @@
           "409": {
             "$ref": "#/components/responses/SessionChangedOrJourneyInactive"
           },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
           "413": {
             "$ref": "#/components/responses/SessionTooLarge"
           },
@@ -801,7 +999,7 @@
           }
         ],
         "summary": "getJourneySessionProgress",
-        "description": "Returns the progress of a Journey Session of the customer who is logged in, as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.",
+        "description": "Returns the progress of a Journey Session of the customer who is logged in, as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well. Whoever holds the lease a flow's task gave gets what it was opened for too, with the flags as they are now.",
         "tags": [
           "Journey Sessions"
         ],
@@ -828,11 +1026,300 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
           "502": {
             "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "504": {
+            "$ref": "#/components/responses/UpstreamTimeout"
+          }
+        }
+      }
+    },
+    "/v1/journey_sessions/{session_id}/revisions": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
+        }
+      ],
+      "get": {
+        "operationId": "listJourneySessionRevisions",
+        "x-epilot-permissions": [
+          {
+            "access": "portal"
+          }
+        ],
+        "summary": "listJourneySessionRevisions",
+        "description": "Lists the session revisions of a Journey Session, the oldest first, without their progress, for a customer whose portal lets them read the entity the session is attached to, or who holds the session.",
+        "tags": [
+          "Journey Session Reviews"
+        ],
+        "responses": {
+          "200": {
+            "description": "The session revisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRevisionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReviewForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "504": {
+            "$ref": "#/components/responses/UpstreamTimeout"
+          }
+        }
+      }
+    },
+    "/v1/journey_sessions/{session_id}/revisions/{session_revision_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionRevisionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
+        }
+      ],
+      "get": {
+        "operationId": "getJourneySessionRevision",
+        "x-epilot-permissions": [
+          {
+            "access": "portal"
+          }
+        ],
+        "summary": "getJourneySessionRevision",
+        "description": "Returns a session revision with its progress and the answers that changed since the session revision before it, for a customer whose portal lets them read the entity the session is attached to, or who holds the session.",
+        "tags": [
+          "Journey Session Reviews"
+        ],
+        "responses": {
+          "200": {
+            "description": "The session revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionRevisionDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReviewForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "504": {
+            "$ref": "#/components/responses/UpstreamTimeout"
+          }
+        }
+      }
+    },
+    "/v1/journey_sessions/{session_id}/revisions/{session_revision_id}/flags": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionRevisionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionSecret"
+        }
+      ],
+      "put": {
+        "operationId": "setJourneySessionRevisionFlags",
+        "x-epilot-permissions": [
+          {
+            "access": "portal"
+          }
+        ],
+        "summary": "setJourneySessionRevisionFlags",
+        "description": "Replaces the flags of the session revision under review, each a comment on an answer, for the reviewer who holds the lease of a handoff opened for its review. A flag that stays as it was keeps who set it and when. The flags are a draft that only the reviewer sees until the decision. Nobody flags what they handed over themselves (`own_handover`).",
+        "tags": [
+          "Journey Session Reviews"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FlagsToSet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session revision as it is kept now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedRevision"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReviewForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReviewConflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
+          "413": {
+            "$ref": "#/components/responses/RevisionTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/ReviewNotAccepted"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "504": {
+            "$ref": "#/components/responses/UpstreamTimeout"
+          }
+        }
+      }
+    },
+    "/v1/journey_sessions/{session_id}/revisions/{session_revision_id}/decision": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionRevisionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionSecret"
+        }
+      ],
+      "post": {
+        "operationId": "decideJourneySessionRevision",
+        "x-epilot-permissions": [
+          {
+            "access": "portal"
+          }
+        ],
+        "summary": "decideJourneySessionRevision",
+        "description": "Decides on the session revision under review, for the reviewer who holds the lease of a handoff opened for its review, unless they handed it over themselves (`own_handover`): approves it, which needs no flag left (`review_has_flags`), or asks for corrections, which needs at least one flag (`flags_required`). The flow's review task is completed by an event with the decision as its outcome. An approval is submitted by the flow while that task is open, and right away where the task or its flow was closed in the meantime, unless the task says that an approval submits nothing. Where an answer no longer fits by then, the session revision waits for its review again with that answer flagged (`returned_to_review`). The same decision sent again by the reviewer answers as the first and tells the flow again.",
+        "tags": [
+          "Journey Session Reviews"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionToTake"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The session revision as it is kept now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewedRevision"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/ReviewForbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReviewConflict"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
+          "413": {
+            "$ref": "#/components/responses/SessionOrRevisionTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/DecisionNotAccepted"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/SubmissionNotCopied"
           },
           "504": {
             "$ref": "#/components/responses/UpstreamTimeout"
@@ -849,6 +1336,14 @@
           "Public Journey Sessions"
         ],
         "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AiAgentId"
+          },
+          {
+            "$ref": "#/components/parameters/ConversationId"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -881,6 +1376,9 @@
           },
           "409": {
             "$ref": "#/components/responses/JourneyInactive"
+          },
+          "413": {
+            "$ref": "#/components/responses/SessionTooLarge"
           },
           "422": {
             "$ref": "#/components/responses/JourneyNotSupported"
@@ -936,6 +1434,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
           "410": {
             "$ref": "#/components/responses/HandoffGone"
           },
@@ -968,6 +1469,11 @@
           "Public Journey Sessions"
         ],
         "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The Journey Session as it stands",
@@ -987,6 +1493,12 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -1039,16 +1551,27 @@
         },
         {
           "$ref": "#/components/parameters/SessionSecret"
+        },
+        {
+          "$ref": "#/components/parameters/AiAgentId"
+        },
+        {
+          "$ref": "#/components/parameters/ConversationId"
         }
       ],
       "post": {
         "operationId": "sendPublicJourneySessionCommand",
         "summary": "sendPublicJourneySessionCommand",
-        "description": "Does what whoever holds the secret wants to do in a Journey Session: answer, continue, go back or submit. The response says what to show or ask next and what is wrong with what was entered. A command that is held back changes nothing, apart from a submit held back by an earlier step, which takes the visitor back to that step.",
+        "description": "Does what whoever holds the secret wants to do in a Journey Session: answer, continue, go back or submit. The response says what to show or ask next and what is wrong with what was entered. A command that is held back changes nothing, apart from a submit held back by an earlier step, which takes the visitor back to that step. A submit after a change that was made once the submission had been sent is not sent as another: the `submission_failed` issue says that an earlier version was sent.",
         "tags": [
           "Public Journey Sessions"
         ],
         "security": [],
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1082,11 +1605,23 @@
           "409": {
             "$ref": "#/components/responses/SessionChangedOrJourneyInactive"
           },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
+          "413": {
+            "$ref": "#/components/responses/SessionOrRevisionTooLarge"
+          },
+          "422": {
+            "$ref": "#/components/responses/HandoverRefused"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
           "502": {
             "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "503": {
+            "$ref": "#/components/responses/SubmissionNotCopied"
           },
           "504": {
             "$ref": "#/components/responses/UpstreamTimeout"
@@ -1144,6 +1679,9 @@
           "409": {
             "$ref": "#/components/responses/SessionChangedOrJourneyInactive"
           },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
           "413": {
             "$ref": "#/components/responses/SessionTooLarge"
           },
@@ -1186,6 +1724,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
@@ -1210,7 +1751,7 @@
       "post": {
         "operationId": "handOffPublicJourneySession",
         "summary": "handOffPublicJourneySession",
-        "description": "Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Whoever opens it first carries the session on there. From then on the browser holds the session until it is finished or its lease ends after 2 hours: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.",
+        "description": "Hands the rest of a Journey Session held by its secret over to the Journey App in a browser, for a step with a block that needs a screen (`needsScreen`), such as a signature. Returns a link to open within 30 minutes, once. Whoever opens it first carries the session on there. From then on the browser holds the session until it is finished or its lease ends, two hours after the browser opened or last saved it: commands, identify and progress saves from anyone else get 409 handed_off, and reading still works, so the caller can follow it until its status is finished. A new handoff replaces one nobody opened yet. A finished session is not handed over.",
         "tags": [
           "Public Journey Sessions"
         ],
@@ -1234,6 +1775,48 @@
           },
           "409": {
             "$ref": "#/components/responses/HandedOffOrFinished"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "$ref": "#/components/responses/UpstreamFailed"
+          },
+          "504": {
+            "$ref": "#/components/responses/UpstreamTimeout"
+          }
+        }
+      }
+    },
+    "/v1/journey_sessions/public/{session_id}/handoff/return": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionSecret"
+        }
+      ],
+      "post": {
+        "operationId": "returnPublicJourneySessionHandoff",
+        "summary": "returnPublicJourneySessionHandoff",
+        "description": "Gives a Journey Session handed over to a browser back at once, instead of when the handoff's lease ends, so that whoever handed it over can carry on. The browser that holds it does so with the lease after its last save, and whoever has the session's own secret does so to carry on without that browser. Neither the handoff's link nor its lease opens the session afterwards: a browser that still saves or submits with the lease gets 409 session_changed. Answers 204 too where no handoff is running.",
+        "tags": [
+          "Public Journey Sessions"
+        ],
+        "security": [],
+        "responses": {
+          "204": {
+            "description": "No browser holds the Journey Session any more"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SessionChanged"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -1294,6 +1877,12 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -1358,6 +1947,12 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
@@ -1410,6 +2005,12 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/SessionSchemaTooNew"
+          },
+          "410": {
+            "$ref": "#/components/responses/JourneyVersionGone"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
@@ -1434,6 +2035,15 @@
     "parameters": {
       "SessionId": {
         "name": "session_id",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "SessionRevisionId": {
+        "name": "session_revision_id",
         "in": "path",
         "required": true,
         "schema": {
@@ -1488,6 +2098,17 @@
           "minimum": 0
         }
       },
+      "Include": {
+        "name": "include",
+        "in": "query",
+        "description": "What the response holds in addition: `questions` adds every question of the whole journey, with how its answer stands. They take longer to work out than the rest, so ask for them only where they are used.",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "questions"
+          ]
+        }
+      },
       "SessionSecret": {
         "name": "x-journey-session-secret",
         "in": "header",
@@ -1501,7 +2122,7 @@
       "AiAgentId": {
         "name": "x-epilot-ai-agent-id",
         "in": "header",
-        "description": "The AI agent that acts for the customer, such as Portal Chat's agent. What it does is recorded as the AI agent's, as the caller says, and the submission names it among who acted.",
+        "description": "The AI agent that acts for the customer or visitor, such as Portal Chat's agent. What it does is recorded as the AI agent's, as the caller says, and the submission names it among who acted.",
         "schema": {
           "type": "string",
           "minLength": 1,
@@ -1511,7 +2132,7 @@
       "ConversationId": {
         "name": "x-epilot-conversation-id",
         "in": "header",
-        "description": "The conversation the customer acts in, such as a Portal Chat conversation. A submission sent on this request carries it as `journey_conversation_id`, as the caller says.",
+        "description": "The conversation the customer or visitor acts in, such as a Portal Chat conversation. A submission sent on this request carries it as `journey_conversation_id`, as the caller says, and as `chat_conversation_id`, by which the chat's tickets are linked to it.",
         "schema": {
           "type": "string",
           "minLength": 1,
@@ -1540,7 +2161,7 @@
         }
       },
       "Unauthorized": {
-        "description": "The request has no valid portal token.",
+        "description": "The request has no valid token.",
         "content": {
           "application/json": {
             "schema": {
@@ -1565,7 +2186,17 @@
         }
       },
       "UpstreamFailed": {
-        "description": "An epilot API this one calls failed (`upstream_failed`). Trying again may succeed.",
+        "description": "An epilot API this one calls failed (`upstream_failed`). Or the event bus did not take what a handover or a review decision tells the flow (`event_not_published`): the Journey Session is kept as it is now, and the same submit or decision sent again, or the flow's task opened again, tells the flow again. Trying again may succeed.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "SubmissionNotCopied": {
+        "description": "A copy of the submission could not be kept, which comes before sending it, so nothing was sent (`submission_not_copied`). The Journey Session is as it was. Trying again may succeed.",
         "content": {
           "application/json": {
             "schema": {
@@ -1645,7 +2276,7 @@
         }
       },
       "Forbidden": {
-        "description": "Nobody is logged in, or their token names no customer.",
+        "description": "Nobody is logged in, or their token cannot call this operation.",
         "content": {
           "application/json": {
             "schema": {
@@ -1665,7 +2296,7 @@
         }
       },
       "SessionTooLarge": {
-        "description": "The progress is too large to keep (`session_too_large`). Nothing was kept: send the submission another way.",
+        "description": "The Journey Session is too large to keep (`session_too_large`). The request sent no submission and changed nothing that was kept before.",
         "content": {
           "application/json": {
             "schema": {
@@ -1675,7 +2306,7 @@
         }
       },
       "ProgressNotResumable": {
-        "description": "The progress cannot be resumed on the journey it names, and was not kept.",
+        "description": "The progress cannot be resumed on the journey it names, or an epilot API turned down what the journey needs for that (`progress_not_resumable`), or it names other handovers for review than the Journey Session has (`handover_requires_submit`): only a submit command hands a Journey Session over. It was not kept.",
         "content": {
           "application/json": {
             "schema": {
@@ -1714,8 +2345,28 @@
           }
         }
       },
+      "JourneyVersionGone": {
+        "description": "The version of the journey the Journey Session was started on is gone, though the journey is not (`journey_version_gone`). No other version stands in for it: the session is kept as it is, can still be read as progress and discarded, and a new one starts on the current version.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "SessionSchemaTooNew": {
+        "description": "A newer release stored the Journey Session, in a format this one does not know (`session_schema_too_new`), as happens after a rollback. It is left as it is.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
       "SessionChangedOrJourneyInactive": {
-        "description": "Someone else changed the Journey Session in the meantime (`session_changed`): read it again. Or its journey is deactivated (`journey_inactive`): the session is kept as it is, can still be read and discarded, and can be carried on once the journey is active again. Or it is handed over to a browser (`handed_off`): it can be read, and changes there until it is finished or the handoff's lease ends.",
+        "description": "Someone else changed the Journey Session in the meantime (`session_changed`): read it again. Or its progress is saved once it is finished (`session_finished`): save another run of the journey under an ID of its own. Or its progress names another single-use link than the one it was opened from (`opened_from_another_link`): save it under an ID of its own. Or its progress names another version of the journey than the one it was started on, or none (`session_on_another_version`): the session keeps its version, so go on from its saved progress on that version, or save the other run under an ID of its own. Or its journey is deactivated (`journey_inactive`): the session is kept as it is, can still be read and discarded, and can be carried on once the journey is active again. Or it is handed over to a browser (`handed_off`): it can be read, and changes there until it is finished or the handoff's lease ends. Or, where the journey's organisation reviews Journey Sessions, the decision on its latest session revision leaves its answers as they are: it waits for its review (`awaiting_review`) or for corrections (`awaiting_corrections`), there is nothing to review (`nothing_to_review`), it is approved (`session_approved`), or the caller reviews it (`read_only_review`). Or a newer release stored the Journey Session (`session_schema_too_new`): it is left as it is.",
         "content": {
           "application/json": {
             "schema": {
@@ -1725,7 +2376,7 @@
         }
       },
       "HandedOffOrFinished": {
-        "description": "The Journey Session is handed over to a browser that opened it (`handed_off`): only the browser changes it until it is finished or the handoff's lease ends. Or it is finished (`session_finished`): there is nothing left to hand over.",
+        "description": "The Journey Session is handed over to a browser that opened it (`handed_off`): only the browser changes it until it is finished or the handoff's lease ends. Or it is finished (`session_finished`): there is nothing left to hand over. Or a newer release stored the Journey Session (`session_schema_too_new`): it is left as it is.",
         "content": {
           "application/json": {
             "schema": {
@@ -1735,7 +2386,104 @@
         }
       },
       "SessionChangedOrHandedOff": {
-        "description": "Someone else changed the Journey Session in the meantime (`session_changed`): read it again. Or it is handed over to a browser that opened it (`handed_off`): only the browser discards it until it is finished or the handoff's lease ends.",
+        "description": "Someone else changed the Journey Session in the meantime (`session_changed`): read it again. Or it is handed over to a browser that opened it (`handed_off`): only the browser discards it until it is finished or the handoff's lease ends. Or it was handed over for review, and its flow reviews it (`awaiting_review`), has it corrected (`awaiting_corrections`) or submits it (`session_approved`). Or a newer release stored the Journey Session (`session_schema_too_new`): it is left as it is.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ReviewForbidden": {
+        "description": "Nobody is logged in, or the token names no customer or service (`forbidden`). Or the journey's organisation does not review Journey Sessions (`feature_disabled`), the task is not assigned to the customer (`task_not_assigned`), their portal does not let them read the entity the session is attached to (`entity_access_denied`), or they flag or decide on a session revision they handed over themselves (`own_handover`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "TaskNotFound": {
+        "description": "There is no such flow, task or journey for the customer (`task_not_found`, `not_found`), or the flow has no entity the journey attaches its sessions to, or one that cannot be loaded as the customer (`context_entity_not_found`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "NotAJourneyTask": {
+        "description": "The task runs no journey a person runs (`not_a_journey_task`), or the journey has blocks the Journey Engine cannot act for yet (`journey_not_supported`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ReviewConflict": {
+        "description": "The decision on the latest session revision leaves nothing to do here: it waits for its review (`awaiting_review`), for corrections (`awaiting_corrections`), there is nothing to review (`nothing_to_review`), it is approved and opened no more (`session_approved`), it is not approved (`not_approved`), or an approval leaves answers flagged (`review_has_flags`). Or the task is not one the flow is at, or not open to work on, such as done, on hold or failed (`task_not_open`), the Journey Session was submitted (`session_finished`), the journey is deactivated (`journey_inactive`), or someone else changed the Journey Session in the meantime (`session_changed`). Or a newer release stored the Journey Session (`session_schema_too_new`): it is left as it is.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ReviewNotAccepted": {
+        "description": "A session revision takes at most 50 flags (`too_many_flags`).",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "DecisionNotAccepted": {
+        "description": "Asking for corrections needs a flag (`flags_required`). Or an approval was to be submitted right away, but answers no longer fit (`returned_to_review`) or the submission was refused (`submission_refused`): `issues` says why.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/Error"
+                },
+                {
+                  "$ref": "#/components/schemas/JourneyNotSupported"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "RevisionTooLarge": {
+        "description": "The session revision the request would keep, its answers and flags, is too large for the Journey Session API to keep (`revision_too_large`). Nothing was kept.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "SessionOrRevisionTooLarge": {
+        "description": "The Journey Session (`session_too_large`), or the session revision a submit would hand over (`revision_too_large`), is too large to keep. The request sent no submission and changed nothing that was kept before.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "HandoverRefused": {
+        "description": "The submit hands the Journey Session over for review, which only a Journey Session a flow's task opened can be: no task would review any other (`handover_without_flow_task`). Nothing was kept.",
         "content": {
           "application/json": {
             "schema": {
@@ -1851,6 +2599,16 @@
             "description": "The answers by block ID, required for an answer command. Each answer takes the shape its block's `answer` in the view describes; a block without one takes no answer. The Journey Engine checks every answer against the journey's rules as well. A block on another step can be answered too: the engine completes and checks that answer once the visitor is on its step.",
             "type": "object",
             "additionalProperties": true
+          },
+          "analytics_session_id": {
+            "description": "The visit the journey statistics know the caller by. Sent with a submit that hands the Journey Session over for review, the submission is counted for this visit once it is approved and sent.",
+            "type": "string",
+            "format": "uuid"
+          },
+          "last_seen_save_count": {
+            "description": "The `save_count` of the Journey Session as the caller last saw it. Where the session was saved since, the command is refused with session_changed and does nothing. Left out, the command is carried out on the session however often it was saved since.",
+            "type": "integer",
+            "minimum": 1
           }
         }
       },
@@ -1860,7 +2618,7 @@
           "id",
           "journey_id",
           "status",
-          "version",
+          "save_count",
           "started_at",
           "changed_at",
           "expires_at",
@@ -1887,8 +2645,8 @@
               "discarded"
             ]
           },
-          "version": {
-            "description": "Counts the changes to the Journey Session.",
+          "save_count": {
+            "description": "How often the Journey Session was saved, by anyone, whether or not its answers changed.",
             "type": "integer"
           },
           "started_at": {
@@ -1904,7 +2662,7 @@
             "format": "date-time"
           },
           "expires_at": {
-            "description": "When the answers of the Journey Session are deleted, unless it changes before.",
+            "description": "When the answers of the Journey Session are deleted, unless it changes before: at the latest seven days after its last submission was created, once it is finished and all it submitted is known to be created. While one of its submissions has failed, they are kept whatever this says.",
             "type": "string",
             "format": "date-time"
           },
@@ -1917,6 +2675,361 @@
           },
           "handoff": {
             "$ref": "#/components/schemas/Handoff"
+          },
+          "attached_entity": {
+            "$ref": "#/components/schemas/AttachedEntity"
+          },
+          "flow": {
+            "$ref": "#/components/schemas/SessionFlow"
+          },
+          "latest_revision": {
+            "$ref": "#/components/schemas/RevisionSummary"
+          }
+        }
+      },
+      "AttachedEntity": {
+        "description": "The entity the Journey Session is attached to, the one the journey's `sessionAttachment` context parameter loads. Absent, the session belongs to its customer.",
+        "type": "object",
+        "required": [
+          "entity_id",
+          "schema"
+        ],
+        "properties": {
+          "entity_id": {
+            "type": "string"
+          },
+          "schema": {
+            "type": "string"
+          }
+        }
+      },
+      "SessionFlow": {
+        "description": "The flow the Journey Session runs in, for a session opened for a task.",
+        "type": "object",
+        "required": [
+          "execution_id",
+          "journey_id",
+          "task_id"
+        ],
+        "properties": {
+          "execution_id": {
+            "type": "string"
+          },
+          "journey_id": {
+            "type": "string"
+          },
+          "task_id": {
+            "description": "The task the session was opened for last.",
+            "type": "string"
+          }
+        }
+      },
+      "RevisionSummary": {
+        "description": "The latest session revision of the Journey Session. While it waits for its review or for corrections, the answers are kept whatever `expires_at` says.",
+        "type": "object",
+        "required": [
+          "session_revision_id",
+          "decision",
+          "flag_count"
+        ],
+        "properties": {
+          "session_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
+          "flag_count": {
+            "description": "How many flags the session revision was decided with, and 0 while it waits for its review.",
+            "type": "integer"
+          }
+        }
+      },
+      "ReviewDecision": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "changes_requested",
+          "approved"
+        ]
+      },
+      "SessionRevision": {
+        "description": "A Journey Session as it stood when it was handed over for review, which never changes but for its review.",
+        "type": "object",
+        "required": [
+          "session_revision_id",
+          "session_id",
+          "created_at",
+          "created_by",
+          "step_id",
+          "decision",
+          "flags"
+        ],
+        "properties": {
+          "session_revision_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "step_id": {
+            "description": "The step the session was handed over from.",
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ReviewDecision"
+          },
+          "decided_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decided_by": {
+            "type": "string"
+          },
+          "flags": {
+            "description": "The flags the session revision was decided with. Before the decision they are a draft that only the reviewer who holds the lease sees, and empty for everyone else.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionFlag"
+            }
+          }
+        }
+      },
+      "RevisionFlag": {
+        "type": "object",
+        "required": [
+          "block_id",
+          "step_id",
+          "comment",
+          "by",
+          "at"
+        ],
+        "properties": {
+          "block_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string",
+            "description": "Who set the flag: a reviewer, or `system` where the answer no longer fitted when the approved session revision was submitted."
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SessionRevisionDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SessionRevision"
+          },
+          {
+            "type": "object",
+            "required": [
+              "progress",
+              "changes"
+            ],
+            "properties": {
+              "progress": {
+                "type": "object",
+                "additionalProperties": true,
+                "description": "The Journey Session's progress as the Journey Engine saved it then."
+              },
+              "changes": {
+                "description": "The answers that changed since the session revision before, an answer given or removed included. None for the first.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/AnswerChange"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "AnswerChange": {
+        "type": "object",
+        "required": [
+          "block_id",
+          "before",
+          "after"
+        ],
+        "properties": {
+          "block_id": {
+            "type": "string"
+          },
+          "step_id": {
+            "description": "The step the block was answered on, where the session recorded it. In a history, it is else the step the journey has the block on, where its version still exists.",
+            "type": "string"
+          },
+          "before": {
+            "description": "The answer before, or null where there was none."
+          },
+          "after": {
+            "description": "The answer now, or null where it was removed."
+          }
+        }
+      },
+      "SessionRevisionList": {
+        "type": "object",
+        "required": [
+          "results"
+        ],
+        "properties": {
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SessionRevision"
+            }
+          }
+        }
+      },
+      "ReviewedRevision": {
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "properties": {
+          "revision": {
+            "$ref": "#/components/schemas/SessionRevision"
+          }
+        }
+      },
+      "FlagsToSet": {
+        "type": "object",
+        "required": [
+          "flags"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "flags": {
+            "description": "The flags, at most 50 (`too_many_flags`).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "block_id",
+                "step_id",
+                "comment"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "block_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "step_id": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "comment": {
+                  "type": "string",
+                  "description": "The reviewer's annotation, which may be empty.",
+                  "maxLength": 1000
+                }
+              }
+            }
+          }
+        }
+      },
+      "DecisionToTake": {
+        "type": "object",
+        "required": [
+          "decision"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "changes_requested"
+            ]
+          }
+        }
+      },
+      "TaskToOpen": {
+        "type": "object",
+        "required": [
+          "flow_execution_id",
+          "task_id"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "flow_execution_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "task_id": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "OpenedReview": {
+        "description": "What a handoff a flow's task gave was opened for: the mode, the flags to show, as the Journey Engine takes them on resume, and the session revision under review or to correct.",
+        "type": "object",
+        "required": [
+          "mode",
+          "flags",
+          "own_handover"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "fill",
+              "review"
+            ]
+          },
+          "own_handover": {
+            "description": "Whether the customer reviews a session revision they handed over themselves, which they may neither flag nor decide on (`own_handover`) and whose flags they do not see. Always false to fill in.",
+            "type": "boolean"
+          },
+          "flags": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "blockId",
+                "stepId",
+                "comment"
+              ],
+              "properties": {
+                "blockId": {
+                  "type": "string"
+                },
+                "stepId": {
+                  "type": "string"
+                },
+                "comment": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "message": {
+            "description": "What whoever sent the session back in 360 says about it.",
+            "type": "string"
+          },
+          "session_revision_id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -2003,8 +3116,25 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/SubmissionState"
+          },
+          "submission_id": {
+            "description": "The ID of the submission's entity, once it is created.",
+            "type": "string"
           }
         }
+      },
+      "SubmissionState": {
+        "description": "What became of a submission this API sent. `submitting`: accepted and not created yet. `created`: created. `not_created`: failed, with nothing created. `unclear`: failed, or not heard of for ten minutes, and it may have been created. Absent for one a browser sent, one sent before this was recorded, and in the answer to the submit itself.",
+        "type": "string",
+        "enum": [
+          "submitting",
+          "created",
+          "not_created",
+          "unclear"
+        ]
       },
       "ChoiceOptionsPage": {
         "type": "object",
@@ -2098,6 +3228,14 @@
             "items": {
               "$ref": "#/components/schemas/Issue"
             }
+          },
+          "questions": {
+            "description": "Set where the request asks for them with `include=questions`. After a command they are those of the Journey Session as it was saved. While nobody has signed in on a journey with a login, everything after the login is not decided yet and lacks what only a customer may see. They are missing after a command where they could not be worked out, which does not undo the command: read the Journey Session to get them.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Questions"
+              }
+            ]
           }
         }
       },
@@ -2117,10 +3255,16 @@
             "additionalProperties": true,
             "description": "The Journey Session's progress as the Journey Engine saves it: its answers, its path and what it submitted."
           },
-          "base_version": {
-            "description": "The version of the Journey Session the progress is based on. Where it changed since, the progress is refused with session_changed. Left out, the progress replaces the session whatever its version.",
+          "last_seen_save_count": {
+            "description": "The `save_count` of the Journey Session as the caller last saw it. Where the session was saved since, the progress is refused with session_changed. 0 expects no session under the ID yet. Left out, the progress replaces the session however often it was saved since.",
             "type": "integer",
-            "minimum": 1
+            "minimum": 0
+          },
+          "nonce": {
+            "description": "The ID of the single-use link the journey was opened from, as the link's token names it. The session keeps it from the first save that names it, and its submission names it, so that the link submits once. A save without it keeps the one the session has, and one that names another is refused with opened_from_another_link.",
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
           }
         }
       },
@@ -2149,6 +3293,9 @@
             "type": "object",
             "additionalProperties": true,
             "description": "The Journey Session's progress as the Journey Engine saves it: its answers, its path and what it submitted."
+          },
+          "review": {
+            "$ref": "#/components/schemas/OpenedReview"
           }
         }
       },
@@ -2216,6 +3363,33 @@
           "blockId": {
             "type": "string"
           },
+          "fields": {
+            "description": "The fields that are missing or not accepted, for a contact, personal information, an account, an address or a typed-in meter reading.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "description": "The field, by its name in the answer.",
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "missing",
+                    "invalid"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "status"
+              ]
+            }
+          },
           "stepId": {
             "description": "The step of the block the issue is about.",
             "type": "string"
@@ -2244,6 +3418,15 @@
         "properties": {
           "journeyId": {
             "type": "string"
+          },
+          "mode": {
+            "description": "What the Journey Session is opened for: to be filled in, to correct the answers a reviewer flagged (`correction`), which passes by the steps nobody flagged, or to be reviewed, read-only (`review`).",
+            "type": "string",
+            "enum": [
+              "fill",
+              "correction",
+              "review"
+            ]
           },
           "step": {
             "type": "object",
@@ -2279,6 +3462,13 @@
               "$ref": "#/components/schemas/Block"
             }
           },
+          "steps": {
+            "description": "Set in review: every step of the path the customer took, in order, each with the blocks they saw on it.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReviewedStep"
+            }
+          },
           "isSubmitStep": {
             "type": "boolean"
           },
@@ -2291,10 +3481,55 @@
           }
         },
         "required": [
+          "mode",
           "blocks",
           "isSubmitStep",
           "isFinished",
           "canGoBack"
+        ]
+      },
+      "ReviewedStep": {
+        "type": "object",
+        "properties": {
+          "step": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "displayName": {
+                "description": "The step's name as a visitor sees it: the display name the journey sets, else its name.",
+                "type": "string"
+              },
+              "title": {
+                "description": "The step's title as a visitor sees it: its title, else its name, with templates rendered where the journey templates.",
+                "type": "string"
+              },
+              "subtitle": {
+                "description": "The step's subtitle as a visitor sees it, where the step shows one.",
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "displayName"
+            ]
+          },
+          "blocks": {
+            "description": "The blocks the customer saw on the step.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            }
+          }
+        },
+        "required": [
+          "step",
+          "blocks"
         ]
       },
       "Block": {
@@ -2474,6 +3709,18 @@
             "items": {
               "$ref": "#/components/schemas/SummarySection"
             }
+          },
+          "flag": {
+            "description": "Set where a reviewer flagged the block's answer, in a session opened for correction or review, with the reviewer's comment.",
+            "type": "object",
+            "properties": {
+              "comment": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "comment"
+            ]
           },
           "instances": {
             "description": "The instances of a repeatable group, in order, each with the blocks the customer sees in it. The group is answered with the list of its instances, not each block on its own.",
@@ -2837,7 +4084,319 @@
           "blockId",
           "title"
         ]
+      },
+      "Questions": {
+        "description": "The questions of the whole journey, also those of steps the customer has not reached.",
+        "type": "object",
+        "properties": {
+          "isComplete": {
+            "description": "Whether nothing holds a submission up. Submitting checks everything again. Optional questions may still be unanswered.",
+            "type": "boolean"
+          },
+          "questions": {
+            "description": "Every question of the journey, answered or not, in the order the customer is asked. Steps the journey does not take are left out.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Question"
+            }
+          },
+          "issues": {
+            "description": "What else holds a submission up, or why the journey was not checked.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Issue"
+            }
+          }
+        },
+        "required": [
+          "isComplete",
+          "questions",
+          "issues"
+        ]
+      },
+      "Question": {
+        "description": "A block of the journey that takes an answer, with how its answer stands.",
+        "type": "object",
+        "properties": {
+          "stepId": {
+            "description": "The step the block is on.",
+            "type": "string"
+          },
+          "groupId": {
+            "description": "For a block in a repeatable group, the ID of the group, which is answered with the list of its instances, not each block on its own.",
+            "type": "string"
+          },
+          "instance": {
+            "description": "For a block in a repeatable group, the instance the question is about, by its position from 0.",
+            "type": "integer"
+          },
+          "status": {
+            "description": "How the answer stands: not given (`missing`), not accepted (`invalid`), given and accepted (`valid`), or not known yet whether the journey asks for it (`not_decided`), which the answers in `dependsOn` decide.",
+            "type": "string",
+            "enum": [
+              "missing",
+              "invalid",
+              "not_decided",
+              "valid"
+            ]
+          },
+          "message": {
+            "description": "Why the answer is not accepted, where it is known.",
+            "type": "string"
+          },
+          "fields": {
+            "description": "The fields that are missing or not accepted, for a contact, personal information, an account, an address or a typed-in meter reading.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "field": {
+                  "description": "The field, by its name in the answer.",
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "missing",
+                    "invalid"
+                  ]
+                },
+                "message": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "field",
+                "status"
+              ]
+            }
+          },
+          "dependsOn": {
+            "description": "The blocks whose missing answers decide whether the journey asks the question.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "block": {
+            "description": "The block that asks, described as in the view. It is also `required` where only one of its fields is, so a question that is not required may stay unanswered. A question that is not decided yet lacks what the journey fetches once it is, such as options from a file.",
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "displayName": {
+                "description": "The block's name as a visitor sees it: the display name the journey sets, else its name.",
+                "type": "string"
+              },
+              "type": {
+                "type": "string"
+              },
+              "required": {
+                "type": "boolean"
+              },
+              "settings": {
+                "description": "The block's settings as the journey configures them, in the journey's own keys.",
+                "type": "object",
+                "additionalProperties": true
+              },
+              "answer": {
+                "description": "What the block takes as an answer, as JSON Schema: the value its form in the Journey App keeps, by the names it keeps it under, narrowed to the fields and options this journey sets, with the fields the form requires. A contact form takes `{ \"firstName\": \"Val\", \"telephone\": \"0301234567\" }`, for example. It names what a caller sends and leaves out what the Journey Engine fills in itself. An answer that does not fit, such as a key the block does not keep or an option a field does not offer, is refused as invalid with a message saying what the block takes. Not set for a block that takes no answer.",
+                "type": "object",
+                "additionalProperties": true
+              },
+              "value": {},
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "offers": {
+                "description": "The products a product block offers, each with the price it is offered at.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Offer"
+                }
+              },
+              "currentOffer": {
+                "description": "The product the customer has now, which a product recommendations block recommends its offers against, described as an offer. It is only shown: answer with one of the offers.",
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Offer"
+                  }
+                ]
+              },
+              "promoCodes": {
+                "description": "The promo codes the block's promo code field shows: those redeemed for a coupon of its products, also where they were entered in another block. Set where the block shows the field. Enter codes by answering the block with `{ \"promoCodes\": [\"CODE\"] }`; a code the field showed that the answer no longer lists is let go of.",
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "asksForStreet": {
+                "description": "Set where the address a product block prices its products for has several grid operators, so the block asks for the street, as its form does. Answer the block with `{ \"products\", \"street\": { \"streetName\", \"houseNumber\" } }`.",
+                "type": "object",
+                "properties": {
+                  "zipCode": {
+                    "type": "string"
+                  },
+                  "city": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "zipCode",
+                  "city"
+                ]
+              },
+              "consents": {
+                "description": "The checkboxes of a consents block, in the order the journey shows them. Answer the block by topic, one entry for each topic of a ticked checkbox with the text shown, `{ \"GTC\": { \"agreed\": true, \"text\": \"<text shown>\" } }`, and leave a topic out to untick it.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Consent"
+                }
+              },
+              "records": {
+                "description": "The first page of the records a Cards block lets the visitor choose from. A record is chosen by answering the block with its id and schema. Further pages and searches are read from the block's records.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardRecord"
+                }
+              },
+              "hasMoreRecords": {
+                "description": "Whether the Cards block has more records than its first page.",
+                "type": "boolean"
+              },
+              "selectedRecords": {
+                "description": "The records the Cards block's answer chooses, also those its first page does not list.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CardRecord"
+                }
+              },
+              "canSearchRecords": {
+                "description": "Whether the Cards block's records can be searched when they are read.",
+                "type": "boolean"
+              },
+              "recordsUnavailable": {
+                "description": "Set when the records of a Cards block could not be fetched, to tell that from a block with no records. Reading the Journey Session again fetches them again.",
+                "type": "boolean"
+              },
+              "meters": {
+                "description": "The meters a meter reading block takes readings for, where it takes them from the customer's records.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Meter"
+                }
+              },
+              "entities": {
+                "description": "The entities an entity finder offers, as the customer's portal found them: each with its `_id`, its `_schema` and the attributes the finder searches with. Answer with the `id` of the entity chosen, or a list of them where the finder lets the customer choose several. An entity the search did not find is refused as invalid.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "options": {
+                "description": "The options a choice block, or an entity attribute block for a choice attribute, offers, as logics leave them. For a block that searches its options in a connector, their first page; further pages and searches are read from the block's options.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChoiceOption"
+                }
+              },
+              "hasMoreOptions": {
+                "description": "Whether a choice block that searches its options has more than their first page.",
+                "type": "boolean"
+              },
+              "canSearchOptions": {
+                "description": "Whether the block's options are searched when they are read: a choice block that searches its options in a connector, or a previous provider block, whose options are the providers a search for their name suggests.",
+                "type": "boolean"
+              },
+              "selectedOptions": {
+                "description": "The options a choice block that searches its options holds, with their labels, also those its first page does not list.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ChoiceOption"
+                }
+              },
+              "devices": {
+                "description": "The devices an input calculator offers, in order, the other device last where it offers one. Answer the calculator with its rows, `{ \"devices\": [{ \"name\", \"quantity\", \"unitaryConsumption\", \"otherName\" }] }`, quantity and demand as text as a visitor types them; the Journey Engine works out each row's consumption and the total.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/CalculatorDevice"
+                }
+              },
+              "needsScreen": {
+                "description": "Set on a block only a screen can answer, such as a signature or the PV rooftop planner. An answer to it is refused with needs_screen: hand the Journey Session over to the Journey App instead (handOffJourneySession).",
+                "type": "boolean"
+              },
+              "signedIn": {
+                "description": "Set on a login block whose customer is signed in, where the Journey App shows a welcome instead of the login form. The block asks nothing; the step it is on is still the journey's own, with its texts and other blocks, and moves on with a continue command.",
+                "type": "boolean"
+              },
+              "document": {
+                "description": "Set where a PDF generator offers a document, which is read from the block's document. It has the text of the block's link where the block sets one.",
+                "type": "object",
+                "properties": {
+                  "linkText": {
+                    "type": "string"
+                  }
+                }
+              },
+              "attribute": {
+                "$ref": "#/components/schemas/EntityAttribute"
+              },
+              "summary": {
+                "description": "Set on a summary block: what it summarises, one section per step the customer went through or that data filled in, unless the summary hides it, each with a row per answered block, in the order the journey shows them. An answer the journey shows as nothing is left out, as it is on the web: a login without an outcome, cards without a chosen card, an empty text. A section whose rows are all left out stays.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SummarySection"
+                }
+              },
+              "flag": {
+                "description": "Set where a reviewer flagged the block's answer, in a session opened for correction or review, with the reviewer's comment.",
+                "type": "object",
+                "properties": {
+                  "comment": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "comment"
+                ]
+              },
+              "instances": {
+                "description": "The instances of a repeatable group, in order, each with the blocks the customer sees in it. The group is answered with the list of its instances, not each block on its own.",
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Instance"
+                }
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "displayName",
+              "type",
+              "required"
+            ]
+          }
+        },
+        "required": [
+          "stepId",
+          "status",
+          "block"
+        ]
       }
     }
-  }
+  },
+  "servers": [
+    {
+      "url": "https://journey-session.sls.epilot.io"
+    }
+  ]
 }

@@ -4,11 +4,6 @@
     "title": "",
     "version": ""
   },
-  "servers": [
-    {
-      "url": "https://journey-session.sls.epilot.io"
-    }
-  ],
   "paths": {
     "/v1/health": {
       "get": {
@@ -41,6 +36,10 @@
           {
             "name": "journey_id",
             "in": "query"
+          },
+          {
+            "name": "entity_id",
+            "in": "query"
           }
         ],
         "responses": {}
@@ -58,23 +57,38 @@
         "responses": {}
       }
     },
+    "/v1/journey_sessions/open_for_task": {
+      "post": {
+        "operationId": "openJourneySessionForTask",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
     "/v1/journey_sessions/{session_id}": {
       "parameters": [
         {
           "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
         "operationId": "getJourneySession",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
+        ],
         "responses": {}
       },
       "delete": {
         "operationId": "discardJourneySession",
-        "parameters": [
-          {
-            "$ref": "#/components/parameters/HandoffLease"
-          }
-        ],
         "responses": {}
       }
     },
@@ -95,6 +109,11 @@
       ],
       "post": {
         "operationId": "sendJourneySessionCommand",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -115,6 +134,20 @@
         "responses": {}
       }
     },
+    "/v1/journey_sessions/{session_id}/handoff/return": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
+        }
+      ],
+      "post": {
+        "operationId": "returnJourneySessionHandoff",
+        "responses": {}
+      }
+    },
     "/v1/journey_sessions/{session_id}/blocks/{block_id}/records": {
       "parameters": [
         {
@@ -122,6 +155,9 @@
         },
         {
           "$ref": "#/components/parameters/BlockId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
@@ -144,6 +180,9 @@
         },
         {
           "$ref": "#/components/parameters/BlockId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
@@ -169,6 +208,9 @@
         },
         {
           "$ref": "#/components/parameters/BlockId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
         }
       ],
       "get": {
@@ -214,9 +256,94 @@
         "responses": {}
       }
     },
+    "/v1/journey_sessions/{session_id}/revisions": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
+        }
+      ],
+      "get": {
+        "operationId": "listJourneySessionRevisions",
+        "responses": {}
+      }
+    },
+    "/v1/journey_sessions/{session_id}/revisions/{session_revision_id}": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionRevisionId"
+        },
+        {
+          "$ref": "#/components/parameters/HandoffLease"
+        }
+      ],
+      "get": {
+        "operationId": "getJourneySessionRevision",
+        "responses": {}
+      }
+    },
+    "/v1/journey_sessions/{session_id}/revisions/{session_revision_id}/flags": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionRevisionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionSecret"
+        }
+      ],
+      "put": {
+        "operationId": "setJourneySessionRevisionFlags",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
+    "/v1/journey_sessions/{session_id}/revisions/{session_revision_id}/decision": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionRevisionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionSecret"
+        }
+      ],
+      "post": {
+        "operationId": "decideJourneySessionRevision",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {}
+          }
+        },
+        "responses": {}
+      }
+    },
     "/v1/journey_sessions/public": {
       "post": {
         "operationId": "startPublicJourneySession",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/AiAgentId"
+          },
+          {
+            "$ref": "#/components/parameters/ConversationId"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -249,6 +376,11 @@
       ],
       "get": {
         "operationId": "getPublicJourneySession",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
+        ],
         "responses": {}
       },
       "delete": {
@@ -263,10 +395,21 @@
         },
         {
           "$ref": "#/components/parameters/SessionSecret"
+        },
+        {
+          "$ref": "#/components/parameters/AiAgentId"
+        },
+        {
+          "$ref": "#/components/parameters/ConversationId"
         }
       ],
       "post": {
         "operationId": "sendPublicJourneySessionCommand",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Include"
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -311,6 +454,20 @@
       ],
       "post": {
         "operationId": "handOffPublicJourneySession",
+        "responses": {}
+      }
+    },
+    "/v1/journey_sessions/public/{session_id}/handoff/return": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/SessionId"
+        },
+        {
+          "$ref": "#/components/parameters/SessionSecret"
+        }
+      ],
+      "post": {
+        "operationId": "returnPublicJourneySessionHandoff",
         "responses": {}
       }
     },
@@ -392,6 +549,11 @@
         "in": "path",
         "required": true
       },
+      "SessionRevisionId": {
+        "name": "session_revision_id",
+        "in": "path",
+        "required": true
+      },
       "BlockId": {
         "name": "block_id",
         "in": "path",
@@ -411,6 +573,10 @@
       },
       "OptionsInstance": {
         "name": "instance",
+        "in": "query"
+      },
+      "Include": {
+        "name": "include",
         "in": "query"
       },
       "SessionSecret": {
@@ -448,6 +614,11 @@
         }
       },
       "UpstreamFailed": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "SubmissionNotCopied": {
         "content": {
           "application/json": {}
         }
@@ -522,6 +693,16 @@
           "application/json": {}
         }
       },
+      "JourneyVersionGone": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "SessionSchemaTooNew": {
+        "content": {
+          "application/json": {}
+        }
+      },
       "SessionChangedOrJourneyInactive": {
         "content": {
           "application/json": {}
@@ -537,11 +718,61 @@
           "application/json": {}
         }
       },
+      "ReviewForbidden": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "TaskNotFound": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "NotAJourneyTask": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "ReviewConflict": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "ReviewNotAccepted": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "DecisionNotAccepted": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "RevisionTooLarge": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "SessionOrRevisionTooLarge": {
+        "content": {
+          "application/json": {}
+        }
+      },
+      "HandoverRefused": {
+        "content": {
+          "application/json": {}
+        }
+      },
       "HandoffGone": {
         "content": {
           "application/json": {}
         }
       }
     }
-  }
+  },
+  "servers": [
+    {
+      "url": "https://journey-session.sls.epilot.io"
+    }
+  ]
 }

@@ -35,12 +35,20 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`discardJourneySession`](#discardjourneysession)
 - [`sendJourneySessionCommand`](#sendjourneysessioncommand)
 - [`handOffJourneySession`](#handoffjourneysession)
+- [`returnJourneySessionHandoff`](#returnjourneysessionhandoff)
 - [`listJourneySessionRecords`](#listjourneysessionrecords)
 - [`listJourneySessionOptions`](#listjourneysessionoptions)
 - [`getJourneySessionDocument`](#getjourneysessiondocument)
 - [`identifyJourneySession`](#identifyjourneysession)
 - [`saveJourneySessionProgress`](#savejourneysessionprogress)
 - [`getJourneySessionProgress`](#getjourneysessionprogress)
+
+**Journey Session Reviews**
+- [`openJourneySessionForTask`](#openjourneysessionfortask)
+- [`listJourneySessionRevisions`](#listjourneysessionrevisions)
+- [`getJourneySessionRevision`](#getjourneysessionrevision)
+- [`setJourneySessionRevisionFlags`](#setjourneysessionrevisionflags)
+- [`decideJourneySessionRevision`](#decidejourneysessionrevision)
 
 **Public Journey Sessions**
 - [`startPublicJourneySession`](#startpublicjourneysession)
@@ -51,6 +59,7 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`savePublicJourneySessionProgress`](#savepublicjourneysessionprogress)
 - [`getPublicJourneySessionProgress`](#getpublicjourneysessionprogress)
 - [`handOffPublicJourneySession`](#handoffpublicjourneysession)
+- [`returnPublicJourneySessionHandoff`](#returnpublicjourneysessionhandoff)
 - [`listPublicJourneySessionRecords`](#listpublicjourneysessionrecords)
 - [`listPublicJourneySessionOptions`](#listpublicjourneysessionoptions)
 - [`getPublicJourneySessionDocument`](#getpublicjourneysessiondocument)
@@ -62,11 +71,26 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`StartJourneySession`](#startjourneysession)
 - [`Command`](#command)
 - [`JourneySession`](#journeysession)
+- [`AttachedEntity`](#attachedentity)
+- [`SessionFlow`](#sessionflow)
+- [`RevisionSummary`](#revisionsummary)
+- [`ReviewDecision`](#reviewdecision)
+- [`SessionRevision`](#sessionrevision)
+- [`RevisionFlag`](#revisionflag)
+- [`SessionRevisionDetail`](#sessionrevisiondetail)
+- [`AnswerChange`](#answerchange)
+- [`SessionRevisionList`](#sessionrevisionlist)
+- [`ReviewedRevision`](#reviewedrevision)
+- [`FlagsToSet`](#flagstoset)
+- [`DecisionToTake`](#decisiontotake)
+- [`TaskToOpen`](#tasktoopen)
+- [`OpenedReview`](#openedreview)
 - [`Handoff`](#handoff)
 - [`HandoffLink`](#handofflink)
 - [`HandoffToOpen`](#handofftoopen)
 - [`OpenedHandoff`](#openedhandoff)
 - [`Submission`](#submission)
+- [`SubmissionState`](#submissionstate)
 - [`ChoiceOptionsPage`](#choiceoptionspage)
 - [`JourneySessionDocument`](#journeysessiondocument)
 - [`CardRecordsPage`](#cardrecordspage)
@@ -79,6 +103,7 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`JourneyNotSupported`](#journeynotsupported)
 - [`Issue`](#issue)
 - [`View`](#view)
+- [`ReviewedStep`](#reviewedstep)
 - [`Block`](#block)
 - [`Instance`](#instance)
 - [`Offer`](#offer)
@@ -92,6 +117,8 @@ const { data } = await journeySessionClient.getHealth(...)
 - [`MeterCounter`](#metercounter)
 - [`SummarySection`](#summarysection)
 - [`SummaryRow`](#summaryrow)
+- [`Questions`](#questions)
+- [`Question`](#question)
 
 ### `getHealth`
 
@@ -140,13 +167,14 @@ const { data } = await client.startJourneySession(
 
 ### `listJourneySessions`
 
-Lists the Journey Sessions of the customer who is logged in that can still be carried on, the one changed last first.
+Lists the Journey Sessions of the customer who is logged in that can still be carried on, the one changed last first. With entity_id, lists instead every Journey Session attached to that entity (filte
 
 `GET /v1/journey_sessions`
 
 ```ts
 const { data } = await client.listJourneySessions({
   journey_id: 'example',
+  entity_id: 'example',
 })
 ```
 
@@ -161,7 +189,7 @@ const { data } = await client.listJourneySessions({
       "journey_id": "string",
       "revision_id": "string",
       "status": "open",
-      "version": 0,
+      "save_count": 0,
       "started_at": "1970-01-01T00:00:00.000Z",
       "changed_at": "1970-01-01T00:00:00.000Z",
       "finished_at": "1970-01-01T00:00:00.000Z",
@@ -169,12 +197,28 @@ const { data } = await client.listJourneySessions({
       "submissions": [
         {
           "step_id": "string",
-          "at": "1970-01-01T00:00:00.000Z"
+          "at": "1970-01-01T00:00:00.000Z",
+          "state": "submitting",
+          "submission_id": "string"
         }
       ],
       "handoff": {
         "opened": true,
         "expires_at": "1970-01-01T00:00:00.000Z"
+      },
+      "attached_entity": {
+        "entity_id": "string",
+        "schema": "string"
+      },
+      "flow": {
+        "execution_id": "string",
+        "journey_id": "string",
+        "task_id": "string"
+      },
+      "latest_revision": {
+        "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+        "decision": "pending",
+        "flag_count": 0
       }
     }
   ]
@@ -210,7 +254,7 @@ const { data } = await client.openJourneySessionHandoff(
     "journey_id": "string",
     "revision_id": "string",
     "status": "open",
-    "version": 0,
+    "save_count": 0,
     "started_at": "1970-01-01T00:00:00.000Z",
     "changed_at": "1970-01-01T00:00:00.000Z",
     "finished_at": "1970-01-01T00:00:00.000Z",
@@ -218,16 +262,75 @@ const { data } = await client.openJourneySessionHandoff(
     "submissions": [
       {
         "step_id": "string",
-        "at": "1970-01-01T00:00:00.000Z"
+        "at": "1970-01-01T00:00:00.000Z",
+        "state": "submitting",
+        "submission_id": "string"
       }
     ],
     "handoff": {
       "opened": true,
       "expires_at": "1970-01-01T00:00:00.000Z"
+    },
+    "attached_entity": {
+      "entity_id": "string",
+      "schema": "string"
+    },
+    "flow": {
+      "execution_id": "string",
+      "journey_id": "string",
+      "task_id": "string"
+    },
+    "latest_revision": {
+      "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "decision": "pending",
+      "flag_count": 0
     }
   },
   "progress": {},
+  "review": {
+    "mode": "fill",
+    "own_handover": true,
+    "flags": [
+      {
+        "blockId": "string",
+        "stepId": "string",
+        "comment": "string"
+      }
+    ],
+    "message": "string",
+    "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  },
   "lease": "string"
+}
+```
+
+</details>
+
+---
+
+### `openJourneySessionForTask`
+
+Opens the Journey Session of a flow's journey task for the customer the task is assigned to, and returns a handoff link that opens it in the Journey App. The task is read from the Flows API by this AP
+
+`POST /v1/journey_sessions/open_for_task`
+
+```ts
+const { data } = await client.openJourneySessionForTask(
+  null,
+  {
+    flow_execution_id: 'string',
+    task_id: 'string'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "url": "https://example.com/path",
+  "expires_at": "1970-01-01T00:00:00.000Z"
 }
 ```
 
@@ -244,6 +347,8 @@ Returns what a Journey Session of the customer who is logged in shows or asks no
 ```ts
 const { data } = await client.getJourneySession({
   session_id: 'example',
+  x-journey-session-secret: 'example',
+  include: 'example',
 })
 ```
 
@@ -277,10 +382,13 @@ const { data } = await client.sendJourneySessionCommand(
     x-journey-session-secret: 'example',
     x-epilot-ai-agent-id: 'example',
     x-epilot-conversation-id: 'example',
+    include: 'example',
   },
   {
     type: 'answer',
-    answers: {}
+    answers: {},
+    analytics_session_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    last_seen_save_count: 1
   },
 )
 ```
@@ -313,6 +421,21 @@ const { data } = await client.handOffJourneySession({
 
 ---
 
+### `returnJourneySessionHandoff`
+
+Gives a Journey Session handed over to a browser back at once, instead of when the handoff's lease ends, so that the caller who handed it over can carry on. The browser that holds it does so after its
+
+`POST /v1/journey_sessions/{session_id}/handoff/return`
+
+```ts
+const { data } = await client.returnJourneySessionHandoff({
+  session_id: 'example',
+  x-journey-session-secret: 'example',
+})
+```
+
+---
+
 ### `listJourneySessionRecords`
 
 Lists one page of the records a Cards block of the logged-in customer's Journey Session lets the visitor choose from, searched for a text where the block can be searched. Reading changes nothing in th
@@ -323,6 +446,7 @@ Lists one page of the records a Cards block of the logged-in customer's Journey 
 const { data } = await client.listJourneySessionRecords({
   session_id: 'example',
   block_id: 'example',
+  x-journey-session-secret: 'example',
   page: 1,
   search: 'example',
 })
@@ -349,6 +473,13 @@ const { data } = await client.listJourneySessionRecords({
     {
       "code": "string",
       "blockId": "string",
+      "fields": [
+        {
+          "field": "string",
+          "status": "missing",
+          "message": "string"
+        }
+      ],
       "stepId": "string",
       "message": "string",
       "instance": 0,
@@ -372,6 +503,7 @@ Lists one page of the options a choice block of the logged-in customer's Journey
 const { data } = await client.listJourneySessionOptions({
   session_id: 'example',
   block_id: 'example',
+  x-journey-session-secret: 'example',
   page: 1,
   search: 'example',
   instance: 1,
@@ -394,6 +526,13 @@ const { data } = await client.listJourneySessionOptions({
     {
       "code": "string",
       "blockId": "string",
+      "fields": [
+        {
+          "field": "string",
+          "status": "missing",
+          "message": "string"
+        }
+      ],
       "stepId": "string",
       "message": "string",
       "instance": 0,
@@ -417,6 +556,7 @@ Generates the document a PDF generator of the logged-in customer's Journey Sessi
 const { data } = await client.getJourneySessionDocument({
   session_id: 'example',
   block_id: 'example',
+  x-journey-session-secret: 'example',
 })
 ```
 
@@ -430,6 +570,13 @@ const { data } = await client.getJourneySessionDocument({
     {
       "code": "string",
       "blockId": "string",
+      "fields": [
+        {
+          "field": "string",
+          "status": "missing",
+          "message": "string"
+        }
+      ],
       "stepId": "string",
       "message": "string",
       "instance": 0,
@@ -473,7 +620,8 @@ const { data } = await client.saveJourneySessionProgress(
   {
     journey_id: 'string',
     progress: {},
-    base_version: 1
+    last_seen_save_count: 0,
+    nonce: 'string'
   },
 )
 ```
@@ -488,7 +636,7 @@ const { data } = await client.saveJourneySessionProgress(
     "journey_id": "string",
     "revision_id": "string",
     "status": "open",
-    "version": 0,
+    "save_count": 0,
     "started_at": "1970-01-01T00:00:00.000Z",
     "changed_at": "1970-01-01T00:00:00.000Z",
     "finished_at": "1970-01-01T00:00:00.000Z",
@@ -496,12 +644,28 @@ const { data } = await client.saveJourneySessionProgress(
     "submissions": [
       {
         "step_id": "string",
-        "at": "1970-01-01T00:00:00.000Z"
+        "at": "1970-01-01T00:00:00.000Z",
+        "state": "submitting",
+        "submission_id": "string"
       }
     ],
     "handoff": {
       "opened": true,
       "expires_at": "1970-01-01T00:00:00.000Z"
+    },
+    "attached_entity": {
+      "entity_id": "string",
+      "schema": "string"
+    },
+    "flow": {
+      "execution_id": "string",
+      "journey_id": "string",
+      "task_id": "string"
+    },
+    "latest_revision": {
+      "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "decision": "pending",
+      "flag_count": 0
     }
   }
 }
@@ -513,7 +677,7 @@ const { data } = await client.saveJourneySessionProgress(
 
 ### `getJourneySessionProgress`
 
-Returns the progress of a Journey Session of the customer who is logged in, as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well.
+Returns the progress of a Journey Session of the customer who is logged in, as the Journey Engine saves it, so a surface that runs the engine itself can resume it, on another device as well. Whoever h
 
 `GET /v1/journey_sessions/{session_id}/progress`
 
@@ -534,7 +698,7 @@ const { data } = await client.getJourneySessionProgress({
     "journey_id": "string",
     "revision_id": "string",
     "status": "open",
-    "version": 0,
+    "save_count": 0,
     "started_at": "1970-01-01T00:00:00.000Z",
     "changed_at": "1970-01-01T00:00:00.000Z",
     "finished_at": "1970-01-01T00:00:00.000Z",
@@ -542,15 +706,248 @@ const { data } = await client.getJourneySessionProgress({
     "submissions": [
       {
         "step_id": "string",
-        "at": "1970-01-01T00:00:00.000Z"
+        "at": "1970-01-01T00:00:00.000Z",
+        "state": "submitting",
+        "submission_id": "string"
       }
     ],
     "handoff": {
       "opened": true,
       "expires_at": "1970-01-01T00:00:00.000Z"
+    },
+    "attached_entity": {
+      "entity_id": "string",
+      "schema": "string"
+    },
+    "flow": {
+      "execution_id": "string",
+      "journey_id": "string",
+      "task_id": "string"
+    },
+    "latest_revision": {
+      "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "decision": "pending",
+      "flag_count": 0
     }
   },
-  "progress": {}
+  "progress": {},
+  "review": {
+    "mode": "fill",
+    "own_handover": true,
+    "flags": [
+      {
+        "blockId": "string",
+        "stepId": "string",
+        "comment": "string"
+      }
+    ],
+    "message": "string",
+    "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  }
+}
+```
+
+</details>
+
+---
+
+### `listJourneySessionRevisions`
+
+Lists the session revisions of a Journey Session, the oldest first, without their progress, for a customer whose portal lets them read the entity the session is attached to, or who holds the session.
+
+`GET /v1/journey_sessions/{session_id}/revisions`
+
+```ts
+const { data } = await client.listJourneySessionRevisions({
+  session_id: 'example',
+  x-journey-session-secret: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "results": [
+    {
+      "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "created_at": "1970-01-01T00:00:00.000Z",
+      "created_by": "string",
+      "step_id": "string",
+      "decision": "pending",
+      "decided_at": "1970-01-01T00:00:00.000Z",
+      "decided_by": "string",
+      "flags": [
+        {
+          "block_id": "string",
+          "step_id": "string",
+          "comment": "string",
+          "by": "string",
+          "at": "1970-01-01T00:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `getJourneySessionRevision`
+
+Returns a session revision with its progress and the answers that changed since the session revision before it, for a customer whose portal lets them read the entity the session is attached to, or who
+
+`GET /v1/journey_sessions/{session_id}/revisions/{session_revision_id}`
+
+```ts
+const { data } = await client.getJourneySessionRevision({
+  session_id: 'example',
+  session_revision_id: 'example',
+  x-journey-session-secret: 'example',
+})
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+  "created_at": "1970-01-01T00:00:00.000Z",
+  "created_by": "string",
+  "step_id": "string",
+  "decision": "pending",
+  "decided_at": "1970-01-01T00:00:00.000Z",
+  "decided_by": "string",
+  "flags": [
+    {
+      "block_id": "string",
+      "step_id": "string",
+      "comment": "string",
+      "by": "string",
+      "at": "1970-01-01T00:00:00.000Z"
+    }
+  ],
+  "progress": {},
+  "changes": [
+    {
+      "block_id": "string",
+      "step_id": "string",
+      "before": {},
+      "after": {}
+    }
+  ]
+}
+```
+
+</details>
+
+---
+
+### `setJourneySessionRevisionFlags`
+
+Replaces the flags of the session revision under review, each a comment on an answer, for the reviewer who holds the lease of a handoff opened for its review. A flag that stays as it was keeps who set
+
+`PUT /v1/journey_sessions/{session_id}/revisions/{session_revision_id}/flags`
+
+```ts
+const { data } = await client.setJourneySessionRevisionFlags(
+  {
+    session_id: 'example',
+    session_revision_id: 'example',
+    x-journey-session-secret: 'example',
+  },
+  {
+    flags: [
+      {
+        block_id: 'string',
+        step_id: 'string',
+        comment: 'string'
+      }
+    ]
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "revision": {
+    "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "created_by": "string",
+    "step_id": "string",
+    "decision": "pending",
+    "decided_at": "1970-01-01T00:00:00.000Z",
+    "decided_by": "string",
+    "flags": [
+      {
+        "block_id": "string",
+        "step_id": "string",
+        "comment": "string",
+        "by": "string",
+        "at": "1970-01-01T00:00:00.000Z"
+      }
+    ]
+  }
+}
+```
+
+</details>
+
+---
+
+### `decideJourneySessionRevision`
+
+Decides on the session revision under review, for the reviewer who holds the lease of a handoff opened for its review, unless they handed it over themselves (`own_handover`): approves it, which needs 
+
+`POST /v1/journey_sessions/{session_id}/revisions/{session_revision_id}/decision`
+
+```ts
+const { data } = await client.decideJourneySessionRevision(
+  {
+    session_id: 'example',
+    session_revision_id: 'example',
+    x-journey-session-secret: 'example',
+  },
+  {
+    decision: 'approved'
+  },
+)
+```
+
+<details>
+<summary>Response</summary>
+
+```json
+{
+  "revision": {
+    "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "session_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "created_at": "1970-01-01T00:00:00.000Z",
+    "created_by": "string",
+    "step_id": "string",
+    "decision": "pending",
+    "decided_at": "1970-01-01T00:00:00.000Z",
+    "decided_by": "string",
+    "flags": [
+      {
+        "block_id": "string",
+        "step_id": "string",
+        "comment": "string",
+        "by": "string",
+        "at": "1970-01-01T00:00:00.000Z"
+      }
+    ]
+  }
 }
 ```
 
@@ -566,7 +963,10 @@ Starts a Journey Session for a visitor nobody knows yet, on a public journey, an
 
 ```ts
 const { data } = await client.startPublicJourneySession(
-  null,
+  {
+    x-epilot-ai-agent-id: 'example',
+    x-epilot-conversation-id: 'example',
+  },
   {
     journey_id: 'string',
     language: 'de',
@@ -602,7 +1002,7 @@ const { data } = await client.openPublicJourneySessionHandoff(
     "journey_id": "string",
     "revision_id": "string",
     "status": "open",
-    "version": 0,
+    "save_count": 0,
     "started_at": "1970-01-01T00:00:00.000Z",
     "changed_at": "1970-01-01T00:00:00.000Z",
     "finished_at": "1970-01-01T00:00:00.000Z",
@@ -610,15 +1010,44 @@ const { data } = await client.openPublicJourneySessionHandoff(
     "submissions": [
       {
         "step_id": "string",
-        "at": "1970-01-01T00:00:00.000Z"
+        "at": "1970-01-01T00:00:00.000Z",
+        "state": "submitting",
+        "submission_id": "string"
       }
     ],
     "handoff": {
       "opened": true,
       "expires_at": "1970-01-01T00:00:00.000Z"
+    },
+    "attached_entity": {
+      "entity_id": "string",
+      "schema": "string"
+    },
+    "flow": {
+      "execution_id": "string",
+      "journey_id": "string",
+      "task_id": "string"
+    },
+    "latest_revision": {
+      "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "decision": "pending",
+      "flag_count": 0
     }
   },
   "progress": {},
+  "review": {
+    "mode": "fill",
+    "own_handover": true,
+    "flags": [
+      {
+        "blockId": "string",
+        "stepId": "string",
+        "comment": "string"
+      }
+    ],
+    "message": "string",
+    "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  },
   "lease": "string"
 }
 ```
@@ -637,6 +1066,7 @@ Returns what a Journey Session shows or asks now, to whoever holds its secret.
 const { data } = await client.getPublicJourneySession({
   session_id: 'example',
   x-journey-session-secret: 'example',
+  include: 'example',
 })
 ```
 
@@ -668,10 +1098,15 @@ const { data } = await client.sendPublicJourneySessionCommand(
   {
     session_id: 'example',
     x-journey-session-secret: 'example',
+    x-epilot-ai-agent-id: 'example',
+    x-epilot-conversation-id: 'example',
+    include: 'example',
   },
   {
     type: 'answer',
-    answers: {}
+    answers: {},
+    analytics_session_id: '3fa85f64-5717-4562-b3fc-2c963f66afa6',
+    last_seen_save_count: 1
   },
 )
 ```
@@ -693,7 +1128,8 @@ const { data } = await client.savePublicJourneySessionProgress(
   {
     journey_id: 'string',
     progress: {},
-    base_version: 1
+    last_seen_save_count: 0,
+    nonce: 'string'
   },
 )
 ```
@@ -708,7 +1144,7 @@ const { data } = await client.savePublicJourneySessionProgress(
     "journey_id": "string",
     "revision_id": "string",
     "status": "open",
-    "version": 0,
+    "save_count": 0,
     "started_at": "1970-01-01T00:00:00.000Z",
     "changed_at": "1970-01-01T00:00:00.000Z",
     "finished_at": "1970-01-01T00:00:00.000Z",
@@ -716,12 +1152,28 @@ const { data } = await client.savePublicJourneySessionProgress(
     "submissions": [
       {
         "step_id": "string",
-        "at": "1970-01-01T00:00:00.000Z"
+        "at": "1970-01-01T00:00:00.000Z",
+        "state": "submitting",
+        "submission_id": "string"
       }
     ],
     "handoff": {
       "opened": true,
       "expires_at": "1970-01-01T00:00:00.000Z"
+    },
+    "attached_entity": {
+      "entity_id": "string",
+      "schema": "string"
+    },
+    "flow": {
+      "execution_id": "string",
+      "journey_id": "string",
+      "task_id": "string"
+    },
+    "latest_revision": {
+      "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "decision": "pending",
+      "flag_count": 0
     }
   }
 }
@@ -754,7 +1206,7 @@ const { data } = await client.getPublicJourneySessionProgress({
     "journey_id": "string",
     "revision_id": "string",
     "status": "open",
-    "version": 0,
+    "save_count": 0,
     "started_at": "1970-01-01T00:00:00.000Z",
     "changed_at": "1970-01-01T00:00:00.000Z",
     "finished_at": "1970-01-01T00:00:00.000Z",
@@ -762,15 +1214,44 @@ const { data } = await client.getPublicJourneySessionProgress({
     "submissions": [
       {
         "step_id": "string",
-        "at": "1970-01-01T00:00:00.000Z"
+        "at": "1970-01-01T00:00:00.000Z",
+        "state": "submitting",
+        "submission_id": "string"
       }
     ],
     "handoff": {
       "opened": true,
       "expires_at": "1970-01-01T00:00:00.000Z"
+    },
+    "attached_entity": {
+      "entity_id": "string",
+      "schema": "string"
+    },
+    "flow": {
+      "execution_id": "string",
+      "journey_id": "string",
+      "task_id": "string"
+    },
+    "latest_revision": {
+      "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+      "decision": "pending",
+      "flag_count": 0
     }
   },
-  "progress": {}
+  "progress": {},
+  "review": {
+    "mode": "fill",
+    "own_handover": true,
+    "flags": [
+      {
+        "blockId": "string",
+        "stepId": "string",
+        "comment": "string"
+      }
+    ],
+    "message": "string",
+    "session_revision_id": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  }
 }
 ```
 
@@ -802,6 +1283,21 @@ const { data } = await client.handOffPublicJourneySession({
 ```
 
 </details>
+
+---
+
+### `returnPublicJourneySessionHandoff`
+
+Gives a Journey Session handed over to a browser back at once, instead of when the handoff's lease ends, so that whoever handed it over can carry on. The browser that holds it does so with the lease a
+
+`POST /v1/journey_sessions/public/{session_id}/handoff/return`
+
+```ts
+const { data } = await client.returnPublicJourneySessionHandoff({
+  session_id: 'example',
+  x-journey-session-secret: 'example',
+})
+```
 
 ---
 
@@ -842,6 +1338,13 @@ const { data } = await client.listPublicJourneySessionRecords({
     {
       "code": "string",
       "blockId": "string",
+      "fields": [
+        {
+          "field": "string",
+          "status": "missing",
+          "message": "string"
+        }
+      ],
       "stepId": "string",
       "message": "string",
       "instance": 0,
@@ -888,6 +1391,13 @@ const { data } = await client.listPublicJourneySessionOptions({
     {
       "code": "string",
       "blockId": "string",
+      "fields": [
+        {
+          "field": "string",
+          "status": "missing",
+          "message": "string"
+        }
+      ],
       "stepId": "string",
       "message": "string",
       "instance": 0,
@@ -925,6 +1435,13 @@ const { data } = await client.getPublicJourneySessionDocument({
     {
       "code": "string",
       "blockId": "string",
+      "fields": [
+        {
+          "field": "string",
+          "status": "missing",
+          "message": "string"
+        }
+      ],
       "stepId": "string",
       "message": "string",
       "instance": 0,
@@ -981,6 +1498,8 @@ type StartJourneySession = {
 type Command = {
   type: "answer" | "continue" | "back" | "submit"
   answers?: Record<string, unknown>
+  analytics_session_id?: string // uuid
+  last_seen_save_count?: number
 }
 ```
 
@@ -992,7 +1511,7 @@ type JourneySession = {
   journey_id: string
   revision_id?: string
   status: "open" | "finished" | "expired" | "discarded"
-  version: number
+  save_count: number
   started_at: string // date-time
   changed_at: string // date-time
   finished_at?: string // date-time
@@ -1000,11 +1519,239 @@ type JourneySession = {
   submissions: Array<{
     step_id: string
     at: string // date-time
+    state?: "submitting" | "created" | "not_created" | "unclear"
+    submission_id?: string
   }>
   handoff?: {
     opened: boolean
     expires_at: string // date-time
   }
+  attached_entity?: {
+    entity_id: string
+    schema: string
+  }
+  flow?: {
+    execution_id: string
+    journey_id: string
+    task_id: string
+  }
+  latest_revision?: {
+    session_revision_id: string // uuid
+    decision: "pending" | "changes_requested" | "approved"
+    flag_count: number
+  }
+}
+```
+
+### `AttachedEntity`
+
+The entity the Journey Session is attached to, the one the journey's `sessionAttachment` context parameter loads. Absent, the session belongs to its customer.
+
+```ts
+type AttachedEntity = {
+  entity_id: string
+  schema: string
+}
+```
+
+### `SessionFlow`
+
+The flow the Journey Session runs in, for a session opened for a task.
+
+```ts
+type SessionFlow = {
+  execution_id: string
+  journey_id: string
+  task_id: string
+}
+```
+
+### `RevisionSummary`
+
+The latest session revision of the Journey Session. While it waits for its review or for corrections, the answers are kept whatever `expires_at` says.
+
+```ts
+type RevisionSummary = {
+  session_revision_id: string // uuid
+  decision: "pending" | "changes_requested" | "approved"
+  flag_count: number
+}
+```
+
+### `ReviewDecision`
+
+```ts
+type ReviewDecision = "pending" | "changes_requested" | "approved"
+```
+
+### `SessionRevision`
+
+A Journey Session as it stood when it was handed over for review, which never changes but for its review.
+
+```ts
+type SessionRevision = {
+  session_revision_id: string // uuid
+  session_id: string // uuid
+  created_at: string // date-time
+  created_by: string
+  step_id: string
+  decision: "pending" | "changes_requested" | "approved"
+  decided_at?: string // date-time
+  decided_by?: string
+  flags: Array<{
+    block_id: string
+    step_id: string
+    comment: string
+    by: string
+    at: string // date-time
+  }>
+}
+```
+
+### `RevisionFlag`
+
+```ts
+type RevisionFlag = {
+  block_id: string
+  step_id: string
+  comment: string
+  by: string
+  at: string // date-time
+}
+```
+
+### `SessionRevisionDetail`
+
+```ts
+type SessionRevisionDetail = {
+  session_revision_id: string // uuid
+  session_id: string // uuid
+  created_at: string // date-time
+  created_by: string
+  step_id: string
+  decision: "pending" | "changes_requested" | "approved"
+  decided_at?: string // date-time
+  decided_by?: string
+  flags: Array<{
+    block_id: string
+    step_id: string
+    comment: string
+    by: string
+    at: string // date-time
+  }>
+  progress: Record<string, unknown>
+  changes: Array<{
+    block_id: string
+    step_id?: string
+    before: unknown
+    after: unknown
+  }>
+}
+```
+
+### `AnswerChange`
+
+```ts
+type AnswerChange = {
+  block_id: string
+  step_id?: string
+  before: unknown
+  after: unknown
+}
+```
+
+### `SessionRevisionList`
+
+```ts
+type SessionRevisionList = {
+  results: Array<{
+    session_revision_id: string // uuid
+    session_id: string // uuid
+    created_at: string // date-time
+    created_by: string
+    step_id: string
+    decision: "pending" | "changes_requested" | "approved"
+    decided_at?: string // date-time
+    decided_by?: string
+    flags: Array<{
+      block_id: { ... }
+      step_id: { ... }
+      comment: { ... }
+      by: { ... }
+      at: { ... }
+    }>
+  }>
+}
+```
+
+### `ReviewedRevision`
+
+```ts
+type ReviewedRevision = {
+  revision: {
+    session_revision_id: string // uuid
+    session_id: string // uuid
+    created_at: string // date-time
+    created_by: string
+    step_id: string
+    decision: "pending" | "changes_requested" | "approved"
+    decided_at?: string // date-time
+    decided_by?: string
+    flags: Array<{
+      block_id: { ... }
+      step_id: { ... }
+      comment: { ... }
+      by: { ... }
+      at: { ... }
+    }>
+  }
+}
+```
+
+### `FlagsToSet`
+
+```ts
+type FlagsToSet = {
+  flags: Array<{
+    block_id: string
+    step_id: string
+    comment: string
+  }>
+}
+```
+
+### `DecisionToTake`
+
+```ts
+type DecisionToTake = {
+  decision: "approved" | "changes_requested"
+}
+```
+
+### `TaskToOpen`
+
+```ts
+type TaskToOpen = {
+  flow_execution_id: string
+  task_id: string
+}
+```
+
+### `OpenedReview`
+
+What a handoff a flow's task gave was opened for: the mode, the flags to show, as the Journey Engine takes them on resume, and the session revision under review or to correct.
+
+```ts
+type OpenedReview = {
+  mode: "fill" | "review"
+  own_handover: boolean
+  flags: Array<{
+    blockId: string
+    stepId: string
+    comment: string
+  }>
+  message?: string
+  session_revision_id?: string // uuid
 }
 ```
 
@@ -1045,7 +1792,7 @@ type OpenedHandoff = {
     journey_id: string
     revision_id?: string
     status: "open" | "finished" | "expired" | "discarded"
-    version: number
+    save_count: number
     started_at: string // date-time
     changed_at: string // date-time
     finished_at?: string // date-time
@@ -1053,13 +1800,40 @@ type OpenedHandoff = {
     submissions: Array<{
       step_id: { ... }
       at: { ... }
+      state?: { ... }
+      submission_id?: { ... }
     }>
     handoff?: {
       opened: { ... }
       expires_at: { ... }
     }
+    attached_entity?: {
+      entity_id: { ... }
+      schema: { ... }
+    }
+    flow?: {
+      execution_id: { ... }
+      journey_id: { ... }
+      task_id: { ... }
+    }
+    latest_revision?: {
+      session_revision_id: { ... }
+      decision: { ... }
+      flag_count: { ... }
+    }
   }
   progress: Record<string, unknown>
+  review?: {
+    mode: "fill" | "review"
+    own_handover: boolean
+    flags: Array<{
+      blockId: { ... }
+      stepId: { ... }
+      comment: { ... }
+    }>
+    message?: string
+    session_revision_id?: string // uuid
+  }
   lease: string
 }
 ```
@@ -1070,7 +1844,17 @@ type OpenedHandoff = {
 type Submission = {
   step_id: string
   at: string // date-time
+  state?: "submitting" | "created" | "not_created" | "unclear"
+  submission_id?: string
 }
+```
+
+### `SubmissionState`
+
+What became of a submission this API sent. `submitting`: accepted and not created yet. `created`: created. `not_created`: failed, with nothing created. `unclear`: failed, or not heard of for ten minutes, and it may have been created. Absent for one a browser sent, one sent before this was recorded, 
+
+```ts
+type SubmissionState = "submitting" | "created" | "not_created" | "unclear"
 ```
 
 ### `ChoiceOptionsPage`
@@ -1085,6 +1869,11 @@ type ChoiceOptionsPage = {
   issues: Array<{
     code: string
     blockId?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
     stepId?: string
     message?: string
     instance?: number
@@ -1101,6 +1890,11 @@ type JourneySessionDocument = {
   issues: Array<{
     code: string
     blockId?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
     stepId?: string
     message?: string
     instance?: number
@@ -1124,6 +1918,11 @@ type CardRecordsPage = {
   issues: Array<{
     code: string
     blockId?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
     stepId?: string
     message?: string
     instance?: number
@@ -1141,7 +1940,7 @@ type JourneySessionState = {
     journey_id: string
     revision_id?: string
     status: "open" | "finished" | "expired" | "discarded"
-    version: number
+    save_count: number
     started_at: string // date-time
     changed_at: string // date-time
     finished_at?: string // date-time
@@ -1149,14 +1948,31 @@ type JourneySessionState = {
     submissions: Array<{
       step_id: { ... }
       at: { ... }
+      state?: { ... }
+      submission_id?: { ... }
     }>
     handoff?: {
       opened: { ... }
       expires_at: { ... }
     }
+    attached_entity?: {
+      entity_id: { ... }
+      schema: { ... }
+    }
+    flow?: {
+      execution_id: { ... }
+      journey_id: { ... }
+      task_id: { ... }
+    }
+    latest_revision?: {
+      session_revision_id: { ... }
+      decision: { ... }
+      flag_count: { ... }
+    }
   }
   view: {
     journeyId?: string
+    mode: "fill" | "correction" | "review"
     step?: {
       id: { ... }
       name: { ... }
@@ -1196,7 +2012,12 @@ type JourneySessionState = {
       document?: { ... }
       attribute?: { ... }
       summary?: { ... }
+      flag?: { ... }
       instances?: { ... }
+    }>
+    steps?: Array<{
+      step: { ... }
+      blocks: { ... }
     }>
     isSubmitStep: boolean
     isFinished: boolean
@@ -1205,11 +2026,15 @@ type JourneySessionState = {
   issues: Array<{
     code: string
     blockId?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
     stepId?: string
     message?: string
     instance?: number
-    parameters?: string[]
-  }>
+  // ...
 }
 ```
 
@@ -1219,7 +2044,8 @@ type JourneySessionState = {
 type ProgressToSave = {
   journey_id: string
   progress: Record<string, unknown>
-  base_version?: number
+  last_seen_save_count?: number
+  nonce?: string
 }
 ```
 
@@ -1232,7 +2058,7 @@ type KeptJourneySession = {
     journey_id: string
     revision_id?: string
     status: "open" | "finished" | "expired" | "discarded"
-    version: number
+    save_count: number
     started_at: string // date-time
     changed_at: string // date-time
     finished_at?: string // date-time
@@ -1240,10 +2066,26 @@ type KeptJourneySession = {
     submissions: Array<{
       step_id: { ... }
       at: { ... }
+      state?: { ... }
+      submission_id?: { ... }
     }>
     handoff?: {
       opened: { ... }
       expires_at: { ... }
+    }
+    attached_entity?: {
+      entity_id: { ... }
+      schema: { ... }
+    }
+    flow?: {
+      execution_id: { ... }
+      journey_id: { ... }
+      task_id: { ... }
+    }
+    latest_revision?: {
+      session_revision_id: { ... }
+      decision: { ... }
+      flag_count: { ... }
     }
   }
 }
@@ -1258,7 +2100,7 @@ type JourneySessionProgress = {
     journey_id: string
     revision_id?: string
     status: "open" | "finished" | "expired" | "discarded"
-    version: number
+    save_count: number
     started_at: string // date-time
     changed_at: string // date-time
     finished_at?: string // date-time
@@ -1266,13 +2108,40 @@ type JourneySessionProgress = {
     submissions: Array<{
       step_id: { ... }
       at: { ... }
+      state?: { ... }
+      submission_id?: { ... }
     }>
     handoff?: {
       opened: { ... }
       expires_at: { ... }
     }
+    attached_entity?: {
+      entity_id: { ... }
+      schema: { ... }
+    }
+    flow?: {
+      execution_id: { ... }
+      journey_id: { ... }
+      task_id: { ... }
+    }
+    latest_revision?: {
+      session_revision_id: { ... }
+      decision: { ... }
+      flag_count: { ... }
+    }
   }
   progress: Record<string, unknown>
+  review?: {
+    mode: "fill" | "review"
+    own_handover: boolean
+    flags: Array<{
+      blockId: { ... }
+      stepId: { ... }
+      comment: { ... }
+    }>
+    message?: string
+    session_revision_id?: string // uuid
+  }
 }
 ```
 
@@ -1285,7 +2154,7 @@ type JourneySessionList = {
     journey_id: string
     revision_id?: string
     status: "open" | "finished" | "expired" | "discarded"
-    version: number
+    save_count: number
     started_at: string // date-time
     changed_at: string // date-time
     finished_at?: string // date-time
@@ -1293,10 +2162,26 @@ type JourneySessionList = {
     submissions: Array<{
       step_id: { ... }
       at: { ... }
+      state?: { ... }
+      submission_id?: { ... }
     }>
     handoff?: {
       opened: { ... }
       expires_at: { ... }
+    }
+    attached_entity?: {
+      entity_id: { ... }
+      schema: { ... }
+    }
+    flow?: {
+      execution_id: { ... }
+      journey_id: { ... }
+      task_id: { ... }
+    }
+    latest_revision?: {
+      session_revision_id: { ... }
+      decision: { ... }
+      flag_count: { ... }
     }
   }>
 }
@@ -1311,7 +2196,7 @@ type StartedJourneySession = {
     journey_id: string
     revision_id?: string
     status: "open" | "finished" | "expired" | "discarded"
-    version: number
+    save_count: number
     started_at: string // date-time
     changed_at: string // date-time
     finished_at?: string // date-time
@@ -1319,14 +2204,31 @@ type StartedJourneySession = {
     submissions: Array<{
       step_id: { ... }
       at: { ... }
+      state?: { ... }
+      submission_id?: { ... }
     }>
     handoff?: {
       opened: { ... }
       expires_at: { ... }
     }
+    attached_entity?: {
+      entity_id: { ... }
+      schema: { ... }
+    }
+    flow?: {
+      execution_id: { ... }
+      journey_id: { ... }
+      task_id: { ... }
+    }
+    latest_revision?: {
+      session_revision_id: { ... }
+      decision: { ... }
+      flag_count: { ... }
+    }
   }
   view: {
     journeyId?: string
+    mode: "fill" | "correction" | "review"
     step?: {
       id: { ... }
       name: { ... }
@@ -1366,7 +2268,12 @@ type StartedJourneySession = {
       document?: { ... }
       attribute?: { ... }
       summary?: { ... }
+      flag?: { ... }
       instances?: { ... }
+    }>
+    steps?: Array<{
+      step: { ... }
+      blocks: { ... }
     }>
     isSubmitStep: boolean
     isFinished: boolean
@@ -1375,12 +2282,15 @@ type StartedJourneySession = {
   issues: Array<{
     code: string
     blockId?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
     stepId?: string
     message?: string
     instance?: number
-    parameters?: string[]
-  }>
-  secret: string
+  // ...
 }
 ```
 
@@ -1392,6 +2302,11 @@ type JourneyNotSupported = {
   issues: Array<{
     code: string
     blockId?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
     stepId?: string
     message?: string
     instance?: number
@@ -1407,6 +2322,11 @@ type JourneyNotSupported = {
 type Issue = {
   code: string
   blockId?: string
+  fields?: Array<{
+    field: string
+    status: "missing" | "invalid"
+    message?: string
+  }>
   stepId?: string
   message?: string
   instance?: number
@@ -1419,6 +2339,7 @@ type Issue = {
 ```ts
 type View = {
   journeyId?: string
+  mode: "fill" | "correction" | "review"
   step?: {
     id: string
     name: string
@@ -1516,7 +2437,113 @@ type View = {
       type: { ... }
       editable: { ... }
     }
+  // ...
+}
+```
+
+### `ReviewedStep`
+
+```ts
+type ReviewedStep = {
+  step: {
+    id: string
+    name: string
+    displayName: string
+    title?: string
+    subtitle?: string
+  }
+  blocks: Array<{
+    id: string
+    name: string
+    displayName: string
+    type: string
+    required: boolean
+    settings?: Record<string, unknown>
+    answer?: Record<string, unknown>
+    value?: unknown
+    warnings?: string[]
+    offers?: Array<{
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }>
+    currentOffer?: {
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }
+    promoCodes?: string[]
+    asksForStreet?: {
+      zipCode: { ... }
+      city: { ... }
+    }
+    consents?: Array<{
+      topics: { ... }
+      text: { ... }
+      required: { ... }
+      isAgreed: { ... }
+    }>
+    records?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    hasMoreRecords?: boolean
+    selectedRecords?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    canSearchRecords?: boolean
+    recordsUnavailable?: boolean
+    meters?: Array<{
+      id: { ... }
+      meterNumber: { ... }
+      counters: { ... }
+    }>
+    entities?: Record<string, unknown>[]
+    options?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    hasMoreOptions?: boolean
+    canSearchOptions?: boolean
+    selectedOptions?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    devices?: Array<{
+      name: { ... }
+      hasFixedDemand: { ... }
+      isOther?: { ... }
+    }>
+    needsScreen?: boolean
+    signedIn?: boolean
+    document?: {
+      linkText?: { ... }
+    }
+    attribute?: {
+      name: { ... }
+      label: { ... }
+      type: { ... }
+      editable: { ... }
+    }
     summary?: Array<{
+      stepId: { ... }
   // ...
 }
 ```
@@ -1727,8 +2754,11 @@ type Instance = {
       stepName: { ... }
       rows: { ... }
     }>
+    flag?: {
+      comment: { ... }
+    }
     instances?: { ... }[]
-  }>
+  // ...
 }
 ```
 
@@ -1883,5 +2913,185 @@ type SummaryRow = {
   title: string
   value?: unknown
   instances?: { ... }[][]
+}
+```
+
+### `Questions`
+
+The questions of the whole journey, also those of steps the customer has not reached.
+
+```ts
+type Questions = {
+  isComplete: boolean
+  questions: Array<{
+    stepId: string
+    groupId?: string
+    instance?: number
+    status: "missing" | "invalid" | "not_decided" | "valid"
+    message?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
+    dependsOn?: string[]
+    block: {
+      id: { ... }
+      name: { ... }
+      displayName: { ... }
+      type: { ... }
+      required: { ... }
+      settings?: { ... }
+      answer?: { ... }
+      value?: { ... }
+      warnings?: { ... }
+      offers?: { ... }
+      currentOffer?: { ... }
+      promoCodes?: { ... }
+      asksForStreet?: { ... }
+      consents?: { ... }
+      records?: { ... }
+      hasMoreRecords?: { ... }
+      selectedRecords?: { ... }
+      canSearchRecords?: { ... }
+      recordsUnavailable?: { ... }
+      meters?: { ... }
+      entities?: { ... }
+      options?: { ... }
+      hasMoreOptions?: { ... }
+      canSearchOptions?: { ... }
+      selectedOptions?: { ... }
+      devices?: { ... }
+      needsScreen?: { ... }
+      signedIn?: { ... }
+      document?: { ... }
+      attribute?: { ... }
+      summary?: { ... }
+      flag?: { ... }
+      instances?: { ... }
+    }
+  }>
+  issues: Array<{
+    code: string
+    blockId?: string
+    fields?: Array<{
+      field: { ... }
+      status: { ... }
+      message?: { ... }
+    }>
+    stepId?: string
+    message?: string
+    instance?: number
+    parameters?: string[]
+  }>
+}
+```
+
+### `Question`
+
+A block of the journey that takes an answer, with how its answer stands.
+
+```ts
+type Question = {
+  stepId: string
+  groupId?: string
+  instance?: number
+  status: "missing" | "invalid" | "not_decided" | "valid"
+  message?: string
+  fields?: Array<{
+    field: string
+    status: "missing" | "invalid"
+    message?: string
+  }>
+  dependsOn?: string[]
+  block: {
+    id: string
+    name: string
+    displayName: string
+    type: string
+    required: boolean
+    settings?: Record<string, unknown>
+    answer?: Record<string, unknown>
+    value?: unknown
+    warnings?: string[]
+    offers?: Array<{
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }>
+    currentOffer?: {
+      productId: { ... }
+      priceId: { ... }
+      name: { ... }
+      description?: { ... }
+      currency: { ... }
+      priceDisplay: { ... }
+      charges: { ... }
+      catalogReference?: { ... }
+    }
+    promoCodes?: string[]
+    asksForStreet?: {
+      zipCode: { ... }
+      city: { ... }
+    }
+    consents?: Array<{
+      topics: { ... }
+      text: { ... }
+      required: { ... }
+      isAgreed: { ... }
+    }>
+    records?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    hasMoreRecords?: boolean
+    selectedRecords?: Array<{
+      id: { ... }
+      schema: { ... }
+      title?: { ... }
+      values: { ... }
+      tableRows?: { ... }
+    }>
+    canSearchRecords?: boolean
+    recordsUnavailable?: boolean
+    meters?: Array<{
+      id: { ... }
+      meterNumber: { ... }
+      counters: { ... }
+    }>
+    entities?: Record<string, unknown>[]
+    options?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    hasMoreOptions?: boolean
+    canSearchOptions?: boolean
+    selectedOptions?: Array<{
+      value: { ... }
+      label: { ... }
+    }>
+    devices?: Array<{
+      name: { ... }
+      hasFixedDemand: { ... }
+      isOther?: { ... }
+    }>
+    needsScreen?: boolean
+    signedIn?: boolean
+    document?: {
+      linkText?: { ... }
+    }
+    attribute?: {
+      name: { ... }
+      label: { ... }
+      type: { ... }
+  // ...
 }
 ```
